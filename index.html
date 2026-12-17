@@ -2469,8 +2469,6 @@
     ['a', 'b'].forEach(function (w) { hero.appendChild(whoCard(w, today)); });
     box.appendChild(hero);
     box.appendChild(compareCard(today));
-    box.appendChild(mascotCard());
-    box.appendChild(shopCard(today));
 
     var s = S.state;
     var score = Core.dayScore(s, S.who, today);
@@ -2516,6 +2514,8 @@
         el('button', { cls: 'x', text: '✕', attrs: { type: 'button' }, on: { click: function () { mutate('cheer_del', { id: c.id, today: today }); } } })
       ]));
     });
+    box.appendChild(mascotCard());
+    box.appendChild(shopCard(today));
     box.appendChild(cardEl('응원 한마디', el('span', { cls: 'pill coral', text: '둘 다 보여요' }), cheerKids));
 
     box.appendChild(heatCard(today));
@@ -2813,8 +2813,7 @@
         b
       ]));
     });
-    kids.push(grid);
-    kids.push(el('p', { cls: 'tiny muted', style: 'margin-top:8px', text: '코인은 오늘 체크 기록에서 바로 계산돼요. 체크를 풀면 코인도 함께 줄어요(이미 산 아이템은 그대로).' }));
+    kids.push(acc('아이템 10종 · 해금 / 착용', [grid, el('p', { cls: 'tiny muted', style: 'margin-top:8px', text: '코인은 오늘 체크 기록에서 바로 계산돼요. 체크를 풀면 코인도 함께 줄어요(이미 산 아이템은 그대로).' })]));
     return cardEl('🛍 별 코인 상점', el('span', { cls: 'right', text: nameOf(who) + ' · 보유 ' + coins + '코인' }), kids);
   }
 
@@ -2891,7 +2890,7 @@
     }
 
     kids.push(el('div', { cls: 'row between', style: 'margin-top:8px' }, [
-      el('div', { cls: 'chips' }, [chipRow(pick.list.map(function (x, i) {
+      el('div', { cls: 'chips grow' }, [chipRow(pick.list.map(function (x, i) {
         return { v: String(i), label: x.emoji + ' ' + x.name };
       }), String(pick.idx), function (v) { S.homeIdx = Number(v); render(); })]),
       btn('다른 루틴 보기 ›', 'soft sm', function () {
