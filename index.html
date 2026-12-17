@@ -322,7 +322,7 @@
   .mascot .nm { font-size: 12px; font-weight: 900; }
   .mascot .lv { font-size: 10.5px; font-weight: 800; color: var(--emInk); margin-top: 2px; }
   .mascot .sc { font-size: 10px; color: var(--muted); font-weight: 700; margin-top: 1px; }
-  .mascot .bar { margin-top: 6px; height: 5px; }
+  .mascot .bar { margin-top: 6px; height: 5px; background: #fff; }
 
   .shop-grid { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
   .shop-item { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 11px; padding: 7px 9px; background: var(--card); }
@@ -2650,7 +2650,9 @@
       add('path', { d: 'M' + (cx + rx + 1) + ' ' + (cy + 9 * s) + ' l' + (7 * s) + ' ' + (1 * s), stroke: '#c98f4f', 'stroke-width': '1.2', 'stroke-linecap': 'round' });
     } else {
       add('ellipse', { cx: cx, cy: cy, rx: rx, ry: ry, fill: '#c98a5b', stroke: '#8a5732', 'stroke-width': '1.6' });
-      add('path', { d: 'M' + (cx - rx) + ' ' + (cy - 4 * s) + ' A' + rx + ' ' + ry + ' 0 0 1 ' + (cx + rx) + ' ' + (cy - 4 * s) + ' Z', fill: '#8a5732' });
+      add('path', { d: 'M' + (cx - rx) + ' ' + (cy - 4 * s) + ' A' + rx + ' ' + ry + ' 0 0 1 ' + (cx + rx) + ' ' + (cy - 4 * s) + ' Z', fill: '#7d4c28' });
+      add('path', { d: 'M' + (cx - rx) + ' ' + (cy - 4 * s) + ' A' + rx + ' ' + ry + ' 0 0 1 ' + (cx + rx) + ' ' + (cy - 4 * s), stroke: '#5d3720', 'stroke-width': '1.6', fill: 'none' });
+      add('path', { d: 'M' + (cx - rx + 3 * s) + ' ' + (cy - 8 * s) + ' q' + (6 * s) + ' ' + (3 * s) + ' ' + (12 * s) + ' 0 q' + (6 * s) + ' ' + (3 * s) + ' ' + (12 * s) + ' 0 q' + (6 * s) + ' ' + (3 * s) + ' ' + (12 * s) + ' 0', stroke: '#6d4426', 'stroke-width': '1.2', fill: 'none', opacity: '0.75' });
       add('path', { d: 'M' + cx + ' ' + (cy - ry + 1) + ' q0 ' + (-6 * s) + ' ' + (5 * s) + ' ' + (-8 * s), stroke: '#6d4426', 'stroke-width': '2.6', fill: 'none', 'stroke-linecap': 'round' });
       add('path', { d: 'M' + (cx - 9 * s) + ' ' + (cy - 10 * s) + ' q' + (9 * s) + ' ' + (4 * s) + ' ' + (18 * s) + ' 0', stroke: '#6d4426', 'stroke-width': '1.4', fill: 'none', opacity: '0.7' });
     }
@@ -2814,7 +2816,7 @@
       ]));
     });
     kids.push(acc('아이템 10종 · 해금 / 착용', [grid, el('p', { cls: 'tiny muted', style: 'margin-top:8px', text: '코인은 오늘 체크 기록에서 바로 계산돼요. 체크를 풀면 코인도 함께 줄어요(이미 산 아이템은 그대로).' })]));
-    return cardEl('🛍 별 코인 상점', el('span', { cls: 'right', text: nameOf(who) + ' · 보유 ' + coins + '코인' }), kids);
+    return cardEl('🛍 별 코인 상점', el('span', { cls: 'right', text: nameOf(who) + ' · 사용 가능 ' + balance + '코인' }), kids);
   }
 
   /* ---------- 초보 홈트 루틴 (레벨 · 카운터 · 유튜브 링크) ---------- */
