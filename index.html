@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="레츠고!">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbf8f3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#12140f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#141824" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -39,45 +39,45 @@
     --r: 16px;
   }
   :root[data-theme="dark"] {
-    --bg: #12140f;
-    --bgGlow: #17301f;
-    --card: #1b1e18;
-    --soft: #252a22;
-    --soft2: #1d2a22;
-    --ink: #f0f2ea;
-    --muted: #a3a89a;
-    --line: #31362b;
-    --em: #4fd0a3;
-    --emInk: #8ce7c4;
-    --emSoft: #163b2e;
-    --coral: #ff8a70;
-    --coralInk: #ffb3a0;
-    --coralSoft: #3a221c;
-    --gold: #e0b355;
-    --goldSoft: #352b18;
-    --shadow: 0 10px 26px rgba(0, 0, 0, .45);
-    --shadowSoft: 0 4px 14px rgba(0, 0, 0, .3);
+    --bg: #141824;
+    --bgGlow: #1f2e4d;
+    --card: #1d2334;
+    --soft: #272f45;
+    --soft2: #1c2f38;
+    --ink: #f4f6fc;
+    --muted: #a6b0c8;
+    --line: #343d58;
+    --em: #3fd8a4;
+    --emInk: #82f0c9;
+    --emSoft: #163b36;
+    --coral: #ff8570;
+    --coralInk: #ffb4a6;
+    --coralSoft: #3f222a;
+    --gold: #f5c352;
+    --goldSoft: #3a2f1a;
+    --shadow: 0 10px 26px rgba(0, 0, 0, .42);
+    --shadowSoft: 0 4px 14px rgba(0, 0, 0, .28);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #12140f;
-      --bgGlow: #17301f;
-      --card: #1b1e18;
-      --soft: #252a22;
-      --soft2: #1d2a22;
-      --ink: #f0f2ea;
-      --muted: #a3a89a;
-      --line: #31362b;
-      --em: #4fd0a3;
-      --emInk: #8ce7c4;
-      --emSoft: #163b2e;
-      --coral: #ff8a70;
-      --coralInk: #ffb3a0;
-      --coralSoft: #3a221c;
-      --gold: #e0b355;
-      --goldSoft: #352b18;
-      --shadow: 0 10px 26px rgba(0, 0, 0, .45);
-      --shadowSoft: 0 4px 14px rgba(0, 0, 0, .3);
+      --bg: #141824;
+      --bgGlow: #1f2e4d;
+      --card: #1d2334;
+      --soft: #272f45;
+      --soft2: #1c2f38;
+      --ink: #f4f6fc;
+      --muted: #a6b0c8;
+      --line: #343d58;
+      --em: #3fd8a4;
+      --emInk: #82f0c9;
+      --emSoft: #163b36;
+      --coral: #ff8570;
+      --coralInk: #ffb4a6;
+      --coralSoft: #3f222a;
+      --gold: #f5c352;
+      --goldSoft: #3a2f1a;
+      --shadow: 0 10px 26px rgba(0, 0, 0, .42);
+      --shadowSoft: 0 4px 14px rgba(0, 0, 0, .28);
     }
   }
 
@@ -317,12 +317,16 @@
   .mascot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
   .mascot { border: 1px solid var(--line); border-radius: 14px; padding: 9px; background: var(--card); text-align: center; }
   .mascot.me { border-color: var(--em); background: var(--soft2); }
-  .mascot-art { display: grid; place-items: center; }
-  .mascot-svg { width: 100%; max-width: 104px; height: auto; display: block; }
+  .mascot-art {
+    display: grid; place-items: center; width: 108px; height: 108px; margin: 0 auto 6px;
+    border-radius: 50%; background: radial-gradient(circle at 50% 42%, #fff9ef, #f3ebdc);
+    border: 2px solid var(--line); box-shadow: inset 0 2px 8px rgba(0, 0, 0, .05);
+  }
+  .mascot-svg { width: 96px; max-width: 96px; height: auto; display: block; }
   .mascot .nm { font-size: 12px; font-weight: 900; }
   .mascot .lv { font-size: 10.5px; font-weight: 800; color: var(--emInk); margin-top: 2px; }
   .mascot .sc { font-size: 10px; color: var(--muted); font-weight: 700; margin-top: 1px; }
-  .mascot .bar { margin-top: 6px; height: 5px; background: #fff; }
+  .mascot .bar { margin-top: 6px; height: 5px; background: var(--soft); }
 
   .shop-grid { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
   .shop-item { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 11px; padding: 7px 9px; background: var(--card); }
