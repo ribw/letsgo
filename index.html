@@ -3824,6 +3824,7 @@
    * ========================================================================== */
   function renderSettings(v, today) {
     var box = el('div', { cls: 'stack' });
+    box.appendChild(whoSeg());
     var s = S.state;
 
     /* 프로필 */
