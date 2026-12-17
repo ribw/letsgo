@@ -2,7 +2,7 @@
  * - 앱 화면은 캐시에서 즉시 열고, 백그라운드에서 새 버전을 받아 둡니다.
  * - Apps Script 등 외부 도메인 요청은 절대 가로채지 않습니다. (동기화는 network)
  */
-var CACHE = 'letsgo-v1.1.0';
+var CACHE = 'letsgo-v1.2.0';
 var ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', function (e) {

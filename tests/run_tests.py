@@ -192,7 +192,7 @@ manifest = json.loads(read(ROOT / "manifest.json"))
 check(manifest["name"] == "레츠고!" and manifest["display"] == "standalone", "manifest 기본값")
 check(all("icon" in i["src"] for i in manifest["icons"]), "manifest 아이콘")
 sw = read(ROOT / "sw.js")
-check("letsgo-v1.1.0" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
+check("letsgo-v1.2.0" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
 check((ROOT / "icon-192.png").exists() and (ROOT / "icon-512.png").exists() and (ROOT / "icon-180.png").exists(), "PNG 아이콘 존재")
 
 # 콘텐츠 수량·시험 정보
