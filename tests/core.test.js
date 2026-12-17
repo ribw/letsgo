@@ -1,0 +1,713 @@
+/* 레츠고! · Core(날짜·통계·상태 규칙) + DATA 무결성 테스트
+ * 실행: python3 tests/run_tests.py
+ * 러너가 DATA/Core 블록을 먼저 평가한 뒤 이 파일을 실행하고, 마지막 results 를 JSON 으로 받아 갑니다.
+ */
+var results = [];
+function t(name, fn) {
+  try { fn(); results.push({ name: name, ok: true }); }
+  catch (e) { results.push({ name: name, ok: false, err: String((e && e.message) || e) }); }
+}
+function eq(a, b, msg) {
+  if (a !== b) throw new Error((msg ? msg + ' · ' : '') + '기대 ' + JSON.stringify(b) + ' / 실제 ' + JSON.stringify(a));
+}
+function yes(c, msg) { if (!c) throw new Error(msg || '참이어야 함'); }
+function no(c, msg) { if (c) throw new Error(msg || '거짓이어야 함'); }
+
+var TODAY = '2026-12-18';
+
+/* ==========================================================================
+ *  1. 날짜 유틸
+ * ========================================================================== */
+t('isYmd: 형식·존재하지 않는 날짜', function () {
+  yes(Core.isYmd('2026-12-18'));
+  no(Core.isYmd('2026-2-5'));
+  no(Core.isYmd('2026-13-01'));
+  no(Core.isYmd('2026-02-31'));
+  no(Core.isYmd(''));
+  no(Core.isYmd(20261218));
+});
+
+t('isYmd: 윤년 2월 29일', function () {
+  yes(Core.isYmd('2024-02-29'));
+  no(Core.isYmd('2026-02-29'));
+  no(Core.isYmd('2100-02-29'));
+  yes(Core.isYmd('2000-02-29'));
+});
+
+t('addDays·diffDays: 월·연 경계', function () {
+  eq(Core.addDays('2026-11-30', 1), '2026-12-01');
+  eq(Core.addDays('2026-12-01', -1), '2026-11-30');
+  eq(Core.addDays('2026-12-31', 1), '2027-01-01');
+  eq(Core.diffDays('2026-12-18', '2027-03-13'), 85);
+});
+
+t('weekStart: 월요일 시작', function () {
+  eq(Core.weekStart('2026-12-18'), '2026-12-14', '금요일');
+  eq(Core.weekStart('2026-12-14'), '2026-12-14', '월요일');
+  eq(Core.weekStart('2026-12-20'), '2026-12-14', '일요일은 같은 주');
+  eq(Core.weekStart('2026-12-21'), '2026-12-21', '다음 월요일');
+});
+
+t('dday: 남은 날·당일·지난 날', function () {
+  eq(Core.dday('2027-03-13', TODAY), 85);
+  eq(Core.dday(TODAY, TODAY), 0);
+  eq(Core.dday('2026-12-01', TODAY), -17);
+  eq(Core.dday('', TODAY), null);
+});
+
+/* ==========================================================================
+ *  2. 상태 정규화
+ * ========================================================================== */
+t('normalize: 빈 값이면 기본 상태', function () {
+  var s = Core.normalize({});
+  eq(s.settings.names.a, '파트너 A');
+  eq(s.settings.names.b, '파트너 B');
+  eq(s.settings.weekGoal.a, 3);
+  eq(s.settings.focus.a[0], 'joju', 'A 기본 트랙은 조주기능사');
+  eq(s.settings.focus.b.indexOf('acct') >= 0, true);
+  eq(s.settings.dd.a.joju, '2027-03-13');
+  eq(s.settings.dd.a.fire, '2027-04-18');
+  eq(s.rev, 0);
+});
+
+t('normalize: 이름·앱이름 길이 제한, 빈 이름은 기본값', function () {
+  var s = Core.normalize({ settings: { appName: '아주아주아주아주아주긴이름입니다', names: { a: '', b: '0123456789abcdefgh' } } });
+  eq(s.settings.appName.length <= 20, true);
+  eq(s.settings.names.a, '파트너 A');
+  eq(s.settings.names.b.length, 12);
+});
+
+t('normalize: 주간 목표는 1~7로 보정', function () {
+  eq(Core.normalize({ settings: { weekGoal: { a: 0, b: 99 } } }).settings.weekGoal.a, 1);
+  eq(Core.normalize({ settings: { weekGoal: { a: 0, b: 99 } } }).settings.weekGoal.b, 7);
+});
+
+t('normalize: 알 수 없는 트랙 제거, 빈 초점은 기본값', function () {
+  var s = Core.normalize({ settings: { focus: { a: ['hack', 'fire'], b: [] } } });
+  eq(s.settings.focus.a.length, 1);
+  eq(s.settings.focus.a[0], 'fire');
+  eq(s.settings.focus.b.length, 2);
+});
+
+t('normalize: 일별 체크는 0/1, 빈 값은 삭제', function () {
+  var s = Core.normalize({ days: { '2026-12-18': { a: { o: 1, c: 0, e: 2, m: '  메모  ' } }, '2026-13-01': { a: { o: 1 } }, '2026-12-17': { a: { o: 0 } } } });
+  eq(s.days['2026-12-18'].a.o, 1);
+  eq(s.days['2026-12-18'].a.c, 0);
+  eq(s.days['2026-12-18'].a.e, 1);
+  eq(s.days['2026-12-18'].a.m, '메모');
+  no(s.days['2026-13-01'], '잘못된 날짜 키 제거');
+  no(s.days['2026-12-17'], '아무것도 없는 날 제거');
+});
+
+t('normalize: 운동 종목 whitelist·길이 제한', function () {
+  var s = Core.normalize({ workouts: [
+    { who: 'a', date: '2026-12-18', type: '수영', amount: '1,000m', min: 40, memo: '좋음' },
+    { who: 'a', date: '2026-12-18', type: '요가', amount: 'x' },
+    { who: 'c', date: '2026-12-18', type: '수영' },
+    { who: 'b', date: '2026-02-30', type: '러닝' }
+  ] });
+  eq(s.workouts.length, 1);
+  eq(s.workouts[0].type, '수영');
+  eq(s.workouts[0].min, 40);
+});
+
+t('normalize: 카드 키 형식·마크 값 제한', function () {
+  var s = Core.normalize({ cards: { op1: { a: 2, b: 5 }, 'BAD KEY': { a: 1 }, ck40: { b: 1 }, f99: { a: 1 } } });
+  eq(s.cards.op1.a, 2);
+  eq(s.cards.op1.b, undefined);
+  eq(s.cards['BAD KEY'], undefined);
+  eq(s.cards.ck40.b, 1);
+  eq(s.cards.f99.a, 1);
+});
+
+t('normalize: 퀴즈 정답 수는 문제 수를 넘지 않는다', function () {
+  var s = Core.normalize({ quiz: { a: { n: 5, ok: 9 }, b: { n: -3, ok: 2 } } });
+  eq(s.quiz.a.ok, 5);
+  eq(s.quiz.b.n, 0);
+  eq(s.quiz.b.ok, 0);
+});
+
+t('normalize: 모의고사는 3잔·유효 id 만', function () {
+  var s = Core.normalize({ mocks: [
+    { who: 'a', d: '2026-12-18', ids: ['ck1', 'ck2', 'ck3'], ok: 9, memo: 'm' },
+    { who: 'a', d: '2026-12-18', ids: ['ck1', 'ck2'], ok: 1 }
+  ] });
+  eq(s.mocks.length, 1);
+  eq(s.mocks[0].ok, 3);
+  eq(s.mocks[0].ids.length, 3);
+});
+
+t('normalize: 조주 암기 목록은 ck id 만, 최대 60', function () {
+  var ids = [];
+  for (var i = 1; i <= 60; i++) ids.push('ck' + i);
+  ids.push('bad', 'ck99');
+  var s = Core.normalize({ cock: { a: { learned: ids, memo: 'x' }, b: {} } });
+  eq(s.cock.a.learned.length, 60);
+  eq(s.cock.a.learned.indexOf('bad'), -1);
+});
+
+t('normalize: rev 는 음수 불가', function () {
+  eq(Core.normalize({ rev: -5 }).rev, 0);
+  eq(Core.normalize({ rev: 12 }).rev, 12);
+});
+
+/* ==========================================================================
+ *  3. 변경(apply)
+ * ========================================================================== */
+function fresh() { return Core.normalize({}); }
+
+t('check: 켜고 끄기, 빈 날은 삭제', function () {
+  var st = fresh();
+  var r = Core.apply(st, 'check', { who: 'a', date: TODAY, item: 'o', value: true, today: TODAY });
+  yes(r.ok);
+  eq(r.state.days[TODAY].a.o, 1);
+  var r2 = Core.apply(r.state, 'check', { who: 'a', date: TODAY, item: 'o', value: false, today: TODAY });
+  eq(r2.state.days[TODAY], undefined);
+});
+
+t('check: 오늘 이후 날짜는 거부', function () {
+  var r = Core.apply(fresh(), 'check', { who: 'a', date: '2026-12-19', item: 'o', value: true, today: TODAY });
+  no(r.ok);
+  eq(r.error, 'future_date_not_allowed');
+});
+
+t('check: 잘못된 who·item 은 거부', function () {
+  eq(Core.apply(fresh(), 'check', { who: 'c', date: TODAY, item: 'o', value: true, today: TODAY }).error, 'bad_request');
+  eq(Core.apply(fresh(), 'check', { who: 'a', date: TODAY, item: 'x', value: true, today: TODAY }).error, 'bad_request');
+});
+
+t('workout_add: 기록 + 그날 운동 체크', function () {
+  var r = Core.apply(fresh(), 'workout_add', { who: 'b', date: TODAY, type: '러닝', amount: '5km', min: 32, memo: '한강', today: TODAY });
+  yes(r.ok);
+  eq(r.state.workouts.length, 1);
+  eq(r.state.workouts[0].type, '러닝');
+  eq(r.state.days[TODAY].b.e, 1);
+});
+
+t('workout_add: 종목이 목록에 없으면 거부', function () {
+  eq(Core.apply(fresh(), 'workout_add', { who: 'a', date: TODAY, type: '클라이밍', today: TODAY }).error, 'bad_request');
+});
+
+t('workout_del: id 로 삭제', function () {
+  var r = Core.apply(fresh(), 'workout_add', { who: 'a', date: TODAY, type: '수영', today: TODAY, id: 'w1' });
+  var r2 = Core.apply(r.state, 'workout_del', { id: 'w1', today: TODAY });
+  eq(r2.state.workouts.length, 0);
+});
+
+t('cheer_add: 빈 문구 거부, 80자 자르기, 최신이 앞', function () {
+  eq(Core.apply(fresh(), 'cheer_add', { from: 'a', text: '   ', today: TODAY }).error, 'empty');
+  var long = '';
+  for (var i = 0; i < 100; i++) long += '가';
+  var r = Core.apply(fresh(), 'cheer_add', { from: 'a', text: long, today: TODAY });
+  eq(r.state.cheers[0].text.length, 80);
+  var r2 = Core.apply(r.state, 'cheer_add', { from: 'b', text: '두 번째', today: TODAY });
+  eq(r2.state.cheers[0].text, '두 번째');
+});
+
+t('cheer_add: 최대 80개 유지', function () {
+  var st = fresh();
+  for (var i = 0; i < 90; i++) st = Core.apply(st, 'cheer_add', { from: 'a', text: 'c' + i, today: TODAY }).state;
+  eq(st.cheers.length, 80);
+});
+
+t('card_mark: 2 저장·0 삭제, 형식 검증', function () {
+  var r = Core.apply(fresh(), 'card_mark', { who: 'a', id: 'op7', mark: 2, today: TODAY });
+  eq(r.state.cards.op7.a, 2);
+  var r2 = Core.apply(r.state, 'card_mark', { who: 'a', id: 'op7', mark: 0, today: TODAY });
+  eq(r2.state.cards.op7, undefined);
+  eq(Core.apply(fresh(), 'card_mark', { who: 'a', id: '<img>', mark: 2, today: TODAY }).error, 'bad_request');
+});
+
+t('cert_unit: 추가·삭제, 트랙 검증', function () {
+  var r = Core.apply(fresh(), 'cert_unit', { who: 'a', track: 'fire', unit: '수원', done: true, today: TODAY });
+  eq(r.state.cert.a.fire.length, 1);
+  var r2 = Core.apply(r.state, 'cert_unit', { who: 'a', track: 'fire', unit: '수원', done: false, today: TODAY });
+  eq(r2.state.cert.a.fire.length, 0);
+  eq(Core.apply(fresh(), 'cert_unit', { who: 'a', track: 'nope', unit: 'x', today: TODAY }).error, 'bad_request');
+});
+
+t('cock_known: 암기 추가·삭제', function () {
+  var r = Core.apply(fresh(), 'cock_known', { who: 'a', id: 'ck40', done: true, today: TODAY });
+  eq(r.state.cock.a.learned.indexOf('ck40') >= 0, true);
+  var r2 = Core.apply(r.state, 'cock_known', { who: 'a', id: 'ck40', done: false, today: TODAY });
+  eq(r2.state.cock.a.learned.indexOf('ck40'), -1);
+});
+
+t('mock_add: 3잔 아니면 거부, 성공 수 기록', function () {
+  eq(Core.apply(fresh(), 'mock_add', { who: 'a', ids: ['ck1', 'ck2'], ok: 1, today: TODAY }).error, 'bad_request');
+  var r = Core.apply(fresh(), 'mock_add', { who: 'a', ids: ['ck1', 'ck2', 'ck3'], ok: 2, memo: '스트레이너', today: TODAY });
+  yes(r.ok);
+  eq(r.state.mocks[0].ok, 2);
+  eq(r.state.mocks[0].d, TODAY);
+});
+
+t('quiz_result: 문제 수·정답 수 누적', function () {
+  var r = Core.apply(fresh(), 'quiz_result', { who: 'a', ok: true, today: TODAY });
+  var r2 = Core.apply(r.state, 'quiz_result', { who: 'a', ok: false, today: TODAY });
+  eq(r2.state.quiz.a.n, 2);
+  eq(r2.state.quiz.a.ok, 1);
+});
+
+t('settings: 이름·목표·D-day 변경', function () {
+  var r = Core.apply(fresh(), 'settings', {
+    names: { a: '가온', b: '하늘' }, weekGoal: { a: 4 }, dd: { a: { joju: '2027-03-31', fire: 'bad' } }, today: TODAY
+  });
+  eq(r.state.settings.names.a, '가온');
+  eq(r.state.settings.weekGoal.a, 4);
+  eq(r.state.settings.dd.a.joju, '2027-03-31');
+  eq(r.state.settings.dd.a.fire, '2027-04-18', '잘못된 날짜는 기존값 유지');
+});
+
+t('import_state: 미래 날짜가 있으면 거부', function () {
+  var bad = { days: { '2027-01-01': { a: { o: 1 } } } };
+  eq(Core.apply(fresh(), 'import_state', { state: bad, today: TODAY }).error, 'future_date_not_allowed');
+  var ok = { days: { '2026-12-01': { a: { o: 1 } } } };
+  yes(Core.apply(fresh(), 'import_state', { state: ok, today: TODAY }).ok);
+});
+
+t('unknown action 거부', function () {
+  eq(Core.apply(fresh(), 'drop_table', { today: TODAY }).error, 'unknown_action');
+});
+
+/* ==========================================================================
+ *  4. 통계
+ * ========================================================================== */
+function stateWith(days, works) {
+  return Core.normalize({ days: days, workouts: works || [] });
+}
+
+t('dayScore: 체크 개수 0~3', function () {
+  var st = stateWith({ '2026-12-18': { a: { o: 1, c: 1, e: 1 } } });
+  eq(Core.dayScore(st, 'a', TODAY), 3);
+  eq(Core.dayScore(st, 'b', TODAY), 0);
+});
+
+t('streak: 연속 3일, 오늘 안 했으면 어제까지', function () {
+  var st = stateWith({
+    '2026-12-16': { a: { o: 1 } },
+    '2026-12-17': { a: { c: 1 } },
+    '2026-12-18': { a: { e: 1 } }
+  });
+  var r = Core.streak(st, 'a', TODAY);
+  eq(r.days, 3);
+  eq(r.todayDone, true);
+
+  var st2 = stateWith({ '2026-12-16': { a: { o: 1 } }, '2026-12-17': { a: { c: 1 } } });
+  eq(Core.streak(st2, 'a', TODAY).days, 2);
+  eq(Core.streak(st2, 'a', TODAY).todayDone, false);
+});
+
+t('streak: 중간에 빈 날이 있으면 끊긴다', function () {
+  var st = stateWith({ '2026-12-14': { a: { o: 1 } }, '2026-12-16': { a: { o: 1 } }, '2026-12-17': { a: { o: 1 } } });
+  eq(Core.streak(st, 'a', '2026-12-17').days, 2);
+});
+
+t('weekCount: 이번 주(월~오늘) 운동 횟수', function () {
+  var st = stateWith({
+    '2026-12-13': { a: { e: 1 } }, /* 지난주 일요일 */
+    '2026-12-14': { a: { e: 1 } },
+    '2026-12-16': { a: { e: 1 } },
+    '2026-12-18': { a: { e: 1 } }
+  });
+  var r = Core.weekCount(st, 'a', TODAY);
+  eq(r.count, 3);
+  eq(r.start, '2026-12-14');
+  eq(r.end, '2026-12-20');
+});
+
+t('perfectDays: 기간 내 3개 모두 한 날', function () {
+  var st = stateWith({
+    '2026-12-01': { a: { o: 1, c: 1, e: 1 } },
+    '2026-12-05': { a: { o: 1, c: 1, e: 1 } },
+    '2026-12-06': { a: { o: 1 } }
+  });
+  eq(Core.perfectDays(st, 'a', '2026-12-01', TODAY), 2);
+});
+
+t('heat: 10주 70칸, 오늘 칸과 미래 칸', function () {
+  var st = stateWith({ '2026-12-18': { a: { o: 1 } } });
+  var cells = Core.heat(st, 'a', TODAY, 10);
+  eq(cells.length, 70);
+  eq(cells[0].date, '2026-10-12', '월요일 시작');
+  var mine = cells.filter(function (c) { return c.date === TODAY; })[0];
+  eq(mine.score, 1, '오늘 칸');
+  eq(cells[69].date, '2026-12-20', '이번 주 일요일까지');
+  eq(cells[69].score, -1, '오늘 이후는 -1');
+  var c2 = Core.heat(stateWith({}), 'a', '2026-12-20', 10);
+  eq(c2[69].score, 0, '일요일 당일은 0');
+});
+
+/* ==========================================================================
+ *  5. 용량·PIN·랜덤
+ * ========================================================================== */
+t('usage: 100KB 안전선 퍼센트', function () {
+  var u = Core.usage({ a: 'x' });
+  yes(u.percent >= 0 && u.percent < 1);
+  var big = {};
+  for (var i = 0; i < 400; i++) big['k' + i] = '가나다라마바사아자차카타파하';
+  yes(Core.usage(big).percent > 1);
+});
+
+t('hashPin: salt 가 다르면 다른 해시, 같은 입력은 같음', function () {
+  eq(Core.hashPin('1234', 's1'), Core.hashPin('1234', 's1'));
+  no(Core.hashPin('1234', 's1') === Core.hashPin('1234', 's2'));
+  eq(Core.hashPin('1234', 's1').length, 16);
+});
+
+t('shouldRelock: 3분 이상 백그라운드', function () {
+  no(Core.shouldRelock(0, 1000));
+  no(Core.shouldRelock(1000, 1000 + 60000));
+  yes(Core.shouldRelock(1000, 1000 + 3 * 60000));
+});
+
+t('pickRandom: 중복 없이 n개', function () {
+  var arr = [];
+  for (var i = 0; i < 10; i++) arr.push(i);
+  var picked = Core.pickRandom(arr, 3);
+  eq(picked.length, 3);
+  eq(picked[0] === picked[1], false);
+  eq(picked[1] === picked[2], false);
+  eq(arr.length, 10, '원본은 그대로');
+});
+
+t('quizQuestion: 보기 4개, 정답 1개', function () {
+  var q = Core.quizQuestion(DATA.opic, function (c) { return c.ko; });
+  eq(q.options.length, 4);
+  var hits = q.options.filter(function (o) { return o.id === q.answerId; }).length;
+  eq(hits, 1);
+  eq(q.card.id, q.answerId);
+});
+
+/* ==========================================================================
+ *  6. DATA 무결성 (2026-12-18 기준 콘텐츠)
+ * ========================================================================== */
+t('오픽: 40개 이상, 필수 필드·고유 id', function () {
+  yes(DATA.opic.length >= 40, '실제 ' + DATA.opic.length);
+  var seen = {};
+  DATA.opic.forEach(function (c) {
+    yes(c.id && !seen[c.id], '중복 id ' + c.id);
+    seen[c.id] = 1;
+    yes(c.en && c.ko && c.ex && c.tip, c.id + ' 필드 누락');
+    yes(DATA.opicTopics.some(function (t) { return t.id === c.topic; }), c.id + ' 주제');
+  });
+});
+
+t('오픽: 필러·롤플레이 콘텐츠 존재', function () {
+  yes(DATA.opic.filter(function (c) { return c.topic === 'filler'; }).length >= 8);
+  yes(DATA.questions.filter(function (q) { return q.type === 'rp'; }).length >= 4);
+  yes(DATA.survey.length >= 6);
+});
+
+t('소방: 필답 카드 20개 이상, 고유 id', function () {
+  yes(DATA.fireCards.length >= 20, '실제 ' + DATA.fireCards.length);
+  var seen = {};
+  DATA.fireCards.forEach(function (c) { yes(!seen[c.id]); seen[c.id] = 1; yes(c.q && c.a); });
+  yes(DATA.fireUnits.length >= 6);
+});
+
+t('회계: 카드 15개 이상, 3개 시험 정보', function () {
+  yes(DATA.acctCards.length >= 15, '실제 ' + DATA.acctCards.length);
+  ['acct1', 'tax2', 'cam'].forEach(function (k) {
+    yes(DATA.acctExams[k].name && DATA.acctExams[k].pass && DATA.acctExams[k].sched, k);
+    yes(DATA.acctUnits[k].length >= 6, k + ' 단원');
+  });
+});
+
+t('JLPT: N2/N1 카드와 파트 진도', function () {
+  yes(DATA.jlptCards.length >= 12);
+  eq(DATA.jlptCards.filter(function (c) { return c.level === 'N2'; }).length >= 6, true);
+  eq(DATA.jlptCards.filter(function (c) { return c.level === 'N1'; }).length >= 6, true);
+  eq(DATA.jlptUnits.N2.length, 4);
+  eq(DATA.jlptUnits.N1.length, 4);
+});
+
+t('조주: 40종, 번호 1~40 중복 없음, 필수 필드', function () {
+  eq(DATA.cock.length, 40);
+  var seen = {};
+  DATA.cock.forEach(function (c) {
+    yes(c.no >= 1 && c.no <= 40 && !seen[c.no], '번호 ' + c.no);
+    seen[c.no] = 1;
+    yes(c.en && c.ko && c.tech && c.glass && c.garnish, c.no + ' 필드');
+    yes(c.ing.length >= 2, c.no + ' 재료');
+    yes(c.ing.every(function (x) { return x.name; }), c.no + ' 재료명');
+    yes(DATA.techs.indexOf(c.tech) >= 0, c.no + ' 기법 ' + c.tech);
+    yes(DATA.glassGroups.indexOf(c.glassGroup) >= 0, c.no + ' 글라스');
+    yes(c.tip && c.tip.length > 5, c.no + ' 팁');
+  });
+});
+
+t('조주: 기법 분포와 대표 레시피 값', function () {
+  eq(DATA.cock.filter(function (c) { return c.tech === 'Stir'; }).length, 4);
+  eq(DATA.cock.filter(function (c) { return c.tech === 'Float'; }).length, 2);
+  var g = DATA.cock.filter(function (c) { return c.no === 36; })[0];
+  eq(g.en, 'Gochang');
+  eq(g.tech, 'Stir');
+  eq(g.glass, 'Flute Champagne Glass');
+  var m = DATA.cock.filter(function (c) { return c.no === 2; })[0];
+  eq(m.ing[0].name, 'Bourbon Whiskey');
+  eq(m.ing[0].qty, '1 1/2 oz');
+  var b = DATA.cock.filter(function (c) { return c.no === 40; })[0];
+  eq(b.garnish, 'Twist of Orange peel');
+  eq(b.ing.length, 3);
+});
+
+t('시험 일정: 2027 값과 JLPT 미발표 표기', function () {
+  var text = JSON.stringify(DATA.exams);
+  yes(text.indexOf('4.18') >= 0 && text.indexOf('7.10') >= 0 && text.indexOf('11.14') >= 0, '소방 필답');
+  yes(text.indexOf('1.30') >= 0 && text.indexOf('12.4') >= 0, '세무사회');
+  yes(text.indexOf('미발표') >= 0, 'JLPT 미발표');
+  yes(text.indexOf('3.13') >= 0, '조주 1회 실기');
+});
+
+t('workout_add: 같은 id 재적용은 중복 생성 없음', function () {
+  var r = Core.apply(fresh(), 'workout_add', { who: 'a', date: TODAY, type: '수영', id: 'w99', today: TODAY });
+  var r2 = Core.apply(r.state, 'workout_add', { who: 'a', date: TODAY, type: '수영', id: 'w99', today: TODAY });
+  eq(r2.state.workouts.length, 1);
+  eq(r2.state.days[TODAY].a.e, 1);
+});
+
+t('cheer_add: 같은 id 재적용은 한 번만', function () {
+  var r = Core.apply(fresh(), 'cheer_add', { from: 'a', text: '화이팅', id: 'c99', today: TODAY });
+  var r2 = Core.apply(r.state, 'cheer_add', { from: 'a', text: '화이팅', id: 'c99', today: TODAY });
+  eq(r2.state.cheers.length, 1);
+});
+
+t('mock_add: 같은 id 재적용은 한 번만', function () {
+  var p = { who: 'a', ids: ['ck1', 'ck2', 'ck3'], ok: 2, id: 'm99', today: TODAY };
+  var r = Core.apply(fresh(), 'mock_add', p);
+  var r2 = Core.apply(r.state, 'mock_add', p);
+  eq(r2.state.mocks.length, 1);
+});
+
+t('quiz_result: 절대값(n·totalOk)으로 기록', function () {
+  var r = Core.apply(fresh(), 'quiz_result', { who: 'a', n: 7, totalOk: 5, today: TODAY });
+  eq(r.state.quiz.a.n, 7);
+  eq(r.state.quiz.a.ok, 5);
+  var r2 = Core.apply(r.state, 'quiz_result', { who: 'a', n: 7, totalOk: 5, today: TODAY });
+  eq(r2.state.quiz.a.n, 7, '재적용해도 늘지 않음');
+});
+
+t('settings 재적용은 같은 결과', function () {
+  var p = { names: { a: '가온' }, today: TODAY };
+  var r = Core.apply(fresh(), 'settings', p);
+  var r2 = Core.apply(r.state, 'settings', p);
+  eq(JSON.stringify(r2.state.settings), JSON.stringify(r.state.settings));
+});
+
+t('import_state: 서버 rev 를 되돌리지 않는다', function () {
+  var cur = Core.normalize({ rev: 12 });
+  var r = Core.apply(cur, 'import_state', { state: { rev: 0, days: { '2026-12-01': { a: { o: 1 } } } }, today: TODAY });
+  yes(r.ok);
+  eq(r.state.rev, 12);
+});
+
+/* ==========================================================================
+ *  9. 커플 진도 비교 · 홈트 루틴 · 코인 상점 · 마스코트
+ * ========================================================================== */
+t('learnedIn: 그 사람이 "외웠어요" 한 카드만 센다', function () {
+  var st = fresh();
+  st.cards = { o1: { a: 2 }, o2: { a: 1, b: 2 }, o3: { b: 2 } };
+  eq(Core.learnedIn(st, 'a', ['o1', 'o2', 'o3']), 1);
+  eq(Core.learnedIn(st, 'b', ['o1', 'o2', 'o3']), 2);
+  eq(Core.learnedIn(st, 'a', []), 0);
+});
+
+t('trackProgress: 단원 + 카드 합산, 조주는 암기 40종', function () {
+  var st = fresh();
+  st.cert.a.fire = ['옥내소화전설비 (수원·가압송수장치)'];
+  st.cards = { f1: { a: 2 }, f2: { a: 2 }, f3: { a: 1 } };
+  var p = Core.trackProgress(st, 'a', 'fire', { units: ['u1', '옥내소화전설비 (수원·가압송수장치)', 'u3', 'u4'], cards: ['f1', 'f2', 'f3', 'f4'] });
+  eq(p.units, 1);
+  eq(p.unitsTotal, 4);
+  eq(p.cards, 2);
+  eq(p.cardsTotal, 4);
+  eq(p.pct, 38, '(1+2)/(4+4)');
+  yes(p.detail.indexOf('단원 1/4') >= 0 && p.detail.indexOf('카드 2/4') >= 0, p.detail);
+
+  st.cock.a.learned = ['ck1', 'ck2', 'ck3'];
+  var j = Core.trackProgress(st, 'a', 'joju', { total: 40 });
+  eq(j.units, 3);
+  eq(j.unitsTotal, 40);
+  eq(j.pct, 8);
+  yes(j.detail.indexOf('암기 3/40') >= 0, j.detail);
+});
+
+t('whoBoard: 오늘·스트릭·오픽·주력 트랙·이번 주 운동을 한 번에', function () {
+  var st = fresh();
+  st.settings.weekGoal.a = 4;
+  st.settings.focus.a = ['fire', 'joju'];
+  st.days[TODAY] = { a: { o: 1, c: 1 } };
+  st.days['2026-12-17'] = { a: { o: 1 } };
+  st.days['2026-12-16'] = { a: { e: 1 } };
+  st.workouts = [{ id: 'w1', who: 'a', date: TODAY, type: '홈트', amount: '전신 가벼운 근력 Lv.1', min: 10, memo: '', created_at: '' }];
+  st.cert.a.fire = ['옥내소화전설비 (수원·가압송수장치)'];
+  var b = Core.whoBoard(st, 'a', TODAY, { opicIds: ['o1', 'o2', 'o3'], track: 'fire', units: ['옥내소화전설비 (수원·가압송수장치)', 'u2'], cards: ['f1'] });
+  eq(b.score, 2, '오늘 완료 2/3');
+  eq(b.streak, 3, '사흘 연속');
+  eq(b.opic.total, 3);
+  eq(b.main.track, 'fire');
+  eq(b.main.pct, 33, '(단원 1 + 카드 0) / 3');
+  eq(b.week.count, 1, '이번 주 운동 1회');
+  eq(b.week.goal, 4);
+  eq(b.week.pct, 25);
+});
+
+t('코인: 체크 1개 +10, 3개 모두 +20 (풀면 줄어든다)', function () {
+  var st = fresh();
+  st.days[TODAY] = { a: { o: 1, c: 1 } };
+  eq(Core.coins(st, 'a'), 20);
+  st.days[TODAY].a.e = 1;
+  eq(Core.coins(st, 'a'), 50, '3개 완료 = 30 + 보너스 20');
+  st.days['2026-12-17'] = { a: { o: 1 } };
+  eq(Core.coins(st, 'a'), 60);
+  eq(Core.coins(st, 'b'), 0, '사람별로 따로');
+  st.days[TODAY].a.e = 0;
+  eq(Core.coins(st, 'a'), 30, '체크를 풀면 정직하게 차감');
+});
+
+t('상점: 해금·착용(슬롯 교체)·해제, 코인 부족은 거부', function () {
+  var prices = { ribbon: 20, cap: 40, crown: 100 };
+  var slots = { ribbon: 'head', cap: 'head', crown: 'head' };
+  var st = fresh();
+  st.days[TODAY] = { a: { o: 1, c: 1 } }; /* 20코인 */
+  var r = Core.apply(st, 'shop_buy', { who: 'a', id: 'ribbon', prices: prices, today: TODAY });
+  yes(r.ok);
+  eq(r.state.shop.a.length, 1);
+  eq(Core.coinBalance(r.state, 'a', prices), 0);
+  var poor = Core.apply(r.state, 'shop_buy', { who: 'a', id: 'cap', prices: prices, today: TODAY });
+  no(poor.ok);
+  eq(poor.error, 'not_enough_coins');
+
+  var w = Core.apply(r.state, 'shop_wear', { who: 'a', id: 'ribbon', on: true, slot: 'head', slots: slots, today: TODAY });
+  yes(w.ok);
+  eq(Core.wornOf(w.state, 'a')[0], 'ribbon');
+  var off = Core.apply(w.state, 'shop_wear', { who: 'a', id: 'ribbon', on: false, slots: slots, today: TODAY });
+  eq(Core.wornOf(off.state, 'a').length, 0);
+
+  var notOwned = Core.apply(st, 'shop_wear', { who: 'a', id: 'cap', on: true, slots: slots, today: TODAY });
+  no(notOwned.ok);
+  eq(notOwned.error, 'not_owned');
+
+  var unknown = Core.apply(st, 'shop_buy', { who: 'a', id: 'ghost', prices: prices, today: TODAY });
+  no(unknown.ok);
+  eq(unknown.error, 'unknown_item');
+});
+
+t('상점: 같은 슬롯은 하나만 착용된다', function () {
+  var prices = { ribbon: 20, cap: 40 };
+  var slots = { ribbon: 'head', cap: 'head' };
+  var st = fresh();
+  st.days[TODAY] = { a: { o: 1, c: 1, e: 1 } }; /* 50코인 */
+  st.days['2026-12-17'] = { a: { o: 1, c: 1 } }; /* +20 = 70코인 */
+  st = Core.apply(st, 'shop_buy', { who: 'a', id: 'ribbon', prices: prices, today: TODAY }).state;
+  st = Core.apply(st, 'shop_buy', { who: 'a', id: 'cap', prices: prices, today: TODAY }).state;
+  st = Core.apply(st, 'shop_wear', { who: 'a', id: 'ribbon', on: true, slot: 'head', slots: slots, today: TODAY }).state;
+  st = Core.apply(st, 'shop_wear', { who: 'a', id: 'cap', on: true, slot: 'head', slots: slots, today: TODAY }).state;
+  eq(Core.wornOf(st, 'a').join(','), 'cap', '머리 슬롯은 마지막 하나만');
+});
+
+t('normalize: 상점·착용·종족 기본값과 보정', function () {
+  var st = Core.normalize({ settings: { species: { a: 'dragon', b: 'chestnut' }, homeLevel: { a: 9 } }, shop: { a: ['ribbon', 'BAD ID'] }, wear: { a: ['ribbon', 'ghost'] } });
+  eq(st.settings.species.a, 'chestnut');
+  eq(st.settings.species.b, 'chestnut');
+  eq(st.settings.homeLevel.a, 3, '1~3 보정');
+  eq(st.settings.homeLevel.b, 1);
+  eq(st.shop.a.join(','), 'ribbon');
+  eq(st.wear.a.join(','), 'ribbon', '보유하지 않은 아이템은 착용 해제');
+  eq(Core.normalize({}).settings.species.b, 'cat', 'B 기본은 고양이');
+});
+
+t('마스코트: 누적 활동 점수와 4단계', function () {
+  var st = fresh();
+  eq(Core.mascotScore(st, 'a'), 0);
+  eq(Core.mascotStage(0), 1);
+  eq(Core.mascotStage(19), 1);
+  eq(Core.mascotStage(20), 2);
+  eq(Core.mascotStage(60), 3);
+  eq(Core.mascotStage(120), 4);
+  st.days[TODAY] = { a: { o: 1 } };
+  st.cards = { o1: { a: 2 }, o2: { a: 1 } };
+  st.cert.a.fire = ['u1', 'u2'];
+  st.cock.a.learned = ['ck1'];
+  st.workouts = [{ id: 'w', who: 'a', date: TODAY, type: '홈트', amount: '', min: 10, memo: '', created_at: '' }];
+  eq(Core.mascotScore(st, 'a'), 6, '1일 + 카드1 + 단원2 + 암기1 + 운동1');
+  var n = Core.mascotNext(12);
+  eq(n.stage, 1);
+  eq(n.left, 8);
+  eq(n.pct, 60);
+  eq(Core.mascotNext(200).left, 0);
+});
+
+t('홈트: 요일 추천 루틴과 레벨별 동작', function () {
+  var list = DATA.homeRoutines;
+  eq(list.length, 5, '루틴 5종');
+  list.forEach(function (r) {
+    yes(r.moves.length >= 4, r.name + ' 동작 수');
+    r.moves.forEach(function (mv) {
+      eq(mv.lv.length, 3, r.name + ' 레벨 3단계');
+      mv.lv.forEach(function (st) { yes(st.name && st.form && st.form.length > 8, r.name + ' 자세 설명'); });
+    });
+    eq(r.minutes.length, 3, r.name + ' 레벨별 시간');
+  });
+  /* 2026-12-21 = 월요일 */
+  eq(list[Core.homeIndexFor(list, '2026-12-21')].id, 'full', '월요일은 전신 근력');
+  eq(list[Core.homeIndexFor(list, '2026-12-22')].id, 'lower', '화요일은 하체·코어');
+  eq(list[Core.homeIndexFor(list, '2026-12-23')].id, 'neck', '수요일은 거북목');
+  eq(list[Core.homeIndexFor(list, '2026-12-24')].id, 'cardio', '목요일은 유산소');
+  eq(list[Core.homeIndexFor(list, '2026-12-25')].id, 'stretch', '금요일은 회복');
+
+  var push = null;
+  list.forEach(function (r) { r.moves.forEach(function (mv, i) { if (mv.lv[0].name === '벽 푸시업' && !push) push = { r: r, i: i }; }); });
+  var m1 = Core.homeMove(push.r, push.i, 1);
+  var m2 = Core.homeMove(push.r, push.i, 2);
+  var m3 = Core.homeMove(push.r, push.i, 3);
+  yes(m1.reps < m2.reps, 'Lv.2 가 더 많다: ' + m1.reps + ' / ' + m2.reps);
+  no(m1.name === m2.name, '레벨별 동작 이름이 달라진다');
+  yes(m3.name.length > 2, 'Lv.3 동작');
+});
+
+t('홈트: 기본값·요약 문구·영상 링크·레벨 제안', function () {
+  var r = DATA.homeRoutines[0];
+  var d = Core.homeDraft(r, TODAY, 2);
+  eq(d.date, TODAY);
+  eq(d.level, 2);
+  eq(d.moves.length, r.moves.length);
+  eq(d.moves[0].done, 0);
+  eq(d.moves[0].reps, Core.homeMove(r, 0, 2).reps);
+
+  d.moves[0].done = 1;
+  d.moves[1].done = 1;
+  var c = Core.homeCounts(d);
+  eq(c.done, 2);
+  eq(c.total, r.moves.length);
+  var memo = Core.homeMemo(r, d);
+  yes(memo.indexOf(r.name) >= 0 && memo.indexOf('Lv.2') >= 0, memo);
+  yes(memo.indexOf('×') >= 0, '횟수×세트 표기');
+  yes(memo.length <= 120, '메모 120자 이내');
+
+  var url = Core.homeVideoUrl('벽 푸시업');
+  eq(url.indexOf('https://www.youtube.com/results?search_query='), 0);
+  yes(url.indexOf(encodeURIComponent('벽 푸시업')) >= 0, '동작 이름이 인코딩되어 들어감');
+
+  eq(Core.homeLevelHint(9, 1).level, 0);
+  eq(Core.homeLevelHint(10, 1).level, 2, '10회면 Lv.2 제안');
+  eq(Core.homeLevelHint(24, 2).level, 0);
+  eq(Core.homeLevelHint(25, 2).level, 3, '25회면 Lv.3 제안');
+  eq(Core.homeLevelHint(999, 3).level, 0, '최고 레벨은 제안 없음');
+  eq(Core.homeMinutes(r, 1), r.minutes[0]);
+  eq(Core.homeMinutes(r, 3), r.minutes[2]);
+});
+
+t('상점 아이템: 8~10종, 가격 20~100, 슬롯 값', function () {
+  var items = DATA.shopItems;
+  yes(items.length >= 8 && items.length <= 10, '아이템 수 ' + items.length);
+  var ids = {};
+  items.forEach(function (it) {
+    yes(/^[a-z]{1,12}$/.test(it.id), it.id);
+    yes(!ids[it.id], 'id 중복 ' + it.id);
+    ids[it.id] = 1;
+    yes(it.cost >= 20 && it.cost <= 100, it.name + ' 가격');
+    yes(['head', 'face', 'neck', 'hand', 'back'].indexOf(it.slot) >= 0, it.name + ' 슬롯');
+    yes(it.name && it.hint, it.id + ' 이름·설명');
+  });
+});

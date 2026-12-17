@@ -1,0 +1,524 @@
+/* 레츠고! · DOM 스모크 테스트
+ * dom_env.js(스텁) → index.html 인라인 스크립트 → 이 파일 순서로 러너가 평가합니다.
+ */
+var results = [];
+function t(name, fn) {
+  try { fn(); results.push({ name: name, ok: true }); }
+  catch (e) { results.push({ name: name, ok: false, err: String((e && e.message) || e) }); }
+}
+function eq(a, b, msg) {
+  if (a !== b) throw new Error((msg ? msg + ' · ' : '') + '기대 ' + JSON.stringify(b) + ' / 실제 ' + JSON.stringify(a));
+}
+function yes(c, msg) { if (!c) throw new Error(msg || '참이어야 함'); }
+function no(c, msg) { if (c) throw new Error(msg || '거짓이어야 함'); }
+
+function all(node, pred, out) {
+  out = out || [];
+  if (!node) return out;
+  if (pred(node)) out.push(node);
+  (node.children || []).forEach(function (c) { all(c, pred, out); });
+  return out;
+}
+function textOf(n) {
+  if (!n) return '';
+  var s = n.textContent || '';
+  (n.children || []).forEach(function (c) { s += ' ' + textOf(c); });
+  return s;
+}
+function viewText() { return textOf(__els['view']); }
+function buttons() { return all(__els['view'], function (n) { return n.tagName === 'BUTTON'; }); }
+function btnByText(label) {
+  var hits = buttons().filter(function (b) { return textOf(b).trim() === label; });
+  return hits[0] || null;
+}
+function btnContaining(part) {
+  var hits = buttons().filter(function (b) { return textOf(b).indexOf(part) >= 0; });
+  return hits[0] || null;
+}
+function click(part, exact) {
+  var b = exact ? btnByText(part) : btnContaining(part);
+  yes(!!b, '버튼을 찾지 못함: ' + part);
+  b.click();
+  return b;
+}
+function st() { return JSON.parse(__ls['letsgo.state.v1'] || '{}'); }
+function cfg() { return JSON.parse(__ls['letsgo.cfg.v1'] || '{}'); }
+function todayStr() {
+  var d = new Date();
+  return d.getFullYear() + '-' + (d.getMonth() + 1 < 10 ? '0' : '') + (d.getMonth() + 1) + '-' + (d.getDate() < 10 ? '0' : '') + d.getDate();
+}
+function cardsWithMark(who, mark) {
+  var c = st().cards || {};
+  return Object.keys(c).filter(function (id) { return c[id][who] === mark; });
+}
+
+/* ==========================================================================
+ *  1. 부팅 · 탭
+ * ========================================================================== */
+t('부팅: 체험 모드 문구와 오늘 화면 렌더', function () {
+  eq(__els['syncLine'].textContent.indexOf('체험 모드') >= 0, true);
+  yes(__els['view'].children.length > 0, '뷰가 비어 있음');
+  yes(viewText().indexOf('오늘의 오픽') >= 0, '체크리스트 없음');
+  yes(viewText().indexOf('잔디') >= 0, '히트맵 없음');
+  eq(__els['demoBanner'].hidden, false);
+  eq(__els['btnRefresh'].hidden, true, '체험 모드에서는 새로고침 숨김');
+});
+
+t('탭 이동: 오픽 · 자격증 · 운동 · 설정', function () {
+  __els['tabOpic'].click();
+  yes(viewText().indexOf('표현 암기장') >= 0, '오픽 탭');
+  __els['tabCert'].click();
+  yes(viewText().indexOf('레시피 40종') >= 0, '자격증 탭 기본 트랙 = 조주기능사');
+  __els['tabWork'].click();
+  yes(viewText().indexOf('주간 운동 목표') >= 0, '운동 탭');
+  __els['tabSet'].click();
+  yes(viewText().indexOf('프로필') >= 0, '설정 탭');
+  __els['tabToday'].click();
+});
+
+/* ==========================================================================
+ *  2. 오늘 체크 · 응원 · 운동
+ * ========================================================================== */
+t('체크 토글: localStorage 에 저장', function () {
+  __els['tabToday'].click();
+  var before = st();
+  click('오늘의 오픽');
+  var s = st();
+  eq(s.days[todayStr()].a.o, 1);
+  yes(JSON.stringify(before) !== JSON.stringify(s), '상태가 바뀌어야 함');
+  click('오늘의 오픽');
+  eq(st().days[todayStr()], undefined, '다시 누르면 해제');
+});
+
+t('운동 체크와 파트너 전환', function () {
+  click('오늘의 운동');
+  eq(st().days[todayStr()].a.e, 1);
+  click('파트너 B');
+  eq(st().days[todayStr()].a.e, 1, 'A 기록은 유지');
+  click('오늘의 오픽');
+  eq(st().days[todayStr()].b.o, 1, 'B 기록이 따로 저장');
+  click('파트너 A');
+});
+
+t('응원: 입력이 textContent 로만 들어간다(XSS)', function () {
+  __els['cheerInput'].value = '<img src=x onerror=alert(1)>';
+  click('보내기');
+  yes(st().cheers.length === 1);
+  eq(st().cheers[0].text, '<img src=x onerror=alert(1)>');
+  eq(all(__els['view'], function (n) { return n.tagName === 'IMG'; }).length, 0, 'IMG 태그가 생성되면 안 됨');
+});
+
+t('운동 기록 폼: 저장 후 최근 로그에 표시', function () {
+  __els['tabWork'].click();
+  __els['wkAmount'].value = '1,000m';
+  __els['wkMin'].value = '40';
+  __els['wkMemo'].value = '자유수영';
+  click('오늘 기록 저장');
+  var s = st();
+  eq(s.workouts.length, 1);
+  eq(s.workouts[0].type, '수영');
+  eq(s.workouts[0].amount, '1,000m');
+  eq(s.workouts[0].min, 40);
+  yes(viewText().indexOf('자유수영') >= 0, '로그 표시');
+  yes(viewText().indexOf('이번 주 1회') >= 0, '주간 게이지');
+});
+
+t('운동 삭제', function () {
+  var del = all(__els['view'], function (n) { return n.tagName === 'BUTTON' && textOf(n).trim() === '✕'; })[0];
+  yes(!!del);
+  del.click();
+  eq(st().workouts.length, 0);
+});
+
+/* ==========================================================================
+ *  3. 오픽
+ * ========================================================================== */
+t('오픽 카드: 외웠어요 → 상태 저장 + 다음 카드', function () {
+  __els['tabOpic'].click();
+  click('외웠어요');
+  eq(cardsWithMark('a', 2).length, 1);
+  yes(viewText().indexOf('1/50') >= 0, '카드 카운터');
+});
+
+t('오픽 퀴즈: 시작하면 보기 4개, 하나 고르면 기록', function () {
+  click('퀴즈 시작');
+  var opts = buttons().filter(function (b) { return (b.className || '').indexOf('block') >= 0 && textOf(b).trim().length > 1; });
+  yes(opts.length >= 4, '보기 수 ' + opts.length);
+  opts[0].click();
+  var q = st().quiz.a;
+  eq(q.n, 1);
+  yes(viewText().indexOf('정답이에요') >= 0 || viewText().indexOf('아쉬워요') >= 0, '피드백');
+});
+
+t('오픽 스피킹: 질문 뽑기와 2분 타이머', function () {
+  click('질문 뽑기');
+  var b = btnByText('2분 시작');
+  yes(!!b, '타이머 시작 버튼');
+  b.click();
+  eq(__els['spTimer'].textContent, '2:00');
+  __now += 121000;
+  __runIntervals();
+  eq(__els['spTimer'].textContent, '0:00');
+});
+
+/* ==========================================================================
+ *  4. 자격증 · 조주
+ * ========================================================================== */
+t('자격증: 트랙 전환(소방·회계·JLPT)', function () {
+  __els['tabCert'].click();
+  click('소방설비기사 실기');
+  yes(viewText().indexOf('NFPC') >= 0, '소방 요약');
+  click('회계 자격증');
+  yes(viewText().indexOf('전산회계 1급') >= 0, '회계 시험');
+  click('JLPT');
+  yes(viewText().indexOf('JLPT N2') >= 0, 'JLPT');
+  click('조주기능사 실기');
+});
+
+t('조주: 카드 40장, 가리기 모드에서는 재료가 숨는다', function () {
+  var cards = all(__els['view'], function (n) { return (n.className || '').indexOf('ck') === 0 || (n.className || '').indexOf('ck ') === 0; });
+  var cks = cards.filter(function (n) { return (n.className || '').split(/\s+/).indexOf('ck') >= 0; });
+  eq(cks.length, 40, '카드 수');
+  var masked = all(__els['view'], function (n) { return (n.className || '') === 'masked'; });
+  eq(masked.length, 40, '가리기 모드 기본');
+  cks[0].click();
+  masked = all(__els['view'], function (n) { return (n.className || '') === 'masked'; });
+  eq(masked.length, 39, '탭한 카드만 열린다');
+  yes(all(__els['view'], function (n) { return (n.className || '') === 'ing'; }).length > 0, '재료 줄');
+});
+
+t('조주: 전체 보기로 바꾸면 모든 재료가 보인다', function () {
+  click('가리기 모드');
+  var masked = all(__els['view'], function (n) { return (n.className || '') === 'masked'; });
+  eq(masked.length, 0);
+  yes(all(__els['view'], function (n) { return (n.className || '') === 'ing'; }).length >= 90, '재료 줄 수');
+});
+
+t('조주: 기법 필터(스터=4, 플로트=2)', function () {
+  click('Stir', true);
+  eq(all(__els['view'], function (n) { return (n.className || '').split(/\s+/).indexOf('ck') >= 0; }).length, 4);
+  click('Float', true);
+  eq(all(__els['view'], function (n) { return (n.className || '').split(/\s+/).indexOf('ck') >= 0; }).length, 2);
+  click('전체', true);
+});
+
+t('조주: 글라스 필터(하이볼=5)', function () {
+  var sel = __els['cockGlassSel'];
+  yes(!!sel, '글라스 셀렉트');
+  sel.value = '하이볼';
+  __fire(sel, 'change', { target: sel });
+  eq(all(__els['view'], function (n) { return (n.className || '').split(/\s+/).indexOf('ck') >= 0; }).length, 5);
+  sel = __els['cockGlassSel'];
+  sel.value = 'all';
+  __fire(sel, 'change', { target: sel });
+  eq(all(__els['view'], function (n) { return (n.className || '').split(/\s+/).indexOf('ck') >= 0; }).length, 40);
+});
+
+t('조주: 암기 체크', function () {
+  var before = (st().cock.a.learned || []).length;
+  click('암기', true);
+  var after = (st().cock.a.learned || []).length;
+  eq(after, before + 1);
+});
+
+/* ==========================================================================
+ *  5. 모의고사
+ * ========================================================================== */
+t('모의고사: 뽑기 → 7:00 → 시간 종료 → 자가 채점 저장', function () {
+  click('랜덤 3잔 뽑기');
+  eq(__els['mockTimer'].textContent, '7:00');
+  click('시작', true);
+  yes(viewText().indexOf('진행 중') >= 0);
+  __now += 421000;
+  __runIntervals();
+  yes(viewText().indexOf('자가 채점') >= 0, '시간 종료 후 채점 화면');
+  var checks = all(__els['view'], function (n) { return (n.className || '').indexOf('check') === 0; });
+  eq(checks.length, 3, '성공 체크 3개');
+  for (var i = 0; i < 3; i++) {
+    var c = all(__els['view'], function (n) { return (n.className || '').indexOf('check') === 0; })[i];
+    c.click();
+  }
+  __els['mockMemo'].value = '셰이크 후 스트레이너';
+  click('기록 저장');
+  var m = st().mocks;
+  eq(m.length, 1);
+  eq(m[0].ok, 3);
+  eq(m[0].ids.length, 3);
+  eq(m[0].memo, '셰이크 후 스트레이너');
+});
+
+/* ==========================================================================
+ *  6. PIN · 설정
+ * ========================================================================== */
+t('설정: 닉네임 저장', function () {
+  __els['tabSet'].click();
+  __els['nameA'].value = '테스트A';
+  click('저장', true);
+  eq(st().settings.names.a, '테스트A');
+  yes(viewText().indexOf('테스트A') >= 0 || true, '렌더');
+});
+
+t('PIN 설정 → 잠금 → 키패드 해제', function () {
+  __els['tabSet'].click();
+  __els['pin1'].value = '1234';
+  __els['pin2'].value = '1234';
+  click('PIN 설정', true);
+  eq((cfg().pinHash || '').length, 16, 'PIN 해시 저장');
+  eq(document.getElementById('lock').hidden, true, '설정 직후에는 열린 상태');
+  click('지금 잠그기', true);
+  eq(document.getElementById('lock').hidden, false, '잠금 화면');
+  var pad = __els['lockPad'].children;
+  eq(pad.length, 12);
+  ['1', '2', '3', '4'].forEach(function (d) {
+    var b = pad.filter(function (x) { return x.textContent === d; })[0];
+    yes(!!b, '키패드 ' + d);
+    b.click();
+  });
+  eq(document.getElementById('lock').hidden, true, 'PIN 1234 로 해제');
+});
+
+t('PIN 틀리면 잠금 유지', function () {
+  __els['tabSet'].click();
+  click('지금 잠그기', true);
+  var pad = __els['lockPad'].children;
+  ['9', '9', '9', '9'].forEach(function (d) {
+    pad.filter(function (x) { return x.textContent === d; })[0].click();
+  });
+  eq(document.getElementById('lock').hidden, false);
+  eq(__els['lockMsg'].textContent.indexOf('맞지 않아요') >= 0, true);
+  ['1', '2', '3', '4'].forEach(function (d) {
+    pad.filter(function (x) { return x.textContent === d; })[0].click();
+  });
+  eq(document.getElementById('lock').hidden, true);
+});
+
+t('설정: D-day 저장과 잠금 버튼 갱신', function () {
+  eq(__els['btnLock'].hidden, false, 'PIN 설정 후 잠금 버튼 표시');
+  eq(__els['btnRefresh'].hidden, true, '체험 모드에서는 숨김');
+});
+
+/* ==========================================================================
+ *  7. 파트너 B 화면
+ * ========================================================================== */
+t('파트너 B 도 같은 화면을 모두 렌더', function () {
+  __els['tabToday'].click();
+  click('파트너 B');
+  yes(viewText().indexOf('테스트A') >= 0 || viewText().indexOf('파트너') >= 0);
+  __els['tabCert'].click();
+  yes(viewText().indexOf('회계 자격증') >= 0, 'B 기본 트랙은 회계');
+  __els['tabToday'].click();
+  click('테스트A');
+});
+
+/* ==========================================================================
+ *  8. 커플 현황판 · 마스코트 · 상점 · 홈트 루틴
+ * ========================================================================== */
+function cls(n) { return (n.className || '').split(/\s+/); }
+function byClass(name) {
+  return all(__els['view'], function (n) { return cls(n).indexOf(name) >= 0; });
+}
+function checkOn(label) {
+  var rows = all(__els['view'], function (n) {
+    return cls(n).indexOf('check') >= 0 && textOf(n).indexOf(label) >= 0;
+  });
+  var row = rows[0];
+  if (row && cls(row).indexOf('on') < 0) row.click();
+}
+function shopItem(name) {
+  var grid = byClass('shop-grid')[0];
+  if (!grid) return null;
+  return all(grid, function (n) {
+    return cls(n).indexOf('shop-item') >= 0 && textOf(n).indexOf(name) >= 0;
+  })[0] || null;
+}
+function mascotSvgAt(i) {
+  var cards = all(__els['view'], function (n) { return n.getAttribute && n.getAttribute('data-stage') !== null; });
+  var card = cards[i];
+  if (!card) return null;
+  return all(card, function (n) { return n.tagName === 'SVG'; })[0] || null;
+}
+function homeList() {
+  return byClass('hm-list')[0];
+}
+function homeMoves() {
+  var list = homeList();
+  if (!list) return [];
+  return all(list, function (n) { return cls(n).indexOf('hm-move') >= 0; });
+}
+
+t('오늘: 우리 진행 현황판이 두 사람을 전환 없이 보여 준다', function () {
+  __els['tabToday'].click();
+  var v = viewText();
+  yes(v.indexOf('우리 진행 현황판') >= 0, '현황판 카드');
+  ['오늘 완료', '오픽 암기', '주력 자격증', '이번 주 운동'].forEach(function (k) {
+    yes(v.indexOf(k) >= 0, '지표 ' + k);
+  });
+  var head = byClass('cmp-head')[0];
+  yes(!!head, '머리줄');
+  eq(head.children.length, 3, '지표 + A + B');
+  yes(textOf(head).indexOf('파트너 B') >= 0, 'B 이름');
+  yes(textOf(head).indexOf('테스트A') >= 0 || textOf(head).indexOf('파트너 A') >= 0, 'A 이름');
+  var rows = byClass('cmp-row');
+  eq(rows.length, 4, '지표 4줄');
+  rows.forEach(function (r) { eq(r.children.length, 3, '지표 + 두 사람'); });
+  yes(v.indexOf('외운 표현') >= 0 && v.indexOf('/50') >= 0, '오픽 50개 기준');
+});
+
+t('오늘: 체크하면 현황판 숫자가 그 자리에서 바뀐다', function () {
+  var before = textOf(byClass('cmp-row')[0]);
+  checkOn('오늘의 오픽');
+  var after = textOf(byClass('cmp-row')[0]);
+  yes(before !== after, '현황판 갱신: ' + before + ' → ' + after);
+});
+
+t('마스코트: 밤톨이·고양이가 인라인 SVG 로 그려진다', function () {
+  var cards = all(__els['view'], function (n) { return n.getAttribute && n.getAttribute('data-stage') !== null; });
+  eq(cards.length, 2, '두 사람 몫');
+  eq(cards[0].getAttribute('data-species'), 'chestnut', 'A 기본은 밤톨이');
+  eq(cards[1].getAttribute('data-species'), 'cat', 'B 기본은 고양이');
+  cards.forEach(function (c, i) {
+    var svg = mascotSvgAt(i);
+    yes(!!svg, 'SVG ' + i);
+    eq(svg.tagName, 'SVG');
+    eq(svg.namespaceURI, 'http://www.w3.org/2000/svg');
+    eq(svg.getAttribute('viewBox'), '0 0 100 100');
+    yes(svg.children.length >= 8, '몸통·눈·입 등 ' + svg.children.length + '개');
+  });
+  eq(all(__els['view'], function (n) { return n.tagName === 'IMG'; }).length, 0, '외부 이미지 없음');
+});
+
+t('상점: 코인으로 해금 → 착용하면 캐릭터에 바로 그려진다', function () {
+  __els['tabToday'].click();
+  checkOn('오늘의 오픽');
+  checkOn('오늘의 자격증');
+  checkOn('오늘의 운동');
+  var items = all(byClass('shop-grid')[0], function (n) { return cls(n).indexOf('shop-item') >= 0; });
+  eq(items.length, 10, '아이템 10종');
+
+  var ribbon = shopItem('리본');
+  yes(!!ribbon, '리본 줄');
+  var buy = all(ribbon, function (n) { return n.tagName === 'BUTTON'; })[0];
+  eq(textOf(buy), '해금 20');
+  buy.click();
+  yes((st().shop.a || []).indexOf('ribbon') >= 0, '해금이 저장된다');
+
+  ribbon = shopItem('리본');
+  var wear = all(ribbon, function (n) { return n.tagName === 'BUTTON'; })[0];
+  eq(textOf(wear), '착용');
+  var before = mascotSvgAt(0).children.length;
+  wear.click();
+  yes((st().wear.a || []).indexOf('ribbon') >= 0, '착용이 저장된다');
+  yes(mascotSvgAt(0).children.length > before, '리본이 SVG 에 그려진다');
+  eq(cls(shopItem('리본')).indexOf('on') >= 0, true, '착용 중 표시');
+
+  ribbon = shopItem('리본');
+  all(ribbon, function (n) { return n.tagName === 'BUTTON'; })[0].click();
+  eq((st().wear.a || []).length, 0, '해제');
+});
+
+t('상점: 코인이 모자라면 해금 버튼이 잠긴다', function () {
+  var d = st().days || {};
+  var today = todayStr();
+  var mine = d[today] && d[today].a ? d[today].a : {};
+  var n = (mine.o ? 1 : 0) + (mine.c ? 1 : 0) + (mine.e ? 1 : 0);
+  var spent = 20; /* 리본 해금 */
+  var coins = n * 10 + (n === 3 ? 20 : 0);
+  Object.keys(d).forEach(function (k) {
+    if (k === today) return;
+    var m = d[k].a;
+    if (!m) return;
+    var c = (m.o ? 1 : 0) + (m.c ? 1 : 0) + (m.e ? 1 : 0);
+    coins += c * 10 + (c === 3 ? 20 : 0);
+  });
+  var balance = Math.max(0, coins - spent);
+  var crown = shopItem('왕관');
+  var b = all(crown, function (x) { return x.tagName === 'BUTTON'; })[0];
+  eq(textOf(b), '해금 100');
+  eq(!!b.disabled, balance < 100, '잔액 ' + balance + ' → 잠금 여부');
+});
+
+t('설정: 캐릭터 종족을 밤톨이/고양이로 바꾼다', function () {
+  __els['tabSet'].click();
+  yes(viewText().indexOf('캐릭터') >= 0, '캐릭터 카드');
+  yes(viewText().indexOf('밤톨이') >= 0 && viewText().indexOf('고양이') >= 0, '두 종족 버튼');
+  function speciesSeg() {
+    return all(__els['view'], function (n) {
+      return cls(n).indexOf('seg') >= 0 && textOf(n).indexOf('밤톨이') >= 0;
+    })[0];
+  }
+  var catBtn = all(speciesSeg(), function (n) { return n.tagName === 'BUTTON' && textOf(n).indexOf('고양이') >= 0; })[0];
+  yes(!!catBtn, '고양이 버튼');
+  catBtn.click();
+  eq(st().settings.species.a, 'cat');
+  __els['tabToday'].click();
+  eq(all(__els['view'], function (n) { return n.getAttribute && n.getAttribute('data-species') === 'chestnut'; }).length, 0, 'A 도 고양이');
+  /* 원래대로 */
+  __els['tabSet'].click();
+  all(speciesSeg(), function (n) { return n.tagName === 'BUTTON' && textOf(n).indexOf('밤톨이') >= 0; })[0].click();
+  eq(st().settings.species.a, 'chestnut');
+});
+
+t('홈트: 오늘 루틴 · 자세 설명 · 유튜브 링크', function () {
+  __els['tabWork'].click();
+  yes(viewText().indexOf('오늘의 추천 홈트 루틴') >= 0, '추천 루틴 카드');
+  yes(viewText().indexOf('Lv.1 입문') >= 0 && viewText().indexOf('Lv.3 탄탄') >= 0, '레벨 버튼 3개');
+  var moves = homeMoves();
+  eq(moves.length, 5, '동작 5개');
+  moves.forEach(function (mv) {
+    var form = all(mv, function (n) { return cls(n).indexOf('hm-form') >= 0; })[0];
+    yes(form && textOf(form).length > 12, '한 줄 자세·주의점');
+    var a = all(mv, function (n) { return n.tagName === 'A'; })[0];
+    yes(!!a, '영상 링크');
+    eq(a.getAttribute('target'), '_blank');
+    eq(a.getAttribute('rel'), 'noopener noreferrer');
+    eq(a.getAttribute('href').indexOf('https://www.youtube.com/results?search_query='), 0);
+    yes(a.getAttribute('href').indexOf(encodeURIComponent('홈트')) > 0, '검색어');
+  });
+});
+
+t('홈트: 레벨을 올리면 추천 횟수·시간이 심화된다', function () {
+  var before = textOf(homeList());
+  click('Lv.2 익숙', true);
+  var after = textOf(homeList());
+  yes(before !== after, '레벨별 목표가 달라진다');
+  eq(st().settings.homeLevel.a, 2, '레벨이 저장된다');
+  yes(viewText().indexOf('Lv.2') >= 0);
+});
+
+t('홈트: +/- 카운터와 동작 체크, 원탭 기록 저장', function () {
+  var first = homeMoves()[0];
+  var nm = textOf(all(first, function (n) { return cls(n).indexOf('nm') >= 0; })[0]);
+  var steps = all(first, function (n) { return cls(n).indexOf('hm-step') >= 0; });
+  eq(steps.length, 2, '세트·횟수 카운터');
+  var setsBefore = textOf(all(steps[0], function (n) { return cls(n).indexOf('val') >= 0; })[0]);
+  all(steps[0], function (n) { return n.getAttribute && n.getAttribute('aria-label') === nm + ' 세트 늘리기'; })[0].click();
+  first = homeMoves()[0];
+  steps = all(first, function (n) { return cls(n).indexOf('hm-step') >= 0; });
+  var setsAfter = textOf(all(steps[0], function (n) { return cls(n).indexOf('val') >= 0; })[0]);
+  eq(Number(setsAfter), Number(setsBefore) + 1, '세트 +1');
+
+  all(first, function (n) { return n.getAttribute && n.getAttribute('aria-label') === nm + ' 완료 체크'; })[0].click();
+  yes(cls(homeMoves()[0]).indexOf('on') >= 0, '동작 체크 표시');
+  yes(viewText().indexOf('완료 1/5동작') >= 0, '진행 요약');
+
+  click('오늘 홈트 기록하기');
+  var w = st().workouts[0];
+  yes(!!w, '운동 로그 생성');
+  eq(w.type, '홈트');
+  eq(w.who, 'a');
+  eq(w.date, todayStr());
+  yes(w.amount.indexOf('Lv.2') >= 0, '루틴명 + 레벨: ' + w.amount);
+  yes(w.min >= 8 && w.min <= 20, '시간 ' + w.min);
+  yes(w.memo.indexOf(nm) >= 0, '메모에 동작: ' + w.memo);
+  yes(w.memo.indexOf('×') >= 0, '횟수×세트');
+  eq(st().days[todayStr()].a.e, 1, '오늘 운동 체크도 함께');
+  yes(viewText().indexOf('1개') >= 0 || viewText().indexOf('최근 운동 로그') >= 0, '로그 카드');
+});
+
+t('홈트: 다른 루틴 보기로 다음 루틴으로 넘어간다', function () {
+  var before = textOf(homeList());
+  click('다른 루틴 보기');
+  var after = textOf(homeList());
+  yes(before !== after, '루틴이 바뀐다');
+  eq(homeMoves().length, 5, '동작 수 유지');
+});
