@@ -103,7 +103,7 @@
   p { margin: 0; }
   a { color: var(--emInk); }
 
-  .wrap { max-width: 600px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 14px 0; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: calc(8px + env(safe-area-inset-top)) 12px 0; }
 
   /* ===================== 상단 ===================== */
   .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 2px 12px; }
@@ -138,14 +138,14 @@
   .banner b { font-weight: 800; }
 
   /* ===================== 카드·레이아웃 ===================== */
-  .stack { display: flex; flex-direction: column; gap: 12px; }
+  .stack { display: flex; flex-direction: column; gap: 9px; }
   .card {
     background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
-    padding: 14px; box-shadow: var(--shadowSoft);
+    padding: 12px; box-shadow: var(--shadowSoft);
   }
-  .card.tight { padding: 12px; }
+  .card.tight { padding: 10px; }
   .card.flat { box-shadow: none; }
-  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
   .card-head h3 { font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
   .card-head .right { font-size: 12px; color: var(--muted); font-weight: 700; white-space: nowrap; }
   .muted { color: var(--muted); }
@@ -2478,7 +2478,7 @@
     var score = Core.dayScore(s, S.who, today);
     var st = Core.streak(s, S.who, today);
     var works = s.workouts.filter(function (x) { return x.who === S.who && x.date === today; });
-    var exLine = works.length ? works.map(function (x) { return x.type + (x.amount ? ' ' + x.amount : '') + (x.min ? ' · ' + x.min + '분' : ''); }).join(', ') : '종목·거리·시간은 운동 탭에서 기록';
+    var exLine = works.length ? works.map(function (x) { return x.type + (x.amount ? ' ' + x.amount : '') + (x.min ? ' · ' + x.min + '분' : ''); }).join(', ') : '운동 탭에서 기록';
 
     var head = el('div', { cls: 'row between' }, [
       el('span', { cls: 'fire', text: '🔥 ' + st.days + '일째' }),
@@ -2491,10 +2491,7 @@
       checkRow('e', '오늘의 운동', exLine, '🏊', true)
     ]);
 
-    box.appendChild(cardEl(nameOf(S.who) + '의 오늘', head, [
-      checks,
-      el('p', { cls: 'tiny muted', style: null, text: '한 개만 해도 스트릭은 이어져요. 셋 다 하면 완벽한 날 ✨' })
-    ]));
+    box.appendChild(cardEl(nameOf(S.who) + '의 오늘', head, [checks]));
 
     /* 응원 한마디 */
     var cheerKids = [];
@@ -2507,7 +2504,7 @@
     });
     cheerKids.push(el('div', { cls: 'input-row', style: null }, [input, send]));
     var cheers = S.state.cheers.slice(0, 5);
-    if (!cheers.length) cheerKids.push(el('p', { cls: 'tiny muted', text: '첫 응원을 남겨 보세요. 서로에게 보이는 한 줄이에요.' }));
+    if (!cheers.length) cheerKids.push(el('p', { cls: 'tiny muted', text: '아직 응원이 없어요' }));
     cheers.forEach(function (c) {
       cheerKids.push(el('div', { cls: 'cheer' }, [
         el('div', { cls: 'av', text: whoIcon(c.from) }),
@@ -2604,8 +2601,7 @@
     row('이번 주 운동',
       cmpCell(a.week.count + '/' + a.week.goal, ['목표 ' + a.week.goal + '회'], a.week.pct, a.week.pct > b.week.pct),
       cmpCell(b.week.count + '/' + b.week.goal, ['목표 ' + b.week.goal + '회'], b.week.pct, b.week.pct > a.week.pct));
-    kids.push(el('p', { cls: 'tiny muted', style: 'margin-top:2px', text: '주력 자격증 = 설정의 ★ 내 트랙 기준이에요. 회계·JLPT는 지금 보고 있는 시험·급수로 세요.' }));
-    return cardEl('👀 우리 진행 현황판', el('span', { cls: 'right', text: '전환 없이 한눈에' }), kids);
+    return cardEl('👀 우리 진행 현황판', null, kids);
   }
 
   /* ---------- 성장 마스코트 (순수 인라인 SVG) ---------- */
@@ -2768,8 +2764,7 @@
         ])
       ]);
     }))];
-    kids.push(el('p', { cls: 'tiny muted', style: 'margin-top:8px', text: '체크·암기·운동 기록이 쌓이면 마스코트가 자라요. 종족은 설정 › 캐릭터에서 바꿀 수 있어요.' }));
-    return cardEl('🐣 우리 마스코트', el('span', { cls: 'right', text: '함께 자라는 중' }), kids);
+    return cardEl('🐣 우리 마스코트', null, kids);
   }
 
   /* ---------- 별 코인 상점 ---------- */
