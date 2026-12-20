@@ -828,3 +828,183 @@ t('v1.3.1 연결 확인: ping 으로 서버 응답을 시험하고 연결 실패
     yes(__els['syncLine'].textContent.indexOf('PIN 설정 필요') >= 0, 'sync: ' + __els['syncLine'].textContent);
   } finally { fetch = __realFetch; }
 });
+
+/* ==========================================================================
+ *  11. v1.3.2 추가: 마스코트 PNG <img> 고정 (강제 다크모드 색 반전 차단)
+ * ========================================================================== */
+function mascotCards() {
+  return all(__els['view'], function (n) { return n.getAttribute && n.getAttribute('data-stage') !== null; });
+}
+function mascotImgAt(i) {
+  var c = mascotCards()[i];
+  if (!c) return null;
+  return all(c, function (n) { return n.tagName === 'IMG'; })[0] || null;
+}
+function ribbonBtn() {
+  var row = shopItem('리본');
+  if (!row) return null;
+  return all(row, function (n) { return n.tagName === 'BUTTON'; })[0] || null;
+}
+function withMascotCanvas(fn, opts) {
+  opts = opts || {};
+  var env = { images: [], canvases: [] };
+  var origCreate = document.createElement;
+  var hadImage = Object.prototype.hasOwnProperty.call(globalThis, 'Image');
+  var origImage = globalThis.Image;
+  var hadXS = Object.prototype.hasOwnProperty.call(globalThis, 'XMLSerializer');
+  var origXS = globalThis.XMLSerializer;
+  var hadCanvasCtor = Object.prototype.hasOwnProperty.call(globalThis, 'HTMLCanvasElement');
+  var origCanvasCtor = globalThis.HTMLCanvasElement;
+  globalThis.HTMLCanvasElement = function () {};
+  globalThis.HTMLCanvasElement.prototype.getContext = function () { return null; };
+  globalThis.HTMLCanvasElement.prototype.toDataURL = function () { return ''; };
+  if (!opts.noSerializer) {
+    globalThis.XMLSerializer = function () {
+      this.serializeToString = function (n) { return '<svg xmlns="http://www.w3.org/2000/svg">' + (n.children ? n.children.length : 0) + '</svg>'; };
+    };
+  } else if (hadXS) {
+    delete globalThis.XMLSerializer;
+  }
+  globalThis.Image = function () {
+    var self = this;
+    this.onload = null;
+    this.onerror = null;
+    this._src = '';
+    env.images.push(this);
+    Object.defineProperty(this, 'src', {
+      get: function () { return self._src; },
+      set: function (v) { self._src = v; if (self.onload) self.onload(); }
+    });
+  };
+  document.createElement = function (tag) {
+    if (String(tag).toLowerCase() !== 'canvas') return origCreate.call(document, tag);
+    var cv = new __El(null, 'CANVAS');
+    cv.width = 0; cv.height = 0;
+    cv.urlCalls = [];
+    var grad = null;
+    var ctx = {
+      lineWidth: 1, strokeStyle: '', fillStyle: '', fillStyleSeen: null,
+      arcs: [], fills: [], strokes: [], drawn: [],
+      clearRect: function () {},
+      createRadialGradient: function () {
+        grad = { stops: [], addColorStop: function (o, c) { grad.stops.push([o, c]); } };
+        return grad;
+      },
+      beginPath: function () {},
+      closePath: function () {},
+      arc: function (x, y, r) { this.arcs.push(r); },
+      fill: function () { this.fills.push(this.fillStyle); },
+      stroke: function () { this.strokes.push([this.strokeStyle, this.lineWidth]); },
+      drawImage: function (img, x, y, w, h) { this.drawn.push({ img: img, x: x, y: y, w: w, h: h }); }
+    };
+    cv.getContext = function (kind) { return kind === '2d' ? ctx : null; };
+    cv.toDataURL = function (type) { cv.urlCalls.push(type); return 'data:image/png;base64,FAKEPNG'; };
+    cv.ctx = ctx;
+    env.canvases.push(cv);
+    return cv;
+  };
+  try {
+    fn(env);
+  } finally {
+    document.createElement = origCreate;
+    if (hadImage) globalThis.Image = origImage; else delete globalThis.Image;
+    if (hadXS) globalThis.XMLSerializer = origXS; else delete globalThis.XMLSerializer;
+    if (hadCanvasCtor) globalThis.HTMLCanvasElement = origCanvasCtor; else delete globalThis.HTMLCanvasElement;
+  }
+}
+
+t('v1.3.2 마스코트: canvas 가 없는 환경에서는 기존 인라인 SVG 로 폴백한다', function () {
+  __els['tabToday'].click();
+  eq(all(__els['view'], function (n) { return n.tagName === 'IMG'; }).length, 0, 'canvas 없으면 IMG 없음');
+  eq(mascotSvgAt(0).tagName, 'SVG');
+  eq(cls(mascotSvgAt(0).parentNode).indexOf('png-art') >= 0, false, 'SVG 폴백은 png-art 아님');
+});
+
+t('v1.3.2 마스코트: canvas 환경에서는 기본 마스코트를 정적 PNG <img> 로 0ms부터 그린다', function () {
+  withMascotCanvas(function (env) {
+    __els['tabToday'].click();
+    var cards = mascotCards();
+    eq(cards.length, 2, '두 사람 몫');
+    var a = mascotImgAt(0), b = mascotImgAt(1);
+    yes(!!a && !!b, 'img 두 개');
+    eq(a.className, 'mascot-img');
+    eq(a.getAttribute('width'), '76');
+    eq(a.getAttribute('height'), '76');
+    var stA = cards[0].getAttribute('data-stage');
+    var stB = cards[1].getAttribute('data-stage');
+    eq(a.getAttribute('alt'), '밤톨이 Lv.' + stA + ' 마스코트');
+    eq(b.getAttribute('alt'), '고양이 Lv.' + stB + ' 마스코트');
+    eq(a.src, 'assets/mascots/chestnut-lv' + stA + '.png');
+    eq(b.src, 'assets/mascots/cat-lv' + stB + '.png');
+    var art = a.parentNode;
+    yes(cls(art).indexOf('mascot-art') >= 0 && cls(art).indexOf('png-art') >= 0, 'mascot-art png-art');
+    eq(env.images.length, 0, '기본 PNG 는 canvas 합성 안 함');
+    eq(env.canvases.length, 0, '기본은 캔버스 안 만듦');
+  });
+});
+
+t('v1.3.2 마스코트: 합성 불가(직렬화 실패)면 정적 PNG 로 안전하게 남는다', function () {
+  __els['tabToday'].click();
+  eq((st().wear.a || []).length, 0, '착용 없음에서 시작');
+  withMascotCanvas(function (env) {
+    __els['tabToday'].click();
+    var b = ribbonBtn();
+    if (textOf(b) === '해금 20') { b.click(); b = ribbonBtn(); }
+    eq(textOf(b), '착용');
+    b.click();
+    eq((st().wear.a || []).indexOf('ribbon') >= 0, true, '착용 저장');
+    eq(env.images.length, 0, '직렬화 실패라 Image 안 만듦');
+    var img = mascotImgAt(0);
+    yes(!!img && img.src.indexOf('assets/mascots/chestnut-lv') === 0, '정적 PNG 유지: ' + (img && img.src));
+    /* 해제 */
+    ribbonBtn().click();
+    eq((st().wear.a || []).length, 0, '해제');
+  }, { noSerializer: true });
+});
+
+t('v1.3.2 마스코트: 아이템 착용 시 크림 배지를 구운 합성 PNG(dataURL)로 바뀌고 캐시된다', function () {
+  __els['tabToday'].click();
+  withMascotCanvas(function (env) {
+    __els['tabToday'].click();
+    var stA = mascotCards()[0].getAttribute('data-stage');
+    var b = ribbonBtn();
+    if (textOf(b) === '해금 20') { b.click(); b = ribbonBtn(); }
+    eq(textOf(b), '착용');
+    b.click();
+    eq(env.images.length, 1, 'SVG 그림 1번 로드');
+    eq(env.canvases.length, 1, '캔버스 1개');
+    var cv = env.canvases[0];
+    eq(cv.width, 240);
+    eq(cv.height, 240);
+    var ctx = cv.ctx;
+    eq(ctx.fills.length, 1, '배지 채우기 1회');
+    var gr = ctx.fills[0];
+    yes(!!gr && gr.stops.length === 2, '라디얼 그라데이션 두 색');
+    eq(gr.stops[0][1], '#fff7e8');
+    eq(gr.stops[1][1], '#f4ddbe');
+    yes(ctx.arcs.indexOf(112) >= 0, '크림 배지 원(r=112)');
+    eq(ctx.strokes.length, 2, '테두리 두 겹');
+    eq(ctx.strokes[0][0], '#8a6f52');
+    eq(ctx.strokes[1][0], 'rgba(242,193,78,0.32)');
+    eq(ctx.drawn.length, 1, '마스코트 그림 얹기');
+    yes(ctx.drawn[0].w === 209 && ctx.drawn[0].h === 209, '고해상도 209px 영역: ' + ctx.drawn[0].w);
+    eq(cv.urlCalls[0], 'image/png', 'toDataURL(image/png)');
+    var img = mascotImgAt(0);
+    eq(img.src, 'data:image/png;base64,FAKEPNG', '합성 PNG dataURL 로 교체');
+    eq(mascotImgAt(1).src.indexOf('assets/mascots/cat-lv'), 0, 'B 는 기본 정적 PNG');
+
+    /* 캐시: 같은 종족·단계·아이템 조합은 다시 합성하지 않는다 */
+    __els['tabToday'].click();
+    eq(env.images.length, 1, '캐시 히트: 새 Image 없음');
+    eq(env.canvases.length, 1, '캐시 히트: 새 캔버스 없음');
+    eq(mascotImgAt(0).src, 'data:image/png;base64,FAKEPNG', '캐시 dataURL 사용');
+
+    /* 해제하면 다시 정적 PNG */
+    ribbonBtn().click();
+    eq((st().wear.a || []).length, 0, '해제 저장');
+    eq(mascotImgAt(0).src, 'assets/mascots/chestnut-lv' + stA + '.png', '정적 PNG 복귀');
+  });
+  /* canvas 없는 환경으로 돌아가면 다시 SVG */
+  __els['tabToday'].click();
+  yes(!!mascotSvgAt(0) && mascotSvgAt(0).tagName === 'SVG', 'SVG 폴백 복귀');
+});

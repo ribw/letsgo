@@ -362,17 +362,23 @@
     /* 브라우저 강제 다크·고대비 모드가 마스코트 색을 뒤집지 못하게 한다 */
     forced-color-adjust: none; -webkit-forced-color-adjust: none;
   }
-  :root[data-theme="dark"] .mascot-art {
+  :root[data-theme="dark"] .mascot-art:not(.png-art) {
     background: radial-gradient(circle at 50% 42%, #fff7e8, #f4ddbe);
     border-color: #8a6f52;
     box-shadow: 0 0 0 3px rgba(242, 193, 78, .16), inset 0 2px 8px rgba(80, 50, 20, .12);
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .mascot-art {
+    :root:not([data-theme="light"]) .mascot-art:not(.png-art) {
       background: radial-gradient(circle at 50% 42%, #fff7e8, #f4ddbe);
       border-color: #8a6f52;
       box-shadow: 0 0 0 3px rgba(242, 193, 78, .16), inset 0 2px 8px rgba(80, 50, 20, .12);
     }
+  }
+  /* PNG 마스코트(v1.3.2): 크림 원형 배지·테두리까지 PNG 픽셀 안에 구워 두어 CSS 배경 반전을 막는다 */
+  .mascot-art.png-art { background: none; border: 0; box-shadow: none; }
+  .mascot-img {
+    width: 76px; height: 76px; max-width: none; display: block; border-radius: 50%;
+    forced-color-adjust: none; -webkit-forced-color-adjust: none;
   }
   .mascot-svg {
     width: 68px; max-width: 68px; height: auto; display: block;
@@ -3003,7 +3009,7 @@
   function mascotSvg(sp, stage, worn) {
     var root = svgEl('svg', {
       viewBox: '0 0 100 100', class: 'mascot-svg', role: 'img',
-      'aria-label': (sp === 'cat' ? '고양이' : '밤톨이') + ' Lv.' + stage + ' 마스코트'
+      'aria-label': mascotAlt(sp, stage)
     });
     if (!root) return null;
     var list = worn || [];
@@ -3013,6 +3019,134 @@
     return root;
   }
 
+  /* ---------- v1.3.2: 마스코트를 진짜 래스터 PNG <img> 로 고정 ----------
+   * Android WebView·삼성 인터넷 강제 다크모드는 CSS forced-color-adjust: none 을 무시하고
+   * 인라인 <svg> 와 CSS 배경 색을 그대로 뒤집는다. 그래서 크림/살구 원형 배지(#fff7e8 → #f4ddbe)와
+   * 테두리까지 픽셀 안에 구워 넣은 PNG 를 <img> 로 띄운다.
+   * - 아이템 미착용 기본 마스코트: assets/mascots/{chestnut|cat}-lv1~4.png 정적 파일(0ms)
+   * - 아이템 착용: 같은 그림을 canvas(240×240)에 배지와 함께 합성한 data:image/png (캐시)
+   * - canvas 가 없는 테스트 DOM 에서는 기존 인라인 <svg> 로 깔끔히 폴백 */
+  var MASCOT_PX = 240;
+  var MASCOT_PNG_CACHE = {};
+  var MASCOT_PNG_WAITING = {};
+  var MASCOT_PNG_BUSY = {};
+
+  function mascotAlt(sp, stage) {
+    return (sp === 'cat' ? '고양이' : '밤톨이') + ' Lv.' + stage + ' 마스코트';
+  }
+  function mascotBaseSrc(sp, stage) {
+    return 'assets/mascots/' + (sp === 'cat' ? 'cat' : 'chestnut') + '-lv' + Core.clampInt(stage, 1, 4, 1) + '.png';
+  }
+  function mascotPngKey(sp, stage, worn) {
+    return sp + '|' + stage + '|' + (worn || []).slice().sort().join(',');
+  }
+  function mascotCanvas() {
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    var cv = null;
+    try { cv = document.createElement('canvas'); } catch (e) { cv = null; }
+    if (!cv || !cv.getContext || !cv.toDataURL) return null;
+    cv.width = MASCOT_PX; cv.height = MASCOT_PX;
+    var ctx = null;
+    try { ctx = cv.getContext('2d'); } catch (e2) { ctx = null; }
+    if (!ctx || !ctx.drawImage || !ctx.createRadialGradient) return null;
+    return { cv: cv, ctx: ctx };
+  }
+  /* 브라우저 기능 검사는 캔버스를 새로 만들지 않고 한 번에 — 미지원이면 인라인 SVG 로 폴백 */
+  function mascotPngSupported() {
+    return typeof Image !== 'undefined' && typeof HTMLCanvasElement !== 'undefined' &&
+      !!(HTMLCanvasElement.prototype && HTMLCanvasElement.prototype.getContext && HTMLCanvasElement.prototype.toDataURL);
+  }
+  function drawMascotBadge(ctx, art) {
+    var S = MASCOT_PX, c = S / 2;
+    ctx.clearRect(0, 0, S, S);
+    var gr = ctx.createRadialGradient(c, S * 0.42, 4, c, S * 0.42, 124);
+    gr.addColorStop(0, '#fff7e8');
+    gr.addColorStop(1, '#f4ddbe');
+    ctx.beginPath();
+    ctx.arc(c, c, 112, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.fillStyle = gr;
+    ctx.fill();
+    /* 예전 78px 배지 안 68px SVG 와 같은 비율로 그림을 얹는다 */
+    var size = Math.round(S * 68 / 78);
+    if (art) ctx.drawImage(art, (S - size) / 2, (S - size) / 2, size, size);
+    /* 테두리 + 옅은 금빛 링 */
+    ctx.beginPath();
+    ctx.arc(c, c, 114, 0, Math.PI * 2);
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#8a6f52';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(c, c, 118, 0, Math.PI * 2);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(242,193,78,0.32)';
+    ctx.stroke();
+  }
+  function mascotCompose(sp, stage, worn, done) {
+    var box = mascotCanvas();
+    if (!box) { done(null); return; }
+    var svg = mascotSvg(sp, stage, worn);
+    if (!svg) { done(null); return; }
+    var text = '';
+    try {
+      svg.setAttribute('xmlns', SVG_NS);
+      svg.setAttribute('width', '100');
+      svg.setAttribute('height', '100');
+      if (typeof XMLSerializer !== 'undefined') text = new XMLSerializer().serializeToString(svg);
+      else if (svg.outerHTML) text = svg.outerHTML;
+    } catch (e) { text = ''; }
+    if (!text || typeof Image === 'undefined') { done(null); return; }
+    var art = new Image();
+    art.onload = function () {
+      var url = null;
+      try {
+        drawMascotBadge(box.ctx, art);
+        url = box.cv.toDataURL('image/png');
+      } catch (e) { url = null; }
+      done(url && url.indexOf('data:image/png') === 0 ? url : null);
+    };
+    art.onerror = function () { done(null); };
+    art.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text);
+  }
+  function mascotImg(sp, stage, worn) {
+    var key = mascotPngKey(sp, stage, worn);
+    var img = el('img', { cls: 'mascot-img', attrs: { width: '76', height: '76', alt: mascotAlt(sp, stage), 'data-mascot': key } });
+    /* 정적 PNG 가 없으면(파일 누락 등) canvas 합성 PNG → 그래도 안 되면 인라인 SVG 로 보험 */
+    img.addEventListener('error', function () {
+      if (img.getAttribute('data-fallback')) return;
+      img.setAttribute('data-fallback', '1');
+      if (MASCOT_PNG_CACHE[key] && MASCOT_PNG_CACHE[key] !== img.src) { img.src = MASCOT_PNG_CACHE[key]; return; }
+      mascotCompose(sp, stage, worn, function (url) {
+        if (url) { MASCOT_PNG_CACHE[key] = url; img.src = url; return; }
+        var svg = mascotSvg(sp, stage, worn);
+        if (svg && img.parentNode && img.parentNode.replaceChild) img.parentNode.replaceChild(svg, img);
+      });
+    });
+    img.src = mascotBaseSrc(sp, stage);
+    if (!worn || !worn.length) return img;
+    if (MASCOT_PNG_CACHE[key]) { img.src = MASCOT_PNG_CACHE[key]; return img; }
+    if (!MASCOT_PNG_WAITING[key]) MASCOT_PNG_WAITING[key] = [];
+    MASCOT_PNG_WAITING[key].push(img);
+    if (!MASCOT_PNG_BUSY[key]) {
+      MASCOT_PNG_BUSY[key] = true;
+      mascotCompose(sp, stage, worn, function (url) {
+        MASCOT_PNG_BUSY[key] = false;
+        var list = MASCOT_PNG_WAITING[key] || [];
+        delete MASCOT_PNG_WAITING[key];
+        if (!url) return;
+        MASCOT_PNG_CACHE[key] = url;
+        list.forEach(function (n) { n.src = url; if (n.setAttribute) n.setAttribute('src', url); });
+      });
+    }
+    return img;
+  }
+  function mascotArt(sp, stage, worn) {
+    if (mascotPngSupported()) {
+      return el('div', { cls: 'mascot-art png-art' }, [mascotImg(sp, stage, worn)]);
+    }
+    return el('div', { cls: 'mascot-art' }, [mascotSvg(sp, stage, worn)]);
+  }
+
   function mascotCard() {
     var kids = [el('div', { cls: 'mascot-row' }, ['a', 'b'].map(function (w) {
       var sp = speciesOf(w);
@@ -3020,7 +3154,7 @@
       var worn = Core.wornOf(S.state, w);
       var nextText = info.left ? 'Lv.' + info.next + '까지 ' + info.left + '점' : '최고 단계 ✨';
       return el('div', { cls: 'mascot' + (w === S.who ? ' me' : ''), attrs: { 'data-stage': String(info.stage), 'data-species': sp } }, [
-        el('div', { cls: 'mascot-art' }, [mascotSvg(sp, info.stage, worn)]),
+        mascotArt(sp, info.stage, worn),
         el('div', { cls: 'm-info' }, [
           el('div', { cls: 'nm', text: whoIcon(w) + ' ' + nameOf(w) }),
           el('div', { cls: 'lv', text: (sp === 'cat' ? '🐱 고양이' : '🌰 밤톨이') + ' · Lv.' + info.stage + ' ' + MASCOT_NAMES[info.stage - 1] }),
@@ -4407,13 +4541,13 @@
     ]));
 
     /* 정보 */
-    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.3.1' }), [
+    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.3.2' }), [
       el('div', { cls: 'tbody' }, [
         trow('시험 정보', '2026-12-18 확인 · 응시 전 시행처 공고 재확인'),
         trow('개인정보', '코드에 실명·PIN·주소 없음 · 기본 이름 파트너 A/B'),
         trow('보안', 'PIN·토큰은 POST 본문으로만 · 첫 PIN은 관리자 코드 필요'),
         trow('저장', '이 기기(localStorage) + 연결 시 내 Apps Script'),
-        trow('만든 날', '2026-12-18 · v1.3.1 개선 2026-12-21')
+        trow('만든 날', '2026-12-18 · v1.3.2 개선 2026-12-21')
       ])
     ]));
 

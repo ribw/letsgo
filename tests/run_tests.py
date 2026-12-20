@@ -14,7 +14,9 @@ QuickJS(Python 패키지 `quickjs`)로 브라우저·서버 없이 검사합니�
 import json
 import pathlib
 import re
+import struct
 import sys
+import zlib
 
 try:
     import quickjs
@@ -27,6 +29,57 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 def read(path: pathlib.Path) -> str:
     return path.read_text(encoding="utf-8")
+
+
+def read_png(path: pathlib.Path):
+    """의존성 없이 8비트 RGB/RGBA 비인터레이스 PNG 를 풀어 (width, height, bpp, pixels) 를 돌려준다."""
+    data = path.read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", "PNG 시그니처 아님"
+    pos, idat, w, h, bd, ct, inter = 8, b"", 0, 0, 0, 0, 0
+    while pos < len(data):
+        ln = struct.unpack(">I", data[pos:pos + 4])[0]
+        typ = data[pos + 4:pos + 8]
+        chunk = data[pos + 8:pos + 8 + ln]
+        pos += 12 + ln
+        if typ == b"IHDR":
+            w, h, bd, ct, _, _, inter = struct.unpack(">IIBBBBB", chunk)
+        elif typ == b"IDAT":
+            idat += chunk
+        elif typ == b"IEND":
+            break
+    assert bd == 8 and inter == 0 and ct in (2, 6), f"지원하지 않는 PNG 형식 bd={bd} ct={ct} inter={inter}"
+    bpp = 4 if ct == 6 else 3
+    raw = zlib.decompress(idat)
+    stride = w * bpp
+    out = bytearray()
+    prev = bytearray(stride)
+    p = 0
+    for _ in range(h):
+        f = raw[p]
+        p += 1
+        line = bytearray(raw[p:p + stride])
+        p += stride
+        if f == 1:
+            for i in range(bpp, stride):
+                line[i] = (line[i] + line[i - bpp]) & 255
+        elif f == 2:
+            for i in range(stride):
+                line[i] = (line[i] + prev[i]) & 255
+        elif f == 3:
+            for i in range(stride):
+                a = line[i - bpp] if i >= bpp else 0
+                line[i] = (line[i] + ((a + prev[i]) >> 1)) & 255
+        elif f == 4:
+            for i in range(stride):
+                a = line[i - bpp] if i >= bpp else 0
+                b = prev[i]
+                c = prev[i - bpp] if i >= bpp else 0
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                line[i] = (line[i] + pr) & 255
+        out += line
+        prev = line
+    return w, h, bpp, out
 
 
 def new_ctx():
@@ -200,7 +253,9 @@ manifest = json.loads(read(ROOT / "manifest.json"))
 check(manifest["name"] == "레츠고!" and manifest["display"] == "standalone", "manifest 기본값")
 check(all("icon" in i["src"] for i in manifest["icons"]), "manifest 아이콘")
 sw = read(ROOT / "sw.js")
-check("letsgo-v1.3.1" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
+check("letsgo-v1.3.2" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
+check("self.skipWaiting()" in sw and "self.clients.claim()" in sw, "서비스워커 즉시 활성화(skipWaiting·clients.claim)")
+check(all(("./assets/mascots/%s-lv%d.png" % (sp, lv)) in sw for sp in ("chestnut", "cat") for lv in (1, 2, 3, 4)), "서비스워커 마스코트 PNG 프리캐시")
 
 # v1.3.1: 연결 진단·정직한 배지 · 모바일 호환 · 다크모드 강제 반전 방지
 check('name="color-scheme" content="light dark"' in HTML, "color-scheme meta 명시")
@@ -213,6 +268,51 @@ check("Core.checkWebAppUrl" in HTML and "id: 'connBadge'" in HTML and "id: 'conn
 check("S.lastErr" in HTML and "Core.redactDiag" in HTML, "S.lastErr 진단 상태·비밀값 마스킹")
 check("연결 확인 중" in HTML and "연결 실패" in HTML, "배지 상태 문구")
 check('v1.3.1' in HTML, "앱 버전 v1.3.1")
+
+# v1.3.2: 마스코트를 진짜 래스터 PNG <img> 로 고정 (Android WebView 강제 다크모드 색 반전 차단)
+check("mascot-img" in HTML and "mascot-art png-art" in HTML and "mascotArt(sp, info.stage, worn)" in HTML, "마스코트 PNG <img> 렌더")
+check("toDataURL('image/png')" in HTML and "MASCOT_PNG_CACHE" in HTML and "mascotPngKey" in HTML, "캔버스 PNG 합성·캐시")
+check("assets/mascots/" in HTML and "mascotBaseSrc" in HTML, "정적 마스코트 PNG 경로")
+check("createRadialGradient" in HTML and "#fff7e8" in HTML and "#f4ddbe" in HTML and "#8a6f52" in HTML, "PNG 배지에 크림 배경·테두리 굽기")
+check("mascotSvg(sp, stage, worn)" in HTML and ".mascot-art.png-art" in HTML, "canvas 미지원 시 SVG 폴백")
+check('v1.3.2' in HTML, "앱 버전 v1.3.2")
+
+# 마스코트 정적 PNG 8장: 원본 SVG 기준으로 생성해 assets/mascots 에 둔다
+mascot_problems = []
+for _sp in ("chestnut", "cat"):
+    for _lv in (1, 2, 3, 4):
+        _p = ROOT / "assets" / "mascots" / f"{_sp}-lv{_lv}.png"
+        if not _p.exists():
+            mascot_problems.append(f"{_p.name} 없음")
+            continue
+        _w, _h, _bpp, _px = read_png(_p)
+
+        def _at(x, y):
+            i = (y * _w + x) * _bpp
+            return _px[i], _px[i + 1], _px[i + 2], (_px[i + 3] if _bpp == 4 else 255)
+
+        _bad = []
+        if (_w, _h) != (240, 240):
+            _bad.append(f"크기 {_w}x{_h}")
+        if _bpp == 4 and _at(0, 0)[3] != 0:
+            _bad.append("모서리 불투명")
+        _r, _g, _b, _a = _at(120, 20)
+        if not (_r >= 230 and _g >= 205 and _b >= 165 and _a == 255):
+            _bad.append(f"크림 배지색 {_r},{_g},{_b},{_a}")
+        _r, _g, _b, _a = _at(120, 6)
+        if not (110 <= _r <= 180 and 85 <= _g <= 150 and 55 <= _b <= 120):
+            _bad.append(f"테두리색 {_r},{_g},{_b}")
+        _dark = 0
+        for _y in range(60, 200, 2):
+            for _x in range(40, 200, 2):
+                _r, _g, _b, _a = _at(_x, _y)
+                if _a == 255 and _r < 80 and _g < 80 and _b < 80:
+                    _dark += 1
+        if _dark < 12:
+            _bad.append(f"짙은 눈 픽셀 {_dark}")
+        if _bad:
+            mascot_problems.append(f"{_p.name}: {', '.join(_bad)}")
+check(not mascot_problems, "마스코트 정적 PNG 8장(240×240·크림 배지·테두리·짙은 눈)", "; ".join(mascot_problems))
 
 check((ROOT / "icon-192.png").exists() and (ROOT / "icon-512.png").exists() and (ROOT / "icon-180.png").exists(), "PNG 아이콘 존재")
 
