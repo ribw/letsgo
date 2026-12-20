@@ -200,7 +200,20 @@ manifest = json.loads(read(ROOT / "manifest.json"))
 check(manifest["name"] == "레츠고!" and manifest["display"] == "standalone", "manifest 기본값")
 check(all("icon" in i["src"] for i in manifest["icons"]), "manifest 아이콘")
 sw = read(ROOT / "sw.js")
-check("letsgo-v1.3.0" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
+check("letsgo-v1.3.1" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
+
+# v1.3.1: 연결 진단·정직한 배지 · 모바일 호환 · 다크모드 강제 반전 방지
+check('name="color-scheme" content="light dark"' in HTML, "color-scheme meta 명시")
+check(':root[data-theme="light"]' in HTML and 'color-scheme: only light' in HTML, "라이트 테마 강제 반전 차단(only light)")
+check(':root[data-theme="dark"]' in HTML and 'color-scheme: only dark' in HTML, "다크 테마 명시")
+check('forced-color-adjust: none' in HTML and '.mascot-art' in HTML and '.mascot-svg' in HTML, "마스코트 SVG 강제 색상 반전 방지")
+check('id="btnTheme"' in HTML and 'function toggleTheme()' in HTML, "헤더 원탭 다크모드 토글")
+check("credentials: 'omit'" in HTML, "fetch credentials omit")
+check("Core.checkWebAppUrl" in HTML and "id: 'connBadge'" in HTML and "id: 'connErr'" in HTML, "연결 배지·진단 UI")
+check("S.lastErr" in HTML and "Core.redactDiag" in HTML, "S.lastErr 진단 상태·비밀값 마스킹")
+check("연결 확인 중" in HTML and "연결 실패" in HTML, "배지 상태 문구")
+check('v1.3.1' in HTML, "앱 버전 v1.3.1")
+
 check((ROOT / "icon-192.png").exists() and (ROOT / "icon-512.png").exists() and (ROOT / "icon-180.png").exists(), "PNG 아이콘 존재")
 
 # 콘텐츠 수량·시험 정보

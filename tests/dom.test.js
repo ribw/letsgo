@@ -627,3 +627,204 @@ t('홈트: 동작을 하나도 체크하지 않으면 기록하지 않는다', f
   eq(st().workouts.length, beforeW, '0동작은 저장 안 함');
   yes(__els['toast'].textContent.indexOf('먼저 체크') >= 0, '안내 문구');
 });
+
+/* ==========================================================================
+ *  10. v1.3.1 추가: 헤더 다크모드 토글 · 연결 주소 정리 · 정직한 연결 배지 · 오류 진단
+ * ========================================================================== */
+var __realFetch = fetch;
+function MiniPromise(exec) {
+  this.state = 'pending'; this.val = undefined; this.cbs = [];
+  if (exec) {
+    var self = this;
+    exec(function (v) { self._settle(false, v); }, function (e) { self._settle(true, e); });
+  }
+}
+MiniPromise.prototype._settle = function (rej, v) {
+  if (this.state !== 'pending') return;
+  if (!rej && v && typeof v.then === 'function') {
+    var self = this;
+    v.then(function (x) { self._settle(false, x); }, function (e) { self._settle(true, e); });
+    return;
+  }
+  this.state = rej ? 'rej' : 'res'; this.val = v;
+  var cbs = this.cbs; this.cbs = [];
+  cbs.forEach(function (cb) { cb(); });
+};
+MiniPromise.prototype.then = function (onF, onR) {
+  var self = this;
+  return new MiniPromise(function (res, rej) {
+    function run() {
+      try {
+        if (self.state === 'res') {
+          if (typeof onF === 'function') res(onF(self.val)); else res(self.val);
+        } else {
+          if (typeof onR === 'function') res(onR(self.val)); else rej(self.val);
+        }
+      } catch (e) { rej(e); }
+    }
+    if (self.state === 'pending') self.cbs.push(run); else run();
+  });
+};
+MiniPromise.prototype.catch = function (onR) { return this.then(null, onR); };
+function resolvedMP(v) { return new MiniPromise(function (res) { res(v); }); }
+function rejectedMP(e) { return new MiniPromise(function (res, rej) { rej(e); }); }
+function okResponse(obj) {
+  return {
+    ok: true, status: 200,
+    headers: { get: function (k) { return String(k).toLowerCase() === 'content-type' ? 'application/json; charset=utf-8' : ''; } },
+    text: function () { return resolvedMP(typeof obj === 'string' ? obj : JSON.stringify(obj)); }
+  };
+}
+function htmlResponse(status, html) {
+  return {
+    ok: status >= 200 && status < 300, status: status,
+    headers: { get: function () { return 'text/html; charset=utf-8'; } },
+    text: function () { return resolvedMP(html); }
+  };
+}
+
+t('v1.3.1 테마: 헤더 ☀️/🌙 원탭 토글이 light↔dark 를 즉시 바꾸고 저장한다', function () {
+  eq(__els['btnTheme'].textContent, '🌙', '자동(라이트 기준)일 때는 달');
+  eq(document.documentElement.getAttribute('data-theme'), null, 'auto 는 data-theme 없음');
+  __els['btnTheme'].click();
+  eq(cfg().theme, 'dark');
+  eq(document.documentElement.getAttribute('data-theme'), 'dark');
+  eq(__els['btnTheme'].textContent, '☀️');
+  yes(__els['toast'].textContent.indexOf('다크 모드') >= 0, '토스트: ' + __els['toast'].textContent);
+  __els['btnTheme'].click();
+  eq(cfg().theme, 'light');
+  eq(document.documentElement.getAttribute('data-theme'), 'light');
+  eq(__els['btnTheme'].textContent, '🌙');
+  /* 설정 탭의 테마 선택과 같은 값으로 돌아가는지 (자동) */
+  __els['tabSet'].click();
+  click('자동', true);
+  eq(cfg().theme, 'auto');
+  eq(document.documentElement.getAttribute('data-theme'), null);
+});
+
+t('v1.3.1 연결: 주소 공백을 지우고 /exec 가 아니면 토스트로 막는다', function () {
+  __els['tabSet'].click();
+  var calls = 0;
+  fetch = function () { calls++; return new MiniPromise(); };
+  try {
+    __els['urlInput'].value = '  https://script.google.com/macros/s/FAKE123/exce \n';
+    click('연결', true);
+    yes(__els['toast'].textContent.indexOf('끝이 /exec인지 확인해 주세요') >= 0, '오타 안내: ' + __els['toast'].textContent);
+    eq(__els['urlInput'].value, 'https://script.google.com/macros/s/FAKE123/exce', '공백·줄바꿈을 지운 값 표시');
+    __els['urlInput'].value = 'https://script.google.com/macros/s/FAKE123/dev';
+    click('연결', true);
+    yes(__els['toast'].textContent.indexOf('끝이 /exec인지 확인해 주세요') >= 0 && __els['toast'].textContent.indexOf('/dev') >= 0, '/dev 안내: ' + __els['toast'].textContent);
+    __els['urlInput'].value = 'http://script.google.com/macros/s/FAKE123/exec';
+    click('연결', true);
+    yes(__els['toast'].textContent.indexOf('https:// 로 시작') >= 0, 'http 안내');
+    eq(calls, 0, '잘못된 주소는 서버로 보내지 않음');
+    eq(cfg().url || '', '', '잘못된 주소는 저장하지 않음');
+    eq(__els['connBadge'].textContent, '체험 모드');
+  } finally { fetch = __realFetch; }
+});
+
+t('v1.3.1 연결: 응답 전에는 연결 확인 중, 정상 JSON 후에만 연결됨 + credentials omit', function () {
+  __els['tabSet'].click();
+  var calls = [];
+  var dfd = new MiniPromise();
+  fetch = function (u, o) { calls.push({ u: u, o: o }); return dfd; };
+  try {
+    __els['urlInput'].value = ' \n https://script.google.com/macros/s/FAKE123/exec\t';
+    click('연결', true);
+    eq(calls.length, 1);
+    eq(calls[0].u, 'https://script.google.com/macros/s/FAKE123/exec');
+    eq(calls[0].o.method, 'POST');
+    eq(calls[0].o.credentials, 'omit');
+    eq(calls[0].o.redirect, 'follow');
+    eq(calls[0].o.headers['Content-Type'], 'text/plain;charset=utf-8');
+    eq(cfg().url, 'https://script.google.com/macros/s/FAKE123/exec', '정리한 주소를 저장');
+    eq(__els['connBadge'].textContent, '연결 확인 중', '응답 전 배지');
+    yes((__els['connBadge'].className || '').indexOf('gold') >= 0, '확인 중 색');
+    yes(__els['syncLine'].textContent.indexOf('연결 확인 중') >= 0, '헤더: ' + __els['syncLine'].textContent);
+    dfd._settle(false, okResponse({ ok: true, pin_set: false, setup_required: true, setup_key_set: true, rev: 0 }));
+    eq(__els['connBadge'].textContent, '연결됨');
+    yes((__els['connBadge'].className || '').indexOf('em') >= 0);
+    eq(__els['connErr'].textContent, '');
+    yes(__els['syncLine'].textContent.indexOf('PIN 설정 필요') >= 0, 'syncLine: ' + __els['syncLine'].textContent);
+  } finally { fetch = __realFetch; }
+});
+
+t('v1.3.1 연결: 네트워크 실패면 연결 실패 배지와 원인을 보여 주고 온라인이면 오프라인이라 하지 않는다', function () {
+  __els['tabSet'].click();
+  fetch = function () { return rejectedMP(new TypeError('Failed to fetch')); };
+  try {
+    __els['urlInput'].value = 'https://script.google.com/macros/s/FAKE123/exec';
+    click('연결', true);
+    eq(__els['connBadge'].textContent, '연결 실패');
+    yes((__els['connBadge'].className || '').indexOf('coral') >= 0);
+    yes(__els['connErr'].textContent.indexOf('진단:') === 0 && __els['connErr'].textContent.indexOf('TypeError: Failed to fetch') >= 0, '진단: ' + __els['connErr'].textContent);
+    yes(__els['syncLine'].textContent.indexOf('연결 실패') >= 0, 'syncLine: ' + __els['syncLine'].textContent);
+    yes(__els['syncLine'].textContent.indexOf('오프라인') < 0, '온라인이면 오프라인이라고 하지 않음');
+    var b = btnByText('연결 확인');
+    yes(!!b, '연결 확인 버튼');
+    b.click();
+    yes(__els['toast'].textContent.indexOf('연결 실패') >= 0 && __els['toast'].textContent.indexOf('Failed to fetch') >= 0, '토스트: ' + __els['toast'].textContent);
+    eq(__els['connBadge'].textContent, '연결 실패');
+  } finally { fetch = __realFetch; }
+});
+
+t('v1.3.1 연결: HTML 응답·HTTP 404 면 JSON 아님·상태 코드를 진단으로 보여 준다', function () {
+  __els['tabSet'].click();
+  try {
+    fetch = function () { return resolvedMP(htmlResponse(200, '<!DOCTYPE html><html><body>Sign in - Google Accounts</body></html>')); };
+    __els['urlInput'].value = 'https://script.google.com/macros/s/FAKE123/exec';
+    click('연결', true);
+    eq(__els['connBadge'].textContent, '연결 실패');
+    yes(__els['connErr'].textContent.indexOf('BadResponse') >= 0, '진단: ' + __els['connErr'].textContent);
+    yes(__els['connErr'].textContent.indexOf('JSON') >= 0 && __els['connErr'].textContent.indexOf('text/html') >= 0, '타입 표시');
+    yes(__els['connErr'].textContent.indexOf('Sign in') >= 0, '응답 일부');
+    fetch = function () { return resolvedMP(htmlResponse(404, '<html>Not Found</html>')); };
+    __els['urlInput'].value = 'https://script.google.com/macros/s/FAKE123/exec';
+    click('연결', true);
+    eq(__els['connBadge'].textContent, '연결 실패');
+    yes(__els['connErr'].textContent.indexOf('HttpError') >= 0 && __els['connErr'].textContent.indexOf('404') >= 0, 'HTTP 진단: ' + __els['connErr'].textContent);
+  } finally { fetch = __realFetch; }
+});
+
+t('v1.3.1 PIN 설정 실패: 원인을 토스트로 보여 주고 PIN·관리자 코드·토큰은 노출하지 않는다', function () {
+  __els['tabSet'].click();
+  fetch = function () { return rejectedMP(new TypeError('Failed pin=1234 setup_key=ADMINCODE99 token=TOPSECRET123')); };
+  try {
+    yes(!!__els['setupKeyInput'], '첫 PIN 설정이면 관리자 코드 칸이 보인다');
+    __els['setupKeyInput'].value = 'ADMINCODE99';
+    __els['pin1'].value = '1234';
+    __els['pin2'].value = '1234';
+    click('PIN 설정', true);
+    var msg = __els['toast'].textContent;
+    yes(msg.indexOf('서버에 연결하지 못했어요') >= 0 && msg.indexOf('Failed') >= 0, '토스트: ' + msg);
+    yes(msg.indexOf('1234') < 0, 'PIN 노출 금지: ' + msg);
+    yes(msg.indexOf('ADMINCODE99') < 0, '관리자 코드 노출 금지: ' + msg);
+    yes(msg.indexOf('TOPSECRET123') < 0, '토큰 노출 금지: ' + msg);
+    var diag = __els['connErr'].textContent;
+    yes(diag.indexOf('진단:') === 0, '카드 진단 표시');
+    yes(diag.indexOf('1234') < 0 && diag.indexOf('ADMINCODE99') < 0 && diag.indexOf('TOPSECRET123') < 0, '카드 진단 마스킹: ' + diag);
+    eq(__els['connBadge'].textContent, '연결 실패');
+  } finally { fetch = __realFetch; }
+});
+
+t('v1.3.1 연결 확인: ping 으로 서버 응답을 시험하고 연결 실패에서 복구된다', function () {
+  __els['tabSet'].click();
+  var actions = [];
+  fetch = function (u, o) {
+    var body = JSON.parse(o.body);
+    actions.push(body.action);
+    if (body.action === 'ping') return resolvedMP(okResponse({ ok: false, error: 'setup_required', pin_set: false }));
+    return resolvedMP(okResponse({ ok: true, pin_set: false, setup_required: true, setup_key_set: true, rev: 0 }));
+  };
+  try {
+    eq(__els['connBadge'].textContent, '연결 실패', '직전 실패 상태에서 시작');
+    var b = btnByText('연결 확인');
+    yes(!!b, '연결 확인 버튼');
+    b.click();
+    eq(actions[0], 'ping');
+    eq(__els['connBadge'].textContent, '연결됨');
+    yes(__els['toast'].textContent.indexOf('연결됨 · 서버가 응답했어요') >= 0, '토스트: ' + __els['toast'].textContent);
+    eq(__els['connErr'].textContent, '');
+    yes(__els['syncLine'].textContent.indexOf('PIN 설정 필요') >= 0, 'sync: ' + __els['syncLine'].textContent);
+  } finally { fetch = __realFetch; }
+});

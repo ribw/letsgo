@@ -753,3 +753,47 @@ t('normalize: 같은 id 운동·응원·모의고사는 한 번만 남긴다', f
   eq(s.cheers.length, 1);
   eq(s.mocks.length, 1);
 });
+
+/* ==========================================================================
+ *  11. v1.3.1 추가: 웹앱 주소 정리·검증, 연결 오류 진단(비밀값 마스킹)
+ * ========================================================================== */
+t('checkWebAppUrl: 공백·줄바꿈·보이지 않는 문자를 지우고 /exec 를 확인', function () {
+  var r = Core.checkWebAppUrl('  https://script.google.com/macros/s/AKfyTEST_123-abc/exec \n');
+  eq(r.ok, true);
+  eq(r.url, 'https://script.google.com/macros/s/AKfyTEST_123-abc/exec');
+  eq(Core.checkWebAppUrl('https://script.google.com/macros/s/AKfyTEST/exec/').url, 'https://script.google.com/macros/s/AKfyTEST/exec', '끝 슬래시 정리');
+  eq(Core.checkWebAppUrl('https://script.google.com/macros/s/AKfyTEST/exec/').ok, true);
+  eq(Core.checkWebAppUrl('https://script.google.com/macros/s/\u200BABC/exec').url, 'https://script.google.com/macros/s/ABC/exec', '제로폭 문자 제거');
+  eq(Core.checkWebAppUrl('https://script.google.com/macros/s/A\nB\tC/exec').url, 'https://script.google.com/macros/s/ABC/exec', '줄바꿈·탭 제거');
+});
+
+t('checkWebAppUrl: /dev·/exce 오타·http·빈 주소를 정확히 거른다', function () {
+  eq(Core.checkWebAppUrl('https://script.google.com/macros/s/ABC/dev').error, 'dev');
+  eq(Core.checkWebAppUrl('https://script.google.com/macros/s/ABC/exce').error, 'typo_exec');
+  eq(Core.checkWebAppUrl('https://script.google.com/macros/s/ABC/exe').error, 'typo_exec');
+  eq(Core.checkWebAppUrl('https://script.google.com/macros/s/ABC').error, 'not_exec');
+  eq(Core.checkWebAppUrl('http://script.google.com/macros/s/ABC/exec').error, 'not_https');
+  eq(Core.checkWebAppUrl('   \n ').error, 'empty');
+  eq(Core.checkWebAppUrl('').ok, false);
+  eq(Core.checkWebAppUrl(null).ok, false);
+});
+
+t('redactDiag: 핀·토큰·관리자 코드와 긴 토큰 모양 문자열을 지운다', function () {
+  var s = Core.redactDiag('TypeError: Failed pin=1234 token=SECRETTOKEN123 setup_key=ADMINKEY99 {"new_pin":"5678"}', ['1234', 'SECRETTOKEN123', 'ADMINKEY99', '5678']);
+  yes(s.indexOf('1234') < 0, s);
+  yes(s.indexOf('SECRETTOKEN123') < 0, s);
+  yes(s.indexOf('ADMINKEY99') < 0, s);
+  yes(s.indexOf('5678') < 0, s);
+  yes(s.indexOf('TypeError: Failed') === 0, '원인 요약은 남는다: ' + s);
+  var big = Core.redactDiag('GET https://x.example/macros/s/' + new Array(60).join('A') + '/exec 실패', []);
+  yes(big.indexOf('AAAAAA') < 0, '40자 이상 토큰 모양 문자열 마스킹: ' + big);
+  eq(Core.redactDiag('TypeError: Failed to fetch', ['1234']), 'TypeError: Failed to fetch', '평범한 문구는 그대로');
+});
+
+t('diagSummary: e.name + e.message 를 180자 안으로 요약', function () {
+  eq(Core.diagSummary(new TypeError('Failed to fetch'), []), 'TypeError: Failed to fetch');
+  var long = Core.diagSummary(new Error(new Array(400).join('가')), []);
+  yes(long.length <= 180, '길이 ' + long.length);
+  eq(Core.diagSummary(new Error('HTTP 404 pin=9999'), ['9999']).indexOf('9999'), -1);
+  eq(Core.diagSummary(null, []), '알 수 없는 오류');
+});
