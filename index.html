@@ -9,6 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="레츠고!">
+<meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbf8f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141824" media="(prefers-color-scheme: dark)">
@@ -96,8 +97,9 @@
       var(--bg);
     background-attachment: fixed;
     min-height: 100vh;
-    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
     -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
   }
   button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
   button { cursor: pointer; }
@@ -105,7 +107,10 @@
   p { margin: 0; }
   a { color: var(--emInk); }
 
-  .wrap { max-width: 480px; margin: 0 auto; padding: calc(8px + env(safe-area-inset-top)) 12px 0; }
+  .wrap {
+    max-width: 480px; margin: 0 auto;
+    padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  }
 
   /* ===================== 상단 ===================== */
   .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 2px 12px; }
@@ -124,8 +129,8 @@
   .dot-status.busy { background: var(--gold); }
   .top-actions { display: flex; gap: 6px; }
   .icon-btn {
-    width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line);
-    background: var(--card); color: var(--ink); font-size: 16px; display: grid; place-items: center;
+    width: 44px; height: 44px; border-radius: 13px; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); font-size: 17px; display: grid; place-items: center;
     box-shadow: var(--shadowSoft);
   }
   .icon-btn:active { transform: scale(.96); }
@@ -165,30 +170,35 @@
   /* ===================== 버튼·칩 ===================== */
   .btn {
     border: 1px solid var(--line); background: var(--card); color: var(--ink);
-    border-radius: 11px; padding: 9px 12px; font-weight: 700; font-size: 13px;
+    border-radius: 11px; padding: 10px 13px; font-weight: 700; font-size: 13px;
+    min-height: 42px;
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: transform .08s, background .15s, border-color .15s;
   }
   .btn:active { transform: scale(.98); }
   .btn.primary { background: var(--em); border-color: var(--em); color: #fff; }
   .btn.coral { background: var(--coral); border-color: var(--coral); color: #fff; }
   .btn.ghost { background: transparent; }
   .btn.soft { background: var(--soft); }
-  .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
-  .btn.block { display: flex; width: 100%; }
+  .btn.sm { padding: 8px 11px; font-size: 12.5px; border-radius: 10px; min-height: 36px; }
+  .btn.block { display: flex; width: 100%; min-height: 46px; }
   .btn[disabled] { opacity: .5; }
   .seg { display: flex; gap: 4px; background: var(--soft); border-radius: 12px; padding: 4px; }
   .seg button {
     flex: 1; border: 0; background: transparent; color: var(--muted); font-weight: 800;
-    font-size: 12.5px; padding: 8px 6px; border-radius: 9px;
+    font-size: 12.5px; padding: 9px 6px; border-radius: 9px; min-height: 40px;
   }
   .seg button.on { background: var(--card); color: var(--ink); box-shadow: var(--shadowSoft); }
   .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   .chip {
     border: 1px solid var(--line); background: var(--card); color: var(--muted);
-    border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    min-height: 34px; display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto;
   }
   .chip.on { background: var(--emSoft); border-color: var(--em); color: var(--emInk); }
+  .chip.quick { background: var(--soft2); color: var(--ink); }
+  .cheer-quick { margin-bottom: 8px; }
   .pill {
     display: inline-flex; align-items: center; gap: 4px; border-radius: 999px;
     padding: 3px 8px; font-size: 11px; font-weight: 800; background: var(--soft); color: var(--muted);
@@ -229,24 +239,33 @@
   /* 오늘: 둘 다 한눈에 비교 */
   .cmp { display: flex; flex-direction: column; gap: 7px; }
   .cmp-head, .cmp-row { display: grid; grid-template-columns: 56px 1fr 1fr; gap: 7px; align-items: center; }
-  .cmp-head { font-size: 10.5px; font-weight: 900; color: var(--muted); }
-  .cmp-head .c { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cmp-head { font-size: 11px; font-weight: 900; color: var(--muted); }
+  .cmp-head .c {
+    text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 900;
+    padding: 5px 4px; border-radius: 9px; min-height: 32px;
+  }
+  .cmp-head .c.on { color: var(--emInk); background: var(--emSoft); }
   .cmp-row .k { font-size: 10.5px; font-weight: 800; color: var(--muted); line-height: 1.3; }
   .cmp-cell { border: 1px solid var(--line); border-radius: 10px; padding: 6px 7px; background: var(--soft2); min-width: 0; }
   .cmp-cell.lead { border-color: var(--em); background: var(--emSoft); }
   .cmp-cell .v { font-size: 12.5px; font-weight: 900; letter-spacing: -.2px; }
-  .cmp-cell .s { font-size: 10px; color: var(--muted); font-weight: 700; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cmp-cell .s { font-size: 10px; color: var(--muted); font-weight: 700; margin-top: 1px; line-height: 1.3; overflow-wrap: anywhere; }
   .cmp-cell .bar { height: 5px; margin-top: 5px; }
 
   .checks { display: flex; flex-direction: column; gap: 6px; }
   .check {
     display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
-    border: 1px solid var(--line); background: var(--card); border-radius: 11px; padding: 8px 10px;
+    border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px 11px;
+    min-height: 56px; transition: transform .08s, background .15s, border-color .15s;
   }
+  .check:active { transform: scale(.99); }
   .check .box {
-    width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--line);
-    display: grid; place-items: center; font-size: 12px; color: transparent; flex: 0 0 auto; font-weight: 900;
+    width: 24px; height: 24px; border-radius: 8px; border: 2px solid var(--line);
+    display: grid; place-items: center; font-size: 13px; color: transparent; flex: 0 0 auto; font-weight: 900;
+    transition: background .15s, border-color .15s;
   }
+  .bar-wrap { margin: 0 0 9px; }
   .check .t { font-size: 13px; font-weight: 800; line-height: 1.25; }
   .check .d { font-size: 11px; color: var(--muted); margin-top: 1px; line-height: 1.25; }
   .check.on { border-color: var(--em); background: var(--emSoft); }
@@ -293,7 +312,7 @@
   .flash .sub2 { font-size: 12px; color: var(--muted); font-weight: 700; }
   .flash .back { font-size: 16px; font-weight: 800; }
   .flash .ex { font-size: 13px; color: var(--ink); background: var(--soft); border-radius: 10px; padding: 8px 10px; text-align: left; }
-  .flash .tip { font-size: 12px; color: var(--emInk); background: var(--emSoft); border-radius: 10px; padding: 8px 10px; text-align: left; }
+  .flash .tip, .card .tip { font-size: 12.5px; color: var(--emInk); background: var(--emSoft); border-radius: 10px; padding: 8px 10px; text-align: left; }
   .flash .hint { font-size: 11.5px; color: var(--muted); }
   .speak {
     width: 34px; height: 34px; border-radius: 11px; border: 1px solid var(--line);
@@ -348,22 +367,39 @@
 
   /* ===================== 운동: 초보 홈트 루틴 ===================== */
   .hm-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-  .hm-move { border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; background: var(--card); }
+  .hm-move { border: 1px solid var(--line); border-radius: 13px; padding: 11px 11px 10px; background: var(--card); }
   .hm-move.on { border-color: var(--em); background: var(--emSoft); }
-  .hm-top { display: flex; align-items: center; gap: 8px; }
-  .hm-top .nm { font-size: 13px; font-weight: 800; }
-  .hm-top .tg { font-size: 10.5px; font-weight: 800; color: var(--muted); white-space: nowrap; }
-  .hm-form { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 4px; line-height: 1.45; }
-  .hm-ctl { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 7px; }
-  .hm-ctl .lb { font-size: 10.5px; font-weight: 800; color: var(--muted); }
-  .hm-step { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 9px; background: var(--card); }
-  .hm-step button { width: 25px; height: 25px; border: 0; background: transparent; font-size: 14px; font-weight: 900; color: var(--ink); padding: 0; }
-  .hm-step .val { min-width: 32px; text-align: center; font-size: 11.5px; font-weight: 900; }
+  .hm-top { display: flex; align-items: center; gap: 9px; }
+  .hm-top .nm { font-size: 14px; font-weight: 900; line-height: 1.25; }
+  .hm-top .tg {
+    display: inline-block; margin-top: 3px; padding: 2px 8px; border-radius: 999px;
+    background: var(--soft); font-size: 11px; font-weight: 800; color: var(--muted); white-space: nowrap;
+  }
+  .hm-move.on .hm-top .tg { background: var(--card); color: var(--emInk); }
+  .hm-form {
+    font-size: 12px; color: var(--ink); font-weight: 600; margin-top: 8px; line-height: 1.5;
+    background: var(--soft); border-radius: 9px; padding: 7px 9px;
+  }
+  .hm-move.on .hm-form { background: var(--card); }
+  .hm-ctl { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .hm-ctl .lb { font-size: 11px; font-weight: 800; color: var(--muted); }
+  .hm-step { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow: hidden; }
+  .hm-step button { width: 32px; height: 32px; border: 0; background: transparent; font-size: 16px; font-weight: 900; color: var(--ink); padding: 0; }
+  .hm-step button:active { background: var(--soft); }
+  .hm-step .val { min-width: 38px; text-align: center; font-size: 12.5px; font-weight: 900; }
   .hm-check {
-    border: 2px solid var(--line); background: var(--card); border-radius: 8px; width: 23px; height: 23px;
-    font-size: 12px; color: transparent; font-weight: 900; flex: 0 0 auto; padding: 0;
+    border: 2px solid var(--line); background: var(--card); border-radius: 10px; width: 30px; height: 30px;
+    font-size: 14px; color: transparent; font-weight: 900; flex: 0 0 auto; padding: 0;
+    transition: background .15s, border-color .15s;
   }
   .hm-move.on .hm-check { background: var(--em); border-color: var(--em); color: #fff; }
+  .hm-timerbar {
+    display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 7px 9px;
+    border: 1px solid var(--line); border-radius: 11px; background: var(--soft);
+  }
+  .hm-timer { font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 900; letter-spacing: -.5px; }
+  .hm-timer.warn { color: var(--coralInk); }
+  .hm-timer.done { color: var(--emInk); }
   .hm-yt {
     display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--line); border-radius: 9px;
     padding: 4px 8px; font-size: 10.5px; font-weight: 800; color: var(--coralInk);
@@ -423,10 +459,10 @@
   }
   .tab-btn {
     border: 0; background: transparent; color: var(--muted); border-radius: 12px;
-    padding: 5px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
-    font-size: 10.5px; font-weight: 800;
+    padding: 6px 2px 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    font-size: 10.5px; font-weight: 800; min-height: 50px;
   }
-  .tab-btn .ic { font-size: 18px; line-height: 1; }
+  .tab-btn .ic { font-size: 19px; line-height: 1; }
   .tab-btn.on { color: var(--emInk); background: var(--emSoft); }
 
   /* ===================== 잠금 ===================== */
@@ -465,6 +501,14 @@
   .rec-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--coral); display: inline-block; margin-right: 5px; animation: bl 1s infinite; }
   @keyframes bl { 50% { opacity: .25; } }
 
+  @media (max-width: 370px) {
+    .cmp-head, .cmp-row { grid-template-columns: 48px 1fr 1fr; gap: 5px; }
+    .cmp-cell { padding: 6px 5px; }
+    .flash .front { font-size: 21px; }
+    .card { padding: 11px 10px; }
+    .hm-ctl .lb { font-size: 10.5px; }
+  }
+
   /* ===================== 데스크톱 ===================== */
   @media (min-width: 860px) {
     body { padding-bottom: 24px; }
@@ -501,6 +545,10 @@
   <div id="demoBanner" class="banner" hidden>
     <span>🧪</span>
     <div><b>체험 모드</b> — 지금은 이 기기에만 저장돼요. 설정에서 Apps Script 주소를 연결하면 둘이 함께 볼 수 있어요.</div>
+  </div>
+  <div id="offlineBanner" class="banner" hidden>
+    <span>📡</span>
+    <div><b>오프라인</b> — 지금 한 기록은 이 기기에 저장되고, 연결되면 자동으로 맞춰요.</div>
   </div>
 
   <nav class="tabs" id="tabs">
@@ -1082,9 +1130,11 @@
     function addDays(s, n) { return fromNum(toNum(s) + n); }
     function diffDays(a, b) { return toNum(b) - toNum(a); }
     function weekday(s) { return new Date(toNum(s) * DAY).getUTCDay(); }
+    /* 날짜 경계는 서버와 같은 Asia/Seoul(UTC+9) 기준 — 기기 시간대가 달라도 '오늘'이 어긋나지 않는다 */
+    var KST_MS = 9 * 60 * 60 * 1000;
     function todayYmd(now) {
-      var d = now || new Date();
-      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      var d = new Date((now ? now.getTime() : Date.now()) + KST_MS);
+      return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
     }
     function clampInt(v, lo, hi, dflt) {
       var n = Number(v);
@@ -1188,11 +1238,15 @@
       });
 
       var works = Array.isArray(src.workouts) ? src.workouts : [];
+      var seenW = {};
       for (var i = 0; i < works.length && out.workouts.length < LIMITS.workouts; i++) {
         var w = works[i];
         if (!w || !isWho(w.who) || !isYmd(w.date) || !inList(w.type, WORK_TYPES)) continue;
+        var wid = str(w.id) || uid();
+        if (seenW[wid]) continue;
+        seenW[wid] = 1;
         out.workouts.push({
-          id: str(w.id) || uid(),
+          id: wid,
           who: w.who,
           date: w.date,
           type: w.type,
@@ -1204,13 +1258,17 @@
       }
 
       var cheers = Array.isArray(src.cheers) ? src.cheers : [];
+      var seenC = {};
       for (var c = 0; c < cheers.length && out.cheers.length < LIMITS.cheers; c++) {
         var ch = cheers[c];
         if (!ch) continue;
         var text = str(ch.text).slice(0, 80).trim();
         if (!text || !isWho(ch.from)) continue;
+        var chid = str(ch.id) || uid();
+        if (seenC[chid]) continue;
+        seenC[chid] = 1;
         out.cheers.push({
-          id: str(ch.id) || uid(),
+          id: chid,
           from: ch.from,
           text: text,
           created_at: str(ch.created_at) || new Date().toISOString()
@@ -1247,13 +1305,17 @@
       });
 
       var mocks = Array.isArray(src.mocks) ? src.mocks : [];
+      var seenM = {};
       for (var m = 0; m < mocks.length && out.mocks.length < LIMITS.mocks; m++) {
         var mk = mocks[m];
         if (!mk || !isWho(mk.who) || !isYmd(mk.d)) continue;
         var ids = normIds(mk.ids, 3);
         if (ids.length !== 3) continue;
+        var mid = str(mk.id) || uid();
+        if (seenM[mid]) continue;
+        seenM[mid] = 1;
         out.mocks.push({
-          id: str(mk.id) || uid(),
+          id: mid,
           who: mk.who,
           d: mk.d,
           ids: ids,
@@ -1676,7 +1738,8 @@
           if (p.n !== undefined) {
             var nn = clampInt(p.n, 0, 99999, st.quiz[p.who].n);
             var okk = clampInt(p.totalOk, 0, 99999, st.quiz[p.who].ok);
-            st.quiz[p.who] = { n: nn, ok: Math.min(nn, okk) };
+            /* 다른 기기 기록이 앞서 있으면 되돌리지 않는다(재적용에 안전한 단조 증가) */
+            if (nn >= st.quiz[p.who].n) st.quiz[p.who] = { n: nn, ok: Math.min(nn, okk) };
           } else {
             st.quiz[p.who].n += 1;
             if (p.ok) st.quiz[p.who].ok += 1;
@@ -1759,6 +1822,7 @@
           var bad = Object.keys(incoming.days).some(function (k) { return future(k); });
           if (bad) return { ok: false, error: 'future_date_not_allowed' };
           if (incoming.workouts.some(function (w) { return future(w.date); })) return { ok: false, error: 'future_date_not_allowed' };
+          if (incoming.mocks.some(function (m) { return future(m.d); })) return { ok: false, error: 'future_date_not_allowed' };
           return { ok: true, state: incoming };
         }
         default:
@@ -1856,6 +1920,8 @@
     cloud: false,
     unlocked: true,
     pinSet: false,
+    setupRequired: false,
+    offline: false,
     tab: 'today',
     who: 'a',
     track: 'joju',
@@ -1864,6 +1930,7 @@
     pending: [], flushing: false, sessionPin: '',
     decks: {},           /* key -> {idx, open} */
     opTopic: 'all',
+    opFilter: 'all',     /* all | review | new */
     opQuiz: null,
     spType: 'all',
     spQ: null,
@@ -1874,8 +1941,9 @@
     cockGlass: 'all',
     cockHide: true,
     cockOpen: {},
-    homes: {},            /* 홈트 루틴별 오늘 입력: rid -> {date, moves} */
+    homes: {},            /* 홈트 루틴별 오늘 입력: rid -> {date, level, moves} */
     homeIdx: -1,          /* 사용자가 고른 루틴 (없으면 요일 추천) */
+    homeTimer: { rid: '', lv: 0, endAt: 0, remain: 0, running: false, done: false },
     pinBuf: '',
     hiddenAt: 0,
     lockUntil: 0,
@@ -1980,6 +2048,7 @@
       S.homes[k] = {
         date: today,
         rid: String(v.rid || k),
+        level: Core.homeLevelOf(v.level),
         moves: v.moves.map(function (m) {
           return {
             sets: Core.clampInt(m && m.sets, 1, 10, 1),
@@ -1992,7 +2061,7 @@
   }
   function saveHome() { try { localStorage.setItem(LS_HOME, JSON.stringify(S.homes)); } catch (e) {} }
 
-  /* ---------- 서버 통신 (PIN 은 절대 URL 에 싣지 않는다) ---------- */
+  /* ---------- 서버 통신 (PIN·토큰 모두 POST 본문으로만 보낸다. 주소에 인증 정보 없음) ---------- */
   function trimUrl(u) { return String(u || '').trim().replace(/\/+$/, ''); }
   function authNow() {
     if (S.sessionPin) return { pin: S.sessionPin };
@@ -2007,48 +2076,6 @@
     if (a.token) o.token = a.token;
     else o.pin = a.pin;
     return o;
-  }
-  function getUrl(extra) {
-    var url = trimUrl(S.cfg.url);
-    var qs = [];
-    if (S.cfg.token) qs.push('token=' + encodeURIComponent(S.cfg.token));
-    if (extra) qs.push(extra);
-    qs.push('t=' + Date.now());
-    return url + (url.indexOf('?') >= 0 ? '&' : '?') + qs.join('&');
-  }
-  function apiGet() {
-    var url = trimUrl(S.cfg.url);
-    if (!url) return Promise.reject(new Error('웹앱 URL이 없어요'));
-    return fetch(getUrl(), { method: 'GET', redirect: 'follow', cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
-      .then(function (txt) {
-        var data = safeJson(txt, null);
-        if (!data) throw new Error('응답을 읽을 수 없어요');
-        return data;
-      })
-      .catch(function (err) { return jsonpGet().catch(function () { throw err; }); });
-  }
-  function jsonpGet() {
-    return new Promise(function (resolve, reject) {
-      var url = trimUrl(S.cfg.url);
-      if (!url) { reject(new Error('웹앱 URL이 없어요')); return; }
-      var cb = 'letsgoCb' + Math.floor(Math.random() * 1e9);
-      var script = document.createElement('script');
-      var done = false;
-      var timer = setTimeout(function () { finish(new Error('시간 초과')); }, 15000);
-      function finish(err, data) {
-        if (done) return;
-        done = true;
-        clearTimeout(timer);
-        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
-        if (script.parentNode) script.parentNode.removeChild(script);
-        if (err) reject(err); else resolve(data);
-      }
-      window[cb] = function (data) { finish(null, data); };
-      script.onerror = function () { finish(new Error('스크립트 로드 실패')); };
-      script.src = getUrl('callback=' + cb);
-      document.head.appendChild(script);
-    });
   }
   function apiPost(payload) {
     var url = trimUrl(S.cfg.url);
@@ -2069,9 +2096,7 @@
     return apiPost(body);
   }
   function apiPull() {
-    if (S.cfg.token) return apiGet();
-    if (S.sessionPin) return apiPost({ action: 'get_state', pin: S.sessionPin });
-    return apiGet();
+    return apiPost(withAuth({ action: 'get_state' }));
   }
 
   function absorb(res) {
@@ -2120,6 +2145,7 @@
 
   function flush() {
     if (!S.cloud || S.flushing || !S.pending.length) return;
+    if (S.setupRequired) { setSync('PIN 설정 필요 · 설정에서 첫 PIN 만들기', 'off'); return; }
     if (lockedOut()) { setSync('PIN 필요', 'off'); return; }
     S.flushing = true;
     setSync('동기화 중…', 'busy');
@@ -2133,6 +2159,14 @@
 
     apiPost(body).then(function (res) {
       if (res && res.ok === false) {
+        if (res.error === 'setup_required' || res.error === 'setup_key_not_configured') {
+          S.flushing = false;
+          S.setupRequired = true;
+          S.offline = false;
+          setSync('PIN 설정 필요 · 설정에서 첫 PIN 만들기', 'off');
+          render();
+          return;
+        }
         if (res.error === 'pin_required' || res.error === 'pin_locked') {
           S.flushing = false;
           S.pinSet = true;
@@ -2179,11 +2213,17 @@
       }
       S.pending.shift(); savePending();
       if (res && res.state) {
-        S.state = Core.normalize(res.state);
-        saveLocalState();
+        if (S.pending.length) {
+          /* 응답을 기다리는 동안 새로 누른 변경은 서버 응답에 없다 — 남은 큐를 응답 위에 다시 얹는다 */
+          rebase(res.state);
+        } else {
+          S.state = Core.normalize(res.state);
+          saveLocalState();
+        }
       }
       S.flushing = false;
       S.lastSync = Date.now();
+      S.offline = false;
       setSync('동기화됨', 'ok');
       render();
       if (S.pending.length) flush();
@@ -2192,7 +2232,8 @@
          큐를 비우지 않고 다시 보내면, 이미 반영된 경우 서버가 conflict 로 최신 상태를 주고
          같은 작업을 다시 얹어도 id 덕분에 중복되지 않는다. */
       S.flushing = false;
-      setSync('동기화 지연 · 곧 다시 시도', 'off');
+      S.offline = true;
+      setSync('동기화 지연 · 연결되면 다시 시도', 'off');
       setTimeout(function () { if (navigator.onLine !== false) flush(); }, 8000);
     });
   }
@@ -2207,6 +2248,14 @@
     apiPull().then(function (res) {
       if (manual) refreshBusy = false;
       if (!res || !res.ok) {
+        if (res && (res.error === 'setup_required' || res.error === 'setup_key_not_configured')) {
+          S.setupRequired = true;
+          S.pinSet = false; S.cfg.pinSet = false; saveCfg();
+          setSync(res.error === 'setup_key_not_configured' ? '서버 관리자 코드 필요' : 'PIN 설정 필요 · 설정에서 첫 PIN 만들기', 'off');
+          if (manual) toast(res.error === 'setup_key_not_configured' ? 'Apps Script 속성에 관리자 코드를 먼저 넣어 주세요' : '설정에서 첫 PIN을 만들어 주세요');
+          render();
+          return;
+        }
         if (res && res.error === 'pin_required') {
           S.cfg.token = ''; S.sessionPin = '';
           S.pinSet = true; S.cfg.pinSet = true; saveCfg();
@@ -2228,6 +2277,17 @@
         if (manual) toast('새로고침하지 못했어요');
         return;
       }
+      if (res.setup_required) {
+        var wasSetup = S.setupRequired;
+        S.setupRequired = true;
+        S.pinSet = false; S.cfg.pinSet = false; saveCfg();
+        setSync(res.setup_key_set ? 'PIN 설정 필요 · 설정에서 첫 PIN 만들기' : '서버 관리자 코드 필요', 'off');
+        if (manual) toast(res.setup_key_set ? '설정에서 첫 PIN을 만들어 주세요' : 'Apps Script 속성에 관리자 코드를 먼저 넣어 주세요');
+        if (!wasSetup) render();
+        return;
+      }
+      S.setupRequired = false;
+      S.offline = false;
       if (res.state) {
         var before = JSON.stringify(S.state);
         S.state = Core.normalize(res.state);
@@ -2235,15 +2295,18 @@
         if (JSON.stringify(S.state) !== before) render();
       }
       if (res.pin_set !== undefined) {
+        var pinChanged = S.pinSet !== !!res.pin_set;
         S.pinSet = !!res.pin_set;
         S.cfg.pinSet = !!res.pin_set;
         saveCfg();
+        if (pinChanged) render();
       }
       S.lastSync = Date.now();
       setTimeSync();
       if (manual) toast('최신 기록을 불러왔어요');
     }).catch(function () {
       if (manual) refreshBusy = false;
+      S.offline = true;
       setSync('오프라인 · 이 기기 기록 사용 중', 'off');
       if (manual) toast('오프라인 상태예요');
     });
@@ -2252,7 +2315,7 @@
     if (!S.cloud) { toast('체험 모드에서는 이 기기 기록만 써요'); return; }
     if (refreshBusy || S.flushing) { toast('지금 동기화 중이에요'); return; }
     if (S.pending.length) { toast('변경분을 먼저 올릴게요'); flush(); return; }
-    if (navigator.onLine === false) { setSync('오프라인 · 이 기기 기록 사용 중', 'off'); return; }
+    if (navigator.onLine === false) { S.offline = true; setSync('오프라인 · 이 기기 기록 사용 중', 'off'); return; }
     refresh({ manual: true });
   }
   function setTimeSync() {
@@ -2272,6 +2335,8 @@
     if (lb) lb.hidden = !S.pinSet;
     var banner = $('demoBanner');
     if (banner) banner.hidden = S.cloud;
+    var off = $('offlineBanner');
+    if (off) off.hidden = !(S.cloud && S.offline);
   }
 
   /* ---------- PIN ---------- */
@@ -2328,10 +2393,19 @@
   function submitPin(pin) {
     if (S.cloud) {
       apiAuth(pin, S.cfg.remember).then(function (res) {
+        if (res && res.ok && res.setup_required) {
+          S.setupRequired = true; S.sessionPin = '';
+          S.pinSet = false; S.cfg.pinSet = false; saveCfg();
+          hideLock(); render();
+          setSync('PIN 설정 필요 · 설정에서 첫 PIN 만들기', 'off');
+          return;
+        }
         if (res && res.ok) {
           S.sessionPin = pin;
           S.pinSet = res.pin_set !== undefined ? !!res.pin_set : S.pinSet;
           S.cfg.pinSet = S.pinSet;
+          S.setupRequired = false;
+          S.offline = false;
           if (res.sessionToken) S.cfg.token = res.sessionToken;
           if (S.cfg.remember) S.cfg.pinHash = hashPin(pin);
           saveCfg();
@@ -2388,9 +2462,24 @@
   function tick() {
     var now = Date.now();
     /* 25초 자동 동기화 (앱이 열려 있고, 올릴 변경이 없을 때만) */
-    if (S.cloud && S.unlocked && !S.pending.length && !S.flushing && S.lastSync && now - S.lastSync > 25000) {
+    if (S.cloud && S.unlocked && !S.pending.length && !S.flushing && !S.setupRequired && S.lastSync && now - S.lastSync > 25000) {
       S.lastSync = now;
       refresh();
+    }
+    if (S.homeTimer && S.homeTimer.running) {
+      var hr = Math.max(0, (S.homeTimer.endAt - now) / 1000);
+      S.homeTimer.remain = hr;
+      var ht = $('homeTimer');
+      if (ht) {
+        ht.textContent = fmtSec(hr);
+        ht.className = 'hm-timer' + (hr <= 0 ? ' done' : hr <= 30 ? ' warn' : '');
+      }
+      if (hr <= 0) {
+        S.homeTimer.running = false;
+        S.homeTimer.done = true;
+        toast('홈트 타이머 종료! 수고했어요 💪');
+        render();
+      }
     }
     if (S.mock && S.mock.running) {
       var m = Math.max(0, (S.mock.endAt - now) / 1000);
@@ -2462,39 +2551,46 @@
 
   function nameOf(w) { return S.state.settings.names[w] || Core.DEF_NAMES[w]; }
   function whoIcon(w) { return w === 'a' ? '🔥' : '✨'; }
+  function pickWho(v) {
+    S.who = v;
+    var f = S.state.settings.focus[v] || [];
+    if (f.length && !Core.inList(S.track, f)) S.track = f[0];
+    render();
+  }
   function whoSeg() {
     return segRow([
       { v: 'a', label: whoIcon('a') + ' ' + nameOf('a') },
       { v: 'b', label: whoIcon('b') + ' ' + nameOf('b') }
-    ], S.who, function (v) {
-      S.who = v;
-      var f = S.state.settings.focus[v] || [];
-      if (f.length && !Core.inList(S.track, f)) S.track = f[0];
-      render();
-    });
+    ], S.who, pickWho);
+  }
+  function sendCheer(text, today) {
+    var tx = String(text || '').trim();
+    if (!tx) { toast('한마디를 적어 주세요'); return; }
+    if (mutate('cheer_add', { from: S.who, text: tx, id: Core.uid(), today: today || Core.todayYmd() })) {
+      var i = $('cheerInput');
+      if (i) i.value = '';
+      toast('응원을 보냈어요');
+    }
   }
 
   /* ==========================================================================
    *  탭 1 · 오늘
    * ========================================================================== */
+  var QUICK_CHEERS = ['오늘도 화이팅! 💪', '같이 하자 ✨', '고생했어 🤍'];
   function renderToday(v, today) {
     var box = el('div', { cls: 'stack' });
     box.appendChild(whoSeg());
-
-    var hero = el('div', { cls: 'who-hero' });
-    ['a', 'b'].forEach(function (w) { hero.appendChild(whoCard(w, today)); });
-    box.appendChild(hero);
-    box.appendChild(compareCard(today));
 
     var s = S.state;
     var score = Core.dayScore(s, S.who, today);
     var st = Core.streak(s, S.who, today);
     var works = s.workouts.filter(function (x) { return x.who === S.who && x.date === today; });
-    var exLine = works.length ? works.map(function (x) { return x.type + (x.amount ? ' ' + x.amount : '') + (x.min ? ' · ' + x.min + '분' : ''); }).join(', ') : '운동 탭에서 기록';
+    var exLine = works.length ? works.map(function (x) { return x.type + (x.amount ? ' ' + x.amount : '') + (x.min ? ' · ' + x.min + '분' : ''); }).join(', ') : '운동 탭에서 홈트·수영 기록';
 
+    /* 오늘 할 일: 첫 화면에서 바로 보이고 1탭으로 끝나게 맨 위에 둔다 */
     var head = el('div', { cls: 'row between' }, [
       el('span', { cls: 'fire', text: '🔥 ' + st.days + '일째' }),
-      el('span', { cls: 'tiny muted', text: score + '/3 완료' })
+      el('span', { cls: 'tiny muted', text: score === 3 ? '3/3 완료 🎉' : score + '/3 완료' })
     ]);
 
     var checks = el('div', { cls: 'checks' }, [
@@ -2502,21 +2598,26 @@
       checkRow('c', '오늘의 자격증', trackLabel(S.track) + ' 공부 한 조각', '📜'),
       checkRow('e', '오늘의 운동', exLine, '🏊', true)
     ]);
+    box.appendChild(cardEl(nameOf(S.who) + '의 오늘', head, [
+      el('div', { cls: 'bar-wrap' }, [bar(Core.pct(score, 3), score === 3 ? '' : 'coral')]),
+      checks
+    ]));
 
-    box.appendChild(cardEl(nameOf(S.who) + '의 오늘', head, [checks]));
+    box.appendChild(compareCard(today));
 
-    /* 응원 한마디 */
+    /* 응원 한마디 (원탭 문구 + 직접 입력) */
     var cheerKids = [];
+    cheerKids.push(el('div', { cls: 'chips cheer-quick' }, QUICK_CHEERS.map(function (t) {
+      return el('button', { cls: 'chip quick', text: t, attrs: { type: 'button' }, on: { click: function () { sendCheer(t, today); } } });
+    })));
     var input = el('input', { cls: 'input', id: 'cheerInput', attrs: { type: 'text', maxlength: '80', placeholder: nameOf(S.who === 'a' ? 'b' : 'a') + '에게 한마디' } });
     var send = btn('보내기', 'primary sm', function () {
       var i = $('cheerInput');
-      var text = i ? i.value : '';
-      if (!String(text).trim()) { toast('한마디를 적어 주세요'); return; }
-      if (mutate('cheer_add', { from: S.who, text: text, id: Core.uid(), today: today }) && i) i.value = '';
+      sendCheer(i ? i.value : '', today);
     });
     cheerKids.push(el('div', { cls: 'input-row', style: null }, [input, send]));
     var cheers = S.state.cheers.slice(0, 5);
-    if (!cheers.length) cheerKids.push(el('p', { cls: 'tiny muted', text: '아직 응원이 없어요' }));
+    if (!cheers.length) cheerKids.push(el('p', { cls: 'tiny muted', style: 'margin-top:8px', text: '아직 응원이 없어요 — 위 칩을 눌러 1탭으로 보내 보세요.' }));
     cheers.forEach(function (c) {
       cheerKids.push(el('div', { cls: 'cheer' }, [
         el('div', { cls: 'av', text: whoIcon(c.from) }),
@@ -2528,31 +2629,10 @@
       ]));
     });
     box.appendChild(mascotCard());
-    box.appendChild(shopCard(today));
     box.appendChild(cardEl('응원 한마디', el('span', { cls: 'pill coral', text: '둘 다 보여요' }), cheerKids));
-
+    box.appendChild(shopCard(today));
     box.appendChild(heatCard(today));
     v.appendChild(box);
-  }
-
-  function whoCard(w, today) {
-    var s = S.state;
-    var score = Core.dayScore(s, w, today);
-    var d = Core.dayOf(s, w, today);
-    var st = Core.streak(s, w, today);
-    var wk = Core.weekCount(s, w, today);
-    var goal = s.settings.weekGoal[w];
-    return el('div', {
-      cls: 'who-card' + (w === S.who ? ' me' : ''),
-      attrs: { role: 'button' },
-      on: { click: function () { S.who = w; render(); } }
-    }, [
-      el('div', { cls: 'nm' }, [whoIcon(w) + ' ' + nameOf(w), w === S.who ? el('span', { cls: 'pill em', text: '나' }) : null]),
-      el('div', { cls: 'pct', text: Math.round((score / 3) * 100) + '%' }),
-      el('div', { cls: 'sub', text: '공부 ' + ((d.o ? 1 : 0) + (d.c ? 1 : 0)) + '/2 · 운동 ' + (d.e ? '✓' : '–') }),
-      bar((score / 3) * 100, score === 3 ? '' : 'coral'),
-      el('div', { cls: 'sub', text: '🔥 ' + st.days + '일 · 이번 주 운동 ' + wk.count + '/' + goal })
-    ]);
   }
 
   /* ==========================================================================
@@ -2590,10 +2670,17 @@
     var aSp = specFor('a'), bSp = specFor('b');
     var a = Core.whoBoard(S.state, 'a', today, aSp);
     var b = Core.whoBoard(S.state, 'b', today, bSp);
+    function headName(w) {
+      return el('button', {
+        cls: 'c' + (S.who === w ? ' on' : ''), text: (S.who === w ? whoIcon(w) + ' ' : '') + nameOf(w),
+        attrs: { type: 'button', 'aria-label': nameOf(w) + ' 기준으로 보기' },
+        on: { click: function () { pickWho(w); } }
+      });
+    }
     var kids = [el('div', { cls: 'cmp-head' }, [
       el('span', { cls: 'k', text: '지표' }),
-      el('span', { cls: 'c', text: nameOf('a') }),
-      el('span', { cls: 'c', text: nameOf('b') })
+      headName('a'),
+      headName('b')
     ])];
     function row(label, x, y) {
       kids.push(el('div', { cls: 'cmp-row' }, [el('div', { cls: 'k', text: label }), x, y]));
@@ -2605,7 +2692,7 @@
       cmpCell(a.opic.done + '/' + a.opic.total, ['외운 표현'], a.opic.pct, a.opic.pct > b.opic.pct),
       cmpCell(b.opic.done + '/' + b.opic.total, ['외운 표현'], b.opic.pct, b.opic.pct > a.opic.pct));
     function mainSubs(m, sub) {
-      return [trackIcon(m.track) + ' ' + trackLabel(m.track), m.detail + (sub ? ' · ' + sub : '')];
+      return [trackIcon(m.track) + ' ' + trackLabel(m.track), m.detail + (sub && m.track !== 'joju' ? ' · ' + sub : '')];
     }
     row('주력 자격증',
       cmpCell(a.main.pct + '%', mainSubs(a.main, aSp.sub), a.main.pct, a.main.pct > b.main.pct),
@@ -2857,7 +2944,35 @@
     saveHome();
     render();
   }
+  function resetHomeTimer(r, lv) {
+    S.homeTimer = { rid: r ? r.id : '', lv: lv || 0, endAt: 0, remain: r ? Core.homeMinutes(r, lv) * 60 : 0, running: false, done: false };
+  }
+  function homeTimerFor(r, lv) {
+    var total = Core.homeMinutes(r, lv) * 60;
+    var ht = S.homeTimer;
+    if (!ht || ht.rid !== r.id || ht.lv !== lv) {
+      resetHomeTimer(r, lv);
+      ht = S.homeTimer;
+      ht.remain = total;
+    }
+    return ht;
+  }
+  function toggleHomeTimer(r, lv) {
+    var ht = homeTimerFor(r, lv);
+    var total = Core.homeMinutes(r, lv) * 60;
+    if (ht.running) {
+      ht.running = false;
+      ht.remain = Math.max(0, (ht.endAt - Date.now()) / 1000);
+    } else {
+      if (ht.done || ht.remain <= 0) { ht.remain = total; ht.done = false; }
+      ht.running = true;
+      ht.endAt = Date.now() + ht.remain * 1000;
+    }
+    render();
+  }
   function homeSave(r, d) {
+    var cnt = Core.homeCounts(d);
+    if (!cnt.done) { toast('완료한 동작을 먼저 체크해 주세요'); return; }
     var today = Core.todayYmd();
     var lv = Core.homeLevelOf(d.level);
     var ok = mutate('workout_add', {
@@ -2869,7 +2984,9 @@
     });
     if (!ok) return;
     delete S.homes[r.id];
+    if (S.homeTimer && S.homeTimer.rid === r.id) resetHomeTimer(null, 0);
     saveHome();
+    render();
     toast('홈트를 운동 기록에 저장했어요 · 오늘 운동 체크도 함께');
   }
   function homeCard(today) {
@@ -2889,6 +3006,7 @@
       var patch = {};
       patch[S.who] = Number(v);
       delete S.homes[r.id];
+      resetHomeTimer(null, 0);
       saveHome();
       mutate('settings', { homeLevel: patch, today: today });
     }));
@@ -2912,6 +3030,17 @@
       })
     ]));
     kids.push(el('p', { cls: 'tiny muted', style: 'margin-top:6px', text: r.tip }));
+
+    /* 초보용 전체 루틴 타이머 — 시작/일시정지/리셋 */
+    var ht = homeTimerFor(r, lv);
+    var totalSec = Core.homeMinutes(r, lv) * 60;
+    kids.push(el('div', { cls: 'hm-timerbar' }, [
+      el('span', { cls: 'hm-timer' + (ht.done ? ' done' : (ht.remain <= 30 && ht.remain < totalSec ? ' warn' : '')), id: 'homeTimer', text: fmtSec(ht.remain) }),
+      el('span', { cls: 'tiny muted', text: '/ ' + Core.homeMinutes(r, lv) + '분' }),
+      el('span', { cls: 'grow' }),
+      btn(ht.running ? '일시정지' : (ht.done ? '다시' : (ht.remain < totalSec ? '이어서' : '타이머 시작')), 'soft sm', function () { toggleHomeTimer(r, lv); }),
+      btn('리셋', 'ghost sm', function () { resetHomeTimer(r, lv); render(); })
+    ]));
 
     var list = el('div', { cls: 'hm-list' });
     r.moves.forEach(function (mv, i) {
@@ -2962,7 +3091,7 @@
       el('span', { cls: 'tiny muted', text: '누적 홈트 ' + done + '회' })
     ]));
     kids.push(el('div', { style: 'margin-top:8px' }, [
-      btn('오늘 홈트 기록하기', 'primary block', function () { homeSave(r, d); })
+      btn(cnt.done ? '오늘 홈트 기록하기' : '오늘 홈트 기록하기 (동작 체크 후)', cnt.done ? 'primary block' : 'soft block', function () { homeSave(r, d); })
     ]));
     return cardEl('🏠 오늘의 추천 홈트 루틴', el('span', { cls: 'right', text: cnt.done + '/' + cnt.total + ' 완료' }), kids);
   }
@@ -2973,10 +3102,13 @@
     var on = !!d[item];
     return el('button', {
       cls: 'check' + (ex ? ' ex' : '') + (on ? ' on' : ''),
-      attrs: { type: 'button' },
+      attrs: { type: 'button', 'aria-pressed': on ? 'true' : 'false' },
       on: {
         click: function () {
-          mutate('check', { who: S.who, date: today, item: item, value: !on, today: today });
+          var ok = mutate('check', { who: S.who, date: today, item: item, value: !on, today: today });
+          if (ok && !on && Core.dayScore(S.state, S.who, today) === 3) {
+            toast('오늘 3/3 완료! 🎉 ' + nameOf(S.who) + ' 몫 끝!');
+          }
         }
       }
     }, [
@@ -3127,7 +3259,11 @@
     box.appendChild(cardEl('🗣️ 오픽 IH 준비', el('span', { cls: 'right', text: '15문항 · 약 40분' }), [
       el('div', { cls: 'row between' }, [
         el('span', { cls: 'small', text: '표현 암기 ' + learned + '/' + DATA.opic.length }),
-        el('span', { cls: 'tiny muted', text: '다시 볼 표현 ' + review + '개' })
+        review ? btn('다시 볼 ' + review + '개 복습', 'soft sm', function () {
+          S.opFilter = 'review'; S.opTopic = 'all';
+          var ds = S.decks['opic']; if (ds) { ds.idx = 0; ds.open = false; }
+          render();
+        }) : el('span', { cls: 'tiny muted', text: '새 표현 ' + (DATA.opic.length - learned) + '개' })
       ]),
       bar(Core.pct(learned, DATA.opic.length)),
       el('div', { cls: 'row between', style: 'margin-top:8px' }, [
@@ -3148,61 +3284,88 @@
 
   function desk2(a, b) { return el('div', { cls: 'desk-grid' }, [a, b]); }
 
+  function opicBaseList() {
+    return S.opTopic === 'all' ? DATA.opic : DATA.opic.filter(function (c) { return c.topic === S.opTopic; });
+  }
+  function opicFiltered(who) {
+    var base = opicBaseList();
+    if (S.opFilter === 'review') return base.filter(function (c) { return markOf(who, c.id) === 1; });
+    if (S.opFilter === 'new') return base.filter(function (c) { return markOf(who, c.id) === 0; });
+    return base;
+  }
   function flashcardCard() {
     var who = S.who;
     var id = 'opic';
     var st = S.decks[id] || (S.decks[id] = { idx: 0, open: false });
-    var list = S.opTopic === 'all' ? DATA.opic : DATA.opic.filter(function (c) { return c.topic === S.opTopic; });
-    if (!list.length) list = DATA.opic;
-    if (st.idx >= list.length) st.idx = 0;
-    var card = list[st.idx];
+    var list = opicFiltered(who);
+    var reviewTotal = DATA.opic.filter(function (c) { return markOf(who, c.id) === 1; }).length;
+    var newTotal = DATA.opic.filter(function (c) { return markOf(who, c.id) === 0; }).length;
+    var card = null;
+    var face = null;
 
-    var topicName = (DATA.opicTopics.filter(function (t) { return t.id === card.topic; })[0] || {}).name || '';
-    var mark = markOf(who, card.id);
-    var face;
-    if (st.open) {
-      face = el('div', { cls: 'flash', attrs: { role: 'button' }, on: { click: function () { st.open = false; render(); } } }, [
-        el('div', { cls: 'sub2', text: topicName + ' · ' + (st.idx + 1) + '/' + list.length }),
-        el('div', { cls: 'back', text: card.ko }),
-        el('div', { cls: 'ex', text: card.ex }),
-        el('div', { cls: 'tip', text: 'IH 팁 · ' + card.tip }),
-        el('div', { cls: 'hint', text: '탭해서 앞면으로' })
+    if (!list.length) {
+      /* 빈 상태: 복습할 카드가 없으면 긍정적인 안내와 전체 보기 버튼 */
+      face = el('div', { cls: 'flash', style: 'min-height:170px' }, [
+        el('div', { cls: 'back', text: S.opFilter === 'review' ? '다시 볼 표현이 없어요 ✨' : '새 표현을 다 외웠어요 ✨' }),
+        el('div', { cls: 'hint', text: S.opFilter === 'review' ? '《다시 볼래요》를 누른 표현이 여기에 모여요.' : '《다시 볼》에서 복습하거나 전체에서 다시 봐요.' }),
+        el('div', { style: 'margin-top:6px' }, [btn('전체 보기', 'soft sm', function () { S.opFilter = 'all'; S.opTopic = 'all'; st.idx = 0; st.open = false; render(); })])
       ]);
     } else {
-      face = el('div', { cls: 'flash', attrs: { role: 'button' }, on: { click: function () { st.open = true; render(); } } }, [
-        el('div', { cls: 'sub2', text: topicName + ' · ' + (st.idx + 1) + '/' + list.length }),
-        el('div', { cls: 'front', text: card.en }),
-        el('button', {
-          cls: 'speak', text: '🔊', attrs: { type: 'button', 'aria-label': '발음 듣기' },
-          on: { click: function (e) { stop(e); speak(card.en); } }
-        }),
-        el('div', { cls: 'hint', text: '탭해서 뜻·예문 보기' })
-      ]);
+      if (st.idx >= list.length) st.idx = 0;
+      card = list[st.idx];
+      var topicName = (DATA.opicTopics.filter(function (t) { return t.id === card.topic; })[0] || {}).name || '';
+      if (st.open) {
+        face = el('div', { cls: 'flash', attrs: { role: 'button' }, on: { click: function () { st.open = false; render(); } } }, [
+          el('div', { cls: 'sub2', text: topicName + ' · ' + (st.idx + 1) + '/' + list.length }),
+          el('div', { cls: 'back', text: card.ko }),
+          el('div', { cls: 'ex', text: card.ex }),
+          el('div', { cls: 'tip', text: 'IH 팁 · ' + card.tip }),
+          el('div', { cls: 'hint', text: '탭해서 앞면으로' })
+        ]);
+      } else {
+        face = el('div', { cls: 'flash', attrs: { role: 'button' }, on: { click: function () { st.open = true; render(); } } }, [
+          el('div', { cls: 'sub2', text: topicName + ' · ' + (st.idx + 1) + '/' + list.length }),
+          el('div', { cls: 'front', text: card.en }),
+          el('button', {
+            cls: 'speak', text: '🔊', attrs: { type: 'button', 'aria-label': '발음 듣기' },
+            on: { click: function (e) { stop(e); speak(card.en); } }
+          }),
+          el('div', { cls: 'hint', text: '탭해서 뜻·예문 보기' })
+        ]);
+      }
     }
 
+    var filterChips = chipRow([
+      { v: 'all', label: '전체 ' + DATA.opic.length },
+      { v: 'review', label: '다시 볼 ' + reviewTotal },
+      { v: 'new', label: '새 표현 ' + newTotal }
+    ], S.opFilter, function (v) { S.opFilter = v; st.idx = 0; st.open = false; render(); });
     var topicChips = chipRow(
       [{ v: 'all', label: '전체' }].concat(DATA.opicTopics.map(function (t) { return { v: t.id, label: t.name }; })),
       S.opTopic,
       function (v) { S.opTopic = v; st.idx = 0; st.open = false; render(); }
     );
 
-    return cardEl('표현 암기장', el('span', { cls: 'right', text: mark === 2 ? '외움 ✓' : mark === 1 ? '다시 볼래요' : '새 표현' }), [
-      topicChips,
-      el('div', { style: 'margin-top:10px' }, [face]),
-      el('div', { cls: 'row', style: 'margin-top:8px' }, [
+    var mark = card ? markOf(who, card.id) : 0;
+    var body = [filterChips, topicChips, el('div', { style: 'margin-top:10px' }, [face])];
+    if (card) {
+      body.push(el('div', { cls: 'row', style: 'margin-top:8px' }, [
         btn('다시 볼래요', 'soft sm', function () {
-          st.idx = (st.idx + 1) % list.length; st.open = false;
-          mutate('card_mark', { who: who, id: card.id, mark: mark === 1 ? 0 : 1, today: Core.todayYmd() });
+          if (S.opFilter !== 'new') st.idx = (st.idx + 1) % list.length;
+          st.open = false;
+          mutate('card_mark', { who: who, id: card.id, mark: 1, today: Core.todayYmd() });
         }),
         btn('외웠어요 ✓', 'primary sm', function () {
-          st.idx = (st.idx + 1) % list.length; st.open = false;
+          if (S.opFilter === 'all') st.idx = (st.idx + 1) % list.length;
+          st.open = false;
           mutate('card_mark', { who: who, id: card.id, mark: 2, today: Core.todayYmd() });
         }),
         el('span', { cls: 'grow' }),
-        el('button', { cls: 'btn soft sm', text: '‹', attrs: { type: 'button' }, on: { click: function () { st.idx = (st.idx - 1 + list.length) % list.length; st.open = false; render(); } } }),
-        el('button', { cls: 'btn soft sm', text: '›', attrs: { type: 'button' }, on: { click: function () { st.idx = (st.idx + 1) % list.length; st.open = false; render(); } } })
-      ])
-    ]);
+        el('button', { cls: 'btn soft sm', text: '‹', attrs: { type: 'button', 'aria-label': '이전 표현' }, on: { click: function () { st.idx = (st.idx - 1 + list.length) % list.length; st.open = false; render(); } } }),
+        el('button', { cls: 'btn soft sm', text: '›', attrs: { type: 'button', 'aria-label': '다음 표현' }, on: { click: function () { st.idx = (st.idx + 1) % list.length; st.open = false; render(); } } })
+      ]));
+    }
+    return cardEl('표현 암기장', el('span', { cls: 'right', text: card ? (mark === 2 ? '외움 ✓' : mark === 1 ? '다시 볼래요' : '새 표현') : (list.length ? '' : '0개') }), body);
   }
 
   function quizCard(today) {
@@ -3970,53 +4133,75 @@
         el('span', { cls: 'grow' }),
         btn('↻ 새로고침', 'soft sm', function () { manualRefresh(); })
       ]),
-      el('p', { cls: 'tiny muted', style: 'margin-top:8px', text: 'PIN과 데이터는 이 주소의 서버에만 저장되고, 주소창·방문 기록에는 PIN이 남지 않아요.' }),
+      el('p', { cls: 'tiny muted', style: 'margin-top:8px', text: 'PIN·토큰은 POST 본문으로만 오가고 주소창·방문 기록에 남지 않아요. 데이터는 이 주소의 서버에만 저장돼요.' }),
       acc('처음 연결하는 방법', [
         el('div', { cls: 'tbody' }, [
-          trow('1', 'script.google.com 에서 새 프로젝트를 만들고 apps_script.gs 를 붙여넣기'),
-          trow('2', '배포 → 새 배포 → 웹 앱 / 실행 계정 "나" / 액세스 "모든 사용자"'),
-          trow('3', '나온 /exec 주소를 위 칸에 붙여넣고 연결'),
-          trow('4', '설정에서 PIN 4자리를 정하면 둘 다 같은 기록을 봐요')
+          trow('1', 'script.google.com 새 프로젝트에 apps_script.gs 붙여넣고 저장'),
+          trow('2', '편집기에서 issueSetupKey() 실행 → 로그에 나온 관리자 코드 확인'),
+          trow('3', '배포 → 새 배포 → 웹 앱 / 실행 계정 "나" / 액세스 "모든 사용자" → /exec 주소 복사'),
+          trow('4', '위 칸에 /exec 주소를 붙여넣고 연결 → PIN 잠금에서 관리자 코드와 함께 첫 PIN 4자리 설정')
         ]),
-        el('p', { cls: 'tiny muted', style: 'margin-top:6px', text: '자세한 순서는 README.md 에 있어요.' })
+        el('p', { cls: 'tiny muted', style: 'margin-top:6px', text: '이미 연결한 서버가 있다면 apps_script.gs 를 새 코드로 바꾸고 배포 → 배포 관리를 다시 배포해야 해요. 자세한 순서는 README.md 에 있어요.' })
       ])
     ];
     box.appendChild(cardEl('동기화 연결', el('span', { cls: S.cloud ? 'pill em' : 'pill', text: S.cloud ? '연결됨' : '체험 모드' }), connKids));
 
     /* PIN */
-    var pin1 = el('input', { cls: 'input', id: 'pin1', attrs: { type: 'password', inputmode: 'numeric', maxlength: '4', placeholder: '새 PIN 4자리' } });
-    var pin2 = el('input', { cls: 'input', id: 'pin2', attrs: { type: 'password', inputmode: 'numeric', maxlength: '4', placeholder: '한 번 더' } });
+    var pin1 = el('input', { cls: 'input', id: 'pin1', attrs: { type: 'password', inputmode: 'numeric', autocomplete: 'new-password', maxlength: '4', placeholder: '새 PIN 4자리' } });
+    var pin2 = el('input', { cls: 'input', id: 'pin2', attrs: { type: 'password', inputmode: 'numeric', autocomplete: 'new-password', maxlength: '4', placeholder: '한 번 더' } });
     var rem = el('input', {
       id: 'remember', attrs: { type: 'checkbox' }, props: { checked: !!S.cfg.remember },
       on: {
         change: function (e) {
           S.cfg.remember = !!(e && e.target && e.target.checked);
-          if (S.cfg.remember && S.sessionPin) S.cfg.pinHash = hashPin(S.sessionPin);
-          saveCfg();
+          if (S.cfg.remember && S.sessionPin) {
+            S.cfg.pinHash = hashPin(S.sessionPin);
+            saveCfg();
+            /* 방금 켰으면 서버에서 이 기기용 토큰을 받아 둔다 */
+            if (S.cloud) {
+              apiAuth(S.sessionPin, 1).then(function (res) {
+                if (res && res.sessionToken) { S.cfg.token = res.sessionToken; saveCfg(); }
+              }).catch(function () {});
+            }
+          } else {
+            if (!S.cfg.remember) S.cfg.token = '';
+            saveCfg();
+          }
           toast(S.cfg.remember ? '이 기기에서 기억해요' : '다음에는 PIN을 다시 입력해요');
         }
       }
     });
-    box.appendChild(cardEl('PIN 잠금', el('span', { cls: S.pinSet ? 'pill em' : 'pill', text: S.pinSet ? '설정됨' : '없음' }), [
-      el('div', { cls: 'grid2' }, [pin1, pin2]),
-      el('div', { cls: 'row', style: 'margin-top:10px' }, [
-        btn(S.pinSet ? 'PIN 변경' : 'PIN 설정', 'primary sm', function () {
-          var a = $('pin1') ? $('pin1').value : '';
-          var b = $('pin2') ? $('pin2').value : '';
-          if (!/^\d{4}$/.test(a)) { toast('숫자 4자리를 입력해 주세요'); return; }
-          if (a !== b) { toast('두 번 입력한 PIN이 달라요'); return; }
-          changePin(a);
-        }),
-        S.pinSet ? btn('PIN 해제', 'ghost sm', function () { changePin(''); }) : null,
-        el('span', { cls: 'grow' }),
-        S.pinSet ? btn('지금 잠그기', 'soft sm', function () { lockNow(); }) : null
-      ]),
-      el('div', { cls: 'row', style: 'margin-top:10px' }, [
-        rem,
-        el('span', { cls: 'small', text: '이 기기에서 기억 (다음에 PIN 없이 열기)' })
-      ]),
-      el('p', { cls: 'tiny muted', style: 'margin-top:6px', text: 'PIN은 서버에만 저장되고 5회 틀리면 5분 잠겨요. 잊으면 서버 속성에서 PIN 키를 지우면 다시 설정할 수 있어요.' })
+    var pinKids = [];
+    if (S.cloud && !S.pinSet) {
+      pinKids.push(el('div', { cls: 'field', style: 'margin-top:8px' }, [
+        el('label', { text: '관리자 코드 (서버 첫 PIN 설정용)' }),
+        el('input', { cls: 'input', id: 'setupKeyInput', attrs: { type: 'password', autocomplete: 'off', placeholder: '스크립트 속성 letsgo_setup_key_v1 값' } }),
+        el('span', { cls: 'tiny muted', text: 'Apps Script 편집기에서 issueSetupKey() 를 실행하면 로그에 만들어져요.' })
+      ]));
+    }
+    pinKids.push(el('div', { cls: 'grid2', style: S.cloud && !S.pinSet ? 'margin-top:8px' : null }, [pin1, pin2]));
+    pinKids.push(el('div', { cls: 'row', style: 'margin-top:10px' }, [
+      btn(S.pinSet ? 'PIN 변경' : 'PIN 설정', 'primary sm', function () {
+        var a = $('pin1') ? $('pin1').value : '';
+        var b = $('pin2') ? $('pin2').value : '';
+        if (!/^\d{4}$/.test(a)) { toast('숫자 4자리를 입력해 주세요'); return; }
+        if (a !== b) { toast('두 번 입력한 PIN이 달라요'); return; }
+        if (S.cloud && !S.pinSet) {
+          var sk = $('setupKeyInput') ? String($('setupKeyInput').value).trim() : '';
+          if (!sk) { toast('관리자 코드를 입력해 주세요'); return; }
+          changePin(a, sk);
+        } else changePin(a);
+      }),
+      S.pinSet ? btn('PIN 해제', 'ghost sm', function () { changePin(''); }) : null,
+      el('span', { cls: 'grow' }),
+      S.pinSet ? btn('지금 잠그기', 'soft sm', function () { lockNow(); }) : null
     ]));
+    pinKids.push(el('div', { cls: 'row', style: 'margin-top:10px' }, [
+      rem,
+      el('span', { cls: 'small', text: '이 기기에서 기억 (다음에 PIN 없이 열기)' })
+    ]));
+    pinKids.push(el('p', { cls: 'tiny muted', style: 'margin-top:6px', text: 'PIN·토큰은 POST 본문으로만 오가고 주소창에 남지 않아요. 5회 틀리면 5분 잠겨요. 처음 PIN은 관리자 코드로만 만들 수 있어요.' }));
+    box.appendChild(cardEl('PIN 잠금', el('span', { cls: S.pinSet ? 'pill em' : 'pill', text: S.pinSet ? '설정됨' : '없음' }), pinKids));
 
     /* 데이터 */
     var u = Core.usage(S.state);
@@ -4046,36 +4231,52 @@
     ]));
 
     /* 정보 */
-    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.0.0' }), [
+    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.3.0' }), [
       el('div', { cls: 'tbody' }, [
         trow('시험 정보', '2026-12-18 확인 · 응시 전 시행처 공고 재확인'),
         trow('개인정보', '코드에 실명·PIN·주소 없음 · 기본 이름 파트너 A/B'),
+        trow('보안', 'PIN·토큰은 POST 본문으로만 · 첫 PIN은 관리자 코드 필요'),
         trow('저장', '이 기기(localStorage) + 연결 시 내 Apps Script'),
-        trow('만든 날', '2026-12-18')
+        trow('만든 날', '2026-12-18 · v1.3.0 개선 2026-12-20')
       ])
     ]));
 
     v.appendChild(box);
   }
 
-  function changePin(newPin) {
+  function pinErrText(err, res) {
+    if (err === 'pin_locked') return lockText(res && res.retry_after);
+    if (err === 'bad_setup_key') return '관리자 코드가 맞지 않아요';
+    if (err === 'setup_required') return '관리자 코드를 입력해 주세요';
+    if (err === 'setup_key_not_configured') return 'Apps Script 속성에 관리자 코드(letsgo_setup_key_v1)를 먼저 넣어 주세요';
+    if (err === 'bad_pin') return '숫자 4자리를 입력해 주세요';
+    if (err === 'pin_required') return '먼저 현재 PIN으로 잠금을 해제해 주세요';
+    return 'PIN을 바꾸지 못했어요';
+  }
+  function changePin(newPin, setupKey) {
     if (newPin && !/^\d{4}$/.test(String(newPin))) { toast('숫자 4자리를 입력해 주세요'); return; }
     if (S.cloud) {
-      apiPost(withAuth({ action: 'set_pin', new_pin: newPin, issue_token: 1 })).then(function (res) {
+      var remember = $('remember') ? !!$('remember').checked : S.cfg.remember;
+      var payload = { action: 'set_pin', new_pin: newPin, issue_token: remember ? 1 : 0 };
+      if (!S.pinSet) payload.setup_key = String(setupKey || '');
+      apiPost(withAuth(payload)).then(function (res) {
         if (!res || !res.ok) {
-          toast(res && res.error === 'pin_locked' ? lockText(res.retry_after) : 'PIN을 바꾸지 못했어요');
+          toast(pinErrText(res && res.error, res));
           return;
         }
         S.pinSet = !!res.pin_set;
         S.cfg.pinSet = S.pinSet;
+        S.setupRequired = false;
+        S.offline = false;
         if (res.sessionToken) S.cfg.token = res.sessionToken;
         if (newPin) { S.sessionPin = newPin; S.cfg.pinHash = hashPin(newPin); S.unlocked = true; }
         else { S.cfg.pinHash = ''; S.sessionPin = ''; S.cfg.token = ''; S.unlocked = true; }
-        S.cfg.remember = $('remember') ? !!$('remember').checked : S.cfg.remember;
+        S.cfg.remember = remember;
         if (!S.cfg.remember) S.cfg.token = '';
         saveCfg();
-        toast(newPin ? 'PIN을 설정했어요' : 'PIN을 해제했어요');
+        toast(newPin ? 'PIN을 설정했어요' : 'PIN을 해제했어요 · 다시 쓰려면 관리자 코드로 새 PIN을 정해요');
         render();
+        if (S.pending.length) flush(); else refresh();
       }).catch(function () { toast('서버에 연결하지 못했어요'); });
       return;
     }
@@ -4151,8 +4352,17 @@
       });
     }
     if (typeof window.addEventListener === 'function') {
-      window.addEventListener('online', function () { if (S.cloud) flush(); });
-      window.addEventListener('offline', function () { setSync('오프라인 · 이 기기 기록 사용 중', 'off'); });
+      window.addEventListener('online', function () {
+        S.offline = false;
+        if (S.cloud) { if (S.pending.length) flush(); else if (!S.setupRequired) refresh(); }
+        else setSync('체험 모드 · 이 기기에만 저장', 'off');
+      });
+      window.addEventListener('offline', function () {
+        if (S.cloud) {
+          S.offline = true;
+          setSync('오프라인 · 이 기기 기록 사용 중', 'off');
+        }
+      });
     }
   }
 
@@ -4163,7 +4373,14 @@
     loadPending();
     loadHome();
     S.cloud = !!S.cfg.url;
+    S.offline = navigator.onLine === false;
     S.pinSet = !!S.cfg.pinSet || !!S.cfg.pinHash;
+    /* PWA 오프라인 캐시 등록 (지원 브라우저에서만, 실패해도 앱은 그대로 동작) */
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.register) {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      }
+    } catch (e) {}
     /* '이 기기에서 기억'을 켠 기기는 저장된 토큰으로 바로 연다 */
     S.unlocked = !S.pinSet || !!(S.cfg.remember && S.cfg.token && S.cfg.pinHash);
     var f = S.state.settings.focus[S.who] || [];

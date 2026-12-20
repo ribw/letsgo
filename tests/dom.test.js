@@ -44,8 +44,12 @@ function click(part, exact) {
 function st() { return JSON.parse(__ls['letsgo.state.v1'] || '{}'); }
 function cfg() { return JSON.parse(__ls['letsgo.cfg.v1'] || '{}'); }
 function todayStr() {
-  var d = new Date();
-  return d.getFullYear() + '-' + (d.getMonth() + 1 < 10 ? '0' : '') + (d.getMonth() + 1) + '-' + (d.getDate() < 10 ? '0' : '') + d.getDate();
+  /* 앱과 같은 Asia/Seoul 기준 · Date.now 는 테스트에서 앞으로 돌리는 스텁 */
+  var d = new Date(Date.now() + 9 * 3600 * 1000);
+  return d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1 < 10 ? '0' : '') + (d.getUTCMonth() + 1) + '-' + (d.getUTCDate() < 10 ? '0' : '') + d.getUTCDate();
+}
+function kstNoonMs() {
+  return Date.parse(todayStr() + 'T03:00:00Z'); /* 같은 날 KST 12:00 → 날짜가 바뀌지 않는 안전한 기준점 */
 }
 function cardsWithMark(who, mark) {
   var c = st().cards || {};
@@ -521,4 +525,105 @@ t('홈트: 다른 루틴 보기로 다음 루틴으로 넘어간다', function (
   var after = textOf(homeList());
   yes(before !== after, '루틴이 바뀐다');
   eq(homeMoves().length, 5, '동작 수 유지');
+});
+
+/* ==========================================================================
+ *  9. v1.3.0 추가: 원탭 응원 · 3/3 축하 · 현황판 전환 · 오픽 복습 필터 · 홈트 개선
+ * ========================================================================== */
+function clickTodayCheck(label, wantOn) {
+  var rows = all(__els['view'], function (n) {
+    return cls(n).indexOf('check') >= 0 && textOf(n).indexOf(label) >= 0;
+  });
+  var row = rows[0];
+  if (!row) return false;
+  var on = cls(row).indexOf('on') >= 0;
+  if (on !== wantOn) row.click();
+  return true;
+}
+
+t('오늘: 3개 모두 체크하면 축하 안내가 뜬다', function () {
+  __now = kstNoonMs();
+  __els['tabToday'].click();
+  ['오늘의 오픽', '오늘의 자격증', '오늘의 운동'].forEach(function (l) { clickTodayCheck(l, false); });
+  ['오늘의 오픽', '오늘의 자격증', '오늘의 운동'].forEach(function (l) { clickTodayCheck(l, true); });
+  yes(__els['toast'].textContent.indexOf('3/3 완료') >= 0, '축하 토스트: ' + __els['toast'].textContent);
+  yes(viewText().indexOf('3/3 완료') >= 0, '헤더 표시');
+});
+
+t('응원: 원탭 문구 칩으로 바로 보낸다', function () {
+  __els['tabToday'].click();
+  var before = (st().cheers || []).length;
+  var chip = all(__els['view'], function (n) {
+    return n.tagName === 'BUTTON' && cls(n).indexOf('chip') >= 0 && textOf(n).indexOf('오늘도 화이팅') >= 0;
+  })[0];
+  yes(!!chip, '원탭 응원 칩');
+  chip.click();
+  eq(st().cheers.length, before + 1);
+  eq(st().cheers[0].text, '오늘도 화이팅! 💪');
+});
+
+t('현황판: 사람 이름을 눌러 보는 사람을 바꾼다', function () {
+  __els['tabToday'].click();
+  clickTodayCheck('오늘의 오픽', true); /* A 기준 확인용 */
+  var head = byClass('cmp-head')[0];
+  var whoBtns = all(head, function (n) { return n.tagName === 'BUTTON'; });
+  eq(whoBtns.length, 2, '두 사람 이름 버튼');
+  whoBtns[1].click();
+  yes(viewText().indexOf('파트너 B의 오늘') >= 0, 'B 기준으로 전환');
+  head = byClass('cmp-head')[0];
+  whoBtns = all(head, function (n) { return n.tagName === 'BUTTON'; });
+  whoBtns[0].click();
+  yes(viewText().indexOf('테스트A의 오늘') >= 0 || viewText().indexOf('의 오늘') >= 0);
+});
+
+t('오픽: 다시 볼 표현 필터로 모아 보고, 다 외우면 빈 상태 안내', function () {
+  __els['tabOpic'].click();
+  click('다시 볼래요', true);
+  var chip = btnByText('다시 볼 1');
+  yes(!!chip, '복습 필터 칩: 다시 볼 1');
+  chip.click();
+  yes(viewText().indexOf('다시 볼래요') >= 0, '복습 카드 표시');
+  click('외웠어요');
+  yes(viewText().indexOf('다시 볼 표현이 없어요') >= 0, '빈 상태 안내');
+  click('전체 보기', true);
+  yes(viewText().indexOf('표현 암기장') >= 0, '전체 보기 복귀');
+});
+
+t('홈트: 타이머 시작·종료, 초안에 level 저장, 기록 후 초안 삭제', function () {
+  __els['tabWork'].click();
+  var moves = homeMoves();
+  all(moves[0], function (n) {
+    return n.getAttribute && n.getAttribute('aria-label') && n.getAttribute('aria-label').indexOf('완료 체크') > 0;
+  })[0].click();
+  var saved = JSON.parse(__ls['letsgo.home.v1'] || '{}');
+  var keys = Object.keys(saved);
+  var doneKey = keys.filter(function (k) { return saved[k] && saved[k].moves && saved[k].moves[0] && saved[k].moves[0].done === 1; })[0];
+  yes(!!doneKey, '홈트 초안 저장 + 체크 유지');
+  eq(typeof saved[doneKey].level, 'number', 'level 필드 유지(새로고침 대비)');
+
+  var start = btnByText('타이머 시작');
+  yes(!!start, '타이머 시작 버튼');
+  start.click();
+  yes(!!__els['homeTimer'], '타이머 표시');
+  eq(btnByText('일시정지') !== null, true, '진행 중 일시정지');
+  __now += 40 * 60 * 1000;
+  __runIntervals();
+  yes(__els['toast'].textContent.indexOf('홈트 타이머 종료') >= 0, '종료 안내');
+  yes(btnByText('다시') !== null, '다시 시작 버튼');
+
+  var beforeW = st().workouts.length;
+  click('오늘 홈트 기록하기');
+  eq(st().workouts.length, beforeW + 1, '기록 저장');
+  var after = JSON.parse(__ls['letsgo.home.v1'] || '{}');
+  yes(!after[doneKey] || after[doneKey].moves[0].done === 0, '기록 후 초안이 빈 상태로 초기화(중복 저장 방지)');
+  __now = kstNoonMs();
+});
+
+t('홈트: 동작을 하나도 체크하지 않으면 기록하지 않는다', function () {
+  __els['tabWork'].click();
+  click('다른 루틴 보기');
+  var beforeW = st().workouts.length;
+  click('오늘 홈트 기록하기');
+  eq(st().workouts.length, beforeW, '0동작은 저장 안 함');
+  yes(__els['toast'].textContent.indexOf('먼저 체크') >= 0, '안내 문구');
 });

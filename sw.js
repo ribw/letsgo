@@ -1,14 +1,20 @@
 /* 레츠고! 서비스워커 · 오프라인 캐시
- * - 앱 화면은 캐시에서 즉시 열고, 백그라운드에서 새 버전을 받아 둡니다.
+ * - 앱 화면은 네트워크에서 먼저 받고, 실패하면 캐시로 엽니다(오프라인 대비).
+ * - 정적 자산은 캐시 우선, 백그라운드에서 새 버전을 받아 둡니다.
  * - Apps Script 등 외부 도메인 요청은 절대 가로채지 않습니다. (동기화는 network)
  */
-var CACHE = 'letsgo-v1.2.0';
+var CACHE = 'letsgo-v1.3.0';
 var ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
     caches.open(CACHE).then(function (c) {
-      return c.addAll(ASSETS).catch(function () { /* 일부 아이콘이 없어도 설치는 계속 */ });
+      /* 일부 아이콘이 없어도 나머지는 캐시되도록 각각 따로 저장 */
+      return Promise.all(ASSETS.map(function (u) {
+        return fetch(u, { cache: 'reload' }).then(function (res) {
+          if (res && res.ok) return c.put(u, res);
+        }).catch(function () {});
+      }));
     }).then(function () { return self.skipWaiting(); })
   );
 });
@@ -34,8 +40,10 @@ self.addEventListener('fetch', function (e) {
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).then(function (res) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put('./index.html', copy); });
+        if (res && res.ok && res.type === 'basic') {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put('./index.html', copy); });
+        }
         return res;
       }).catch(function () {
         return caches.match('./index.html').then(function (hit) { return hit || caches.match('./'); });

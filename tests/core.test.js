@@ -711,3 +711,45 @@ t('상점 아이템: 8~10종, 가격 20~100, 슬롯 값', function () {
     yes(it.name && it.hint, it.id + ' 이름·설명');
   });
 });
+
+/* ==========================================================================
+ *  10. v1.3.0 추가: KST 날짜 경계 · 재적용 안전성 · 중복 정리
+ * ========================================================================== */
+t('todayYmd: 기기 시간대와 무관하게 Asia/Seoul(UTC+9) 기준', function () {
+  eq(Core.todayYmd(new Date('2026-12-18T14:59:59Z')), '2026-12-18', 'KST 23:59:59');
+  eq(Core.todayYmd(new Date('2026-12-18T15:00:00Z')), '2026-12-19', 'KST 00:00:00');
+  eq(Core.todayYmd(new Date('2026-12-18T15:30:00Z')), '2026-12-19', '해외 기기에서도 같은 날짜');
+  eq(Core.todayYmd(new Date('2026-12-31T15:00:00Z')), '2027-01-01', '연도 경계');
+});
+
+t('quiz_result: 앞선 기록(더 큰 n)을 되돌리지 않는다', function () {
+  var st = Core.normalize({ quiz: { a: { n: 10, ok: 8 } } });
+  var r = Core.apply(st, 'quiz_result', { who: 'a', n: 6, totalOk: 5, today: TODAY });
+  eq(r.state.quiz.a.n, 10);
+  eq(r.state.quiz.a.ok, 8);
+  var r2 = Core.apply(r.state, 'quiz_result', { who: 'a', n: 12, totalOk: 9, today: TODAY });
+  eq(r2.state.quiz.a.n, 12);
+  eq(r2.state.quiz.a.ok, 9);
+});
+
+t('import_state: 미래 모의고사 날짜도 거부', function () {
+  var bad = { mocks: [{ who: 'a', d: '2027-01-01', ids: ['ck1', 'ck2', 'ck3'], ok: 1 }] };
+  eq(Core.apply(fresh(), 'import_state', { state: bad, today: TODAY }).error, 'future_date_not_allowed');
+});
+
+t('normalize: 같은 id 운동·응원·모의고사는 한 번만 남긴다', function () {
+  var s = Core.normalize({
+    workouts: [
+      { id: 'w1', who: 'a', date: TODAY, type: '수영' },
+      { id: 'w1', who: 'a', date: TODAY, type: '수영' }
+    ],
+    cheers: [{ id: 'c1', from: 'a', text: 'hi' }, { id: 'c1', from: 'a', text: 'hi' }],
+    mocks: [
+      { id: 'm1', who: 'a', d: TODAY, ids: ['ck1', 'ck2', 'ck3'], ok: 1 },
+      { id: 'm1', who: 'a', d: TODAY, ids: ['ck1', 'ck2', 'ck3'], ok: 1 }
+    ]
+  });
+  eq(s.workouts.length, 1);
+  eq(s.cheers.length, 1);
+  eq(s.mocks.length, 1);
+});

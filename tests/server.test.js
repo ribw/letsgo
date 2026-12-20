@@ -60,9 +60,16 @@ var Utilities = {
 };
 var Logger = { log: function () {} };
 
+var SETUP = 'TEST-SETUP-KEY-1';
 function resetAll() { __props = {}; __lockOk = true; BACKUP_JSON = ''; }
+function setSetupKey(k) { __props[SETUP_KEY_KEY] = (k === undefined ? SETUP : k); }
 function post(payload) { return JSON.parse(doPost({ postData: { contents: JSON.stringify(payload) } }).getContent()); }
 function get(params) { return JSON.parse(doGet({ parameter: params || {} }).getContent()); }
+function initPin(pin) {
+  if (!__props[SETUP_KEY_KEY]) setSetupKey();
+  return post({ action: 'set_pin', new_pin: pin || '1234', issue_token: 1, setup_key: SETUP });
+}
+function withPin(p) { return Object.assign({ pin: '1234' }, p || {}); }
 function kstToday() { return Utilities.formatDate(new Date()); }
 function kstTomorrow() {
   var n = new Date(Date.now() + 9 * 3600 * 1000 + 86400000);
@@ -80,46 +87,97 @@ function sampleState() {
 }
 
 /* ==========================================================================
- *  1. 기본 조회 · PIN
+ *  1. 초기 보안(관리자 코드) · GET 최소화 · PIN
  * ========================================================================== */
-t('초기 조회: PIN 없음, 기본 상태', function () {
+t('GET 은 서비스 안내만 돌려주고 상태·인증을 받지 않는다', function () {
   resetAll();
+  initPin();
   var r = get({});
   yes(r.ok);
-  eq(r.pin_set, false);
-  eq(r.rev, 0);
-  eq(r.state.settings.names.a, '파트너 A');
-  eq(r.state.settings.dd.a.joju, '2027-03-13');
+  eq(r.service, 'letsgo');
+  eq(r.api, 'post');
+  eq(r.state, undefined, 'GET 으로 상태를 내보내지 않는다');
+  eq(r.sessionToken, undefined);
+  var r2 = get({ token: 'nope', pin: '1234', callback: 'cb' });
+  eq(r2.state, undefined, '토큰·PIN 쿼리를 읽지 않는다');
+  eq(r2.api, 'post');
 });
 
-t('set_pin: 4자리 검증 · 토큰 발급', function () {
+t('PIN 이 없을 때: 관리자 코드가 없으면 PIN 설정과 상태 접근이 모두 막힌다 (fail-closed)', function () {
   resetAll();
-  var r = post({ action: 'set_pin', new_pin: '12', issue_token: 1 });
-  eq(r.error, 'bad_pin');
-  var r2 = post({ action: 'set_pin', new_pin: '1234', issue_token: 1 });
-  yes(r2.ok);
-  eq(r2.pin_set, true);
-  yes(r2.sessionToken && r2.sessionToken.length > 10);
+  eq(post({ action: 'set_pin', new_pin: '1234' }).error, 'setup_key_not_configured');
+  eq(getPin_(), '', 'PIN 이 만들어지지 않는다');
+  var r = post({ action: 'save_state', baseRev: 0, state: sampleState() });
+  eq(r.error, 'setup_key_not_configured');
+  var g = post({ action: 'get_state' });
+  yes(g.ok);
+  eq(g.pin_set, false);
+  eq(g.setup_required, true);
+  eq(g.setup_key_set, false);
+  eq(g.state, undefined, '상태를 내보내지 않는다');
+  no(!!__props[SETUP_KEY_KEY], '아직 관리자 코드가 설정되지 않음');
 });
 
-t('PIN 이 있으면 GET 은 pin_required, 토큰이 있으면 통과', function () {
+t('관리자 코드가 설정돼도: PIN 전에는 잘못된 코드로 set_pin·save_state 불가', function () {
   resetAll();
-  var tok = post({ action: 'set_pin', new_pin: '1234', issue_token: 1 }).sessionToken;
-  eq(get({}).error, 'pin_required');
-  var ok = get({ token: tok });
+  setSetupKey();
+  eq(post({ action: 'set_pin', new_pin: '1234' }).error, 'bad_setup_key');
+  eq(post({ action: 'set_pin', new_pin: '1234', setup_key: 'WRONG-CODE-99' }).error, 'bad_setup_key');
+  eq(getPin_(), '');
+  eq(post({ action: 'save_state', baseRev: 0, state: sampleState(), setup_key: 'WRONG' }).error, 'setup_required');
+  eq(Object.keys(__props).filter(function (k) { return k.indexOf('_v') > 0 && k.indexOf('setup') < 0; }).length, 0, '저장된 상태 없음');
+  var g = post({ action: 'get_state' });
+  yes(g.ok);
+  eq(g.setup_required, true);
+  eq(g.setup_key_set, true);
+  eq(g.state, undefined);
+});
+
+t('초기 set_pin: 올바른 관리자 코드가 있어야 하고 4자리 검증·토큰 발급', function () {
+  resetAll();
+  setSetupKey();
+  eq(post({ action: 'set_pin', new_pin: '12', setup_key: SETUP }).error, 'bad_pin');
+  eq(post({ action: 'set_pin', new_pin: '1234', setup_key: 'WRONG' }).error, 'bad_setup_key');
+  eq(getPin_(), '');
+  var ok = post({ action: 'set_pin', new_pin: '1234', issue_token: 1, setup_key: SETUP });
   yes(ok.ok);
   eq(ok.pin_set, true);
+  yes(ok.sessionToken && ok.sessionToken.length > 10);
+  eq(post({ action: 'set_pin', new_pin: '5678' }).error, 'pin_required', '이미 PIN 이 있으면 관리자 코드만으로는 못 바꾼다');
 });
 
-t('PIN 은 GET 쿼리로 인정하지 않는다', function () {
+t('set_pin: new_pin 필드가 없으면 PIN 을 지우지 않고 bad_request', function () {
   resetAll();
-  post({ action: 'set_pin', new_pin: '1234' });
-  eq(get({ pin: '1234' }).error, 'pin_required', 'doGet 은 pin 쿼리를 읽지 않음');
+  initPin();
+  eq(post({ action: 'set_pin', pin: '1234' }).error, 'bad_request');
+  eq(getPin_(), '1234', 'PIN 유지');
+});
+
+t('PIN 이 있으면 get_state 는 PIN·토큰을 POST 본문으로 요구한다', function () {
+  resetAll();
+  var tok = initPin().sessionToken;
+  eq(post({ action: 'get_state' }).error, 'pin_required');
+  eq(post({ action: 'get_state', pin: '0000' }).error, 'pin_required');
+  var withToken = post({ action: 'get_state', token: tok });
+  yes(withToken.ok);
+  eq(withToken.pin_set, true);
+  eq(withToken.state.settings.names.a, '파트너 A');
+  var withPin = post({ action: 'get_state', pin: '1234' });
+  yes(withPin.ok);
+  eq(withPin.state.settings.dd.a.joju, '2027-03-13');
+});
+
+t('GET 에 토큰·PIN 을 실어도 인증되지 않는다', function () {
+  resetAll();
+  var tok = initPin().sessionToken;
+  eq(get({ token: tok }).state, undefined);
+  eq(get({ pin: '1234' }).state, undefined);
+  eq(get({ token: tok, pin: '1234' }).sessionToken, undefined);
 });
 
 t('auth: 틀린 PIN 5회 → 5분 잠금(429)', function () {
   resetAll();
-  post({ action: 'set_pin', new_pin: '1234' });
+  initPin();
   var r1 = post({ action: 'auth', pin: '0000' });
   eq(r1.remaining, 4);
   post({ action: 'auth', pin: '0000' });
@@ -136,7 +194,7 @@ t('auth: 틀린 PIN 5회 → 5분 잠금(429)', function () {
 
 t('auth: 성공하면 실패 횟수 초기화', function () {
   resetAll();
-  post({ action: 'set_pin', new_pin: '1234' });
+  initPin();
   post({ action: 'auth', pin: '0000' });
   post({ action: 'auth', pin: '1234' });
   eq(post({ action: 'auth', pin: '0000' }).remaining, 4);
@@ -144,56 +202,84 @@ t('auth: 성공하면 실패 횟수 초기화', function () {
 
 t('무효 토큰만 온 요청은 실패 횟수를 쓰지 않는다', function () {
   resetAll();
-  post({ action: 'set_pin', new_pin: '1234' });
+  initPin();
   var r = post({ action: 'auth', token: 'nope' });
   eq(r.error, 'pin_required');
   eq(r.stale_token, true);
   eq(r.remaining, 5);
 });
 
-t('PIN 변경은 기존 PIN 없이는 불가', function () {
+t('PIN 변경: 기존 PIN 필요 · 기존 토큰 폐기 · 새 PIN 으로 로그인', function () {
   resetAll();
-  post({ action: 'set_pin', new_pin: '1234' });
+  var oldTok = initPin().sessionToken;
   eq(post({ action: 'set_pin', new_pin: '9999' }).error, 'pin_required');
+  eq(post({ action: 'set_pin', pin: '0000', new_pin: '9999' }).error, 'pin_required');
   var ok = post({ action: 'set_pin', pin: '1234', new_pin: '9999', issue_token: 1 });
   yes(ok.ok);
+  yes(ok.sessionToken && ok.sessionToken !== oldTok);
+  eq(post({ action: 'get_state', token: oldTok }).error, 'pin_required', '이전 기기 토큰 폐기');
+  eq(post({ action: 'get_state', token: ok.sessionToken }).ok, true);
   eq(post({ action: 'auth', pin: '9999' }).ok, true);
+  eq(post({ action: 'auth', pin: '1234' }).ok, false);
 });
 
-t('PIN 해제: 토큰 폐기 후 GET 가능', function () {
+t('PIN 해제: 즉시 잠금 상태로 돌아가고 다시 만들려면 관리자 코드가 필요', function () {
   resetAll();
-  post({ action: 'set_pin', new_pin: '1234', issue_token: 1 });
+  initPin();
   var r = post({ action: 'set_pin', pin: '1234', new_pin: '' });
   yes(r.ok);
   eq(r.pin_set, false);
-  yes(get({}).ok);
+  var g = post({ action: 'get_state' });
+  yes(g.ok);
+  eq(g.setup_required, true);
+  eq(g.state, undefined, 'PIN 없는 서버는 상태를 열지 않는다');
+  eq(post({ action: 'set_pin', new_pin: '1234' }).error, 'bad_setup_key');
+  var again = post({ action: 'set_pin', new_pin: '1234', setup_key: SETUP });
+  yes(again.ok);
+});
+
+t('issueSetupKey: 12자리 코드를 만들어 스크립트 속성에 저장', function () {
+  resetAll();
+  var msg = issueSetupKey();
+  yes(msg.indexOf('코드: ') >= 0);
+  var key = getSetupKey_();
+  eq(key.length, 12);
+  yes(msg.indexOf(key) >= 0);
+  var r = post({ action: 'set_pin', new_pin: '1234', setup_key: key });
+  yes(r.ok, '방금 만든 코드로 설정 가능');
 });
 
 /* ==========================================================================
  *  2. 저장 · rev 충돌 · 검증
  * ========================================================================== */
-t('save_state: rev 증가와 상태 저장', function () {
+t('save_state: PIN 없이는 거부, PIN 과 함께 rev 증가·저장', function () {
   resetAll();
   var st = sampleState();
-  var r = post({ action: 'save_state', baseRev: 0, state: st });
+  eq(post({ action: 'save_state', baseRev: 0, state: st }).error, 'setup_key_not_configured');
+  setSetupKey();
+  eq(post({ action: 'save_state', baseRev: 0, state: st }).error, 'setup_required');
+  initPin();
+  eq(post({ action: 'save_state', baseRev: 0, state: st }).error, 'pin_required');
+  var r = post(withPin({ action: 'save_state', baseRev: 0, state: st }));
   yes(r.ok);
   eq(r.rev, 1);
-  var r2 = post({ action: 'save_state', baseRev: 1, state: st });
+  var r2 = post(withPin({ action: 'save_state', baseRev: 1, state: st }));
   eq(r2.rev, 2);
-  var pulled = get({});
+  var pulled = post({ action: 'get_state', pin: '1234' });
   eq(pulled.rev, 2);
   eq(pulled.state.settings.names.a, '테스트A');
 });
 
 t('save_state: 오래된 baseRev 는 conflict + 최신 상태', function () {
   resetAll();
+  initPin();
   var st = sampleState();
-  post({ action: 'save_state', baseRev: 0, state: st });
+  post(withPin({ action: 'save_state', baseRev: 0, state: st }));
   st.settings.names.b = '새이름';
-  post({ action: 'save_state', baseRev: 1, state: st });
+  post(withPin({ action: 'save_state', baseRev: 1, state: st }));
   var stale = emptyState_();
   stale.settings.names.a = '옛기기';
-  var r = post({ action: 'save_state', baseRev: 1, state: stale });
+  var r = post(withPin({ action: 'save_state', baseRev: 1, state: stale }));
   eq(r.error, 'conflict');
   eq(r.rev, 2);
   eq(r.state.settings.names.b, '새이름', '최신 상태를 돌려준다');
@@ -201,20 +287,22 @@ t('save_state: 오래된 baseRev 는 conflict + 최신 상태', function () {
 
 t('save_state: 오늘 이후 기록은 거부', function () {
   resetAll();
+  initPin();
   var st = emptyState_();
   st.days[kstTomorrow()] = { a: { o: 1 } };
-  var r = post({ action: 'save_state', baseRev: 0, state: st });
+  var r = post(withPin({ action: 'save_state', baseRev: 0, state: st }));
   eq(r.error, 'future_date_not_allowed');
   var st2 = emptyState_();
   st2.workouts.push({ who: 'a', date: kstTomorrow(), type: '러닝' });
-  eq(post({ action: 'save_state', baseRev: 0, state: st2 }).error, 'future_date_not_allowed');
+  eq(post(withPin({ action: 'save_state', baseRev: 0, state: st2 })).error, 'future_date_not_allowed');
   var st3 = emptyState_();
   st3.mocks.push({ who: 'a', d: kstTomorrow(), ids: ['ck1', 'ck2', 'ck3'], ok: 1 });
-  eq(post({ action: 'save_state', baseRev: 0, state: st3 }).error, 'future_date_not_allowed');
+  eq(post(withPin({ action: 'save_state', baseRev: 0, state: st3 })).error, 'future_date_not_allowed');
 });
 
 t('save_state: 100KB 안전선 초과는 too_large', function () {
   resetAll();
+  initPin();
   var st = emptyState_();
   var ymd;
   for (var i = 0; i < 800; i++) {
@@ -229,33 +317,48 @@ t('save_state: 100KB 안전선 초과는 too_large', function () {
   for (var j = 0; j < 500; j++) {
     st.workouts.push({ who: 'a', date: '2024-01-02', type: '수영', amount: '1,000m', min: 40, memo: '메모메모메모메모메모메모메모메모메모메모', created_at: '2024-01-02T00:00:00.000Z' });
   }
-  var r = post({ action: 'save_state', baseRev: 0, state: st });
+  var r = post(withPin({ action: 'save_state', baseRev: 0, state: st }));
   eq(r.error, 'too_large');
   yes(r.bytes > 100 * 1024, '실제 ' + r.bytes);
 });
 
+t('비정상적으로 큰 본문은 payload_too_large 로 거부', function () {
+  resetAll();
+  initPin();
+  var big = { action: 'save_state', pin: '1234', pad: '' };
+  var s = '';
+  while (s.length < MAX_POST_CHARS + 10) s += 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx';
+  big.pad = s;
+  var r = post(big);
+  eq(r.error, 'payload_too_large');
+});
+
 t('락을 못 잡으면 busy(503) — fail-closed', function () {
   resetAll();
+  initPin();
+  var before = JSON.stringify(__props);
   __lockOk = false;
-  var r = post({ action: 'save_state', baseRev: 0, state: emptyState_() });
+  var r = post(withPin({ action: 'save_state', baseRev: 0, state: emptyState_() }));
   eq(r.error, 'busy');
   eq(r.status, 503);
-  eq(Object.keys(__props).length, 0, '아무것도 저장되지 않음');
+  eq(JSON.stringify(__props), before, '아무것도 저장되지 않음');
   __lockOk = true;
 });
 
 t('알 수 없는 action 거부', function () {
   resetAll();
-  eq(post({ action: 'delete_everything' }).error, 'unknown_action');
+  initPin();
+  eq(post(withPin({ action: 'delete_everything' })).error, 'unknown_action');
 });
 
 t('read 전용 action 은 rev 를 올리지 않는다', function () {
   resetAll();
-  post({ action: 'save_state', baseRev: 0, state: sampleState() });
-  var before = get({}).rev;
-  post({ action: 'get_state' });
-  post({ action: 'auth', pin: '' });
-  eq(get({}).rev, before);
+  initPin();
+  post(withPin({ action: 'save_state', baseRev: 0, state: sampleState() }));
+  var before = post({ action: 'get_state', pin: '1234' }).rev;
+  post({ action: 'get_state', pin: '1234' });
+  post({ action: 'auth', pin: '1234' });
+  eq(post({ action: 'get_state', pin: '1234' }).rev, before);
 });
 
 /* ==========================================================================
@@ -289,13 +392,14 @@ t('normalizeState_: 조주 40 id 만, 응원 80자', function () {
 
 t('청크 저장: 나눠 쓰고 그대로 읽는다', function () {
   resetAll();
+  initPin();
   var st = emptyState_();
   for (var i = 0; i < 120; i++) {
     var d = new Date(Date.UTC(2026, 0, 1) + i * 86400000);
     var ymd = d.getUTCFullYear() + '-' + __pad(d.getUTCMonth() + 1) + '-' + __pad(d.getUTCDate());
     st.days[ymd] = { a: { o: 1, c: 1, e: 1, t: '수영', m: '메모' + i } };
   }
-  var r = post({ action: 'save_state', baseRev: 0, state: st });
+  var r = post(withPin({ action: 'save_state', baseRev: 0, state: st }));
   yes(r.ok);
   yes(chunkKeys().length > 1, '청크 수 ' + chunkKeys().length);
   var loaded = loadState_();
@@ -306,41 +410,46 @@ t('청크 저장: 나눠 쓰고 그대로 읽는다', function () {
 
 t('저장 후 이전 세대는 스페어로 남고 나머지는 정리', function () {
   resetAll();
-  post({ action: 'save_state', baseRev: 0, state: sampleState() });
-  post({ action: 'save_state', baseRev: 1, state: sampleState() });
-  post({ action: 'save_state', baseRev: 2, state: sampleState() });
+  initPin();
+  post(withPin({ action: 'save_state', baseRev: 0, state: sampleState() }));
+  post(withPin({ action: 'save_state', baseRev: 1, state: sampleState() }));
+  post(withPin({ action: 'save_state', baseRev: 2, state: sampleState() }));
   var gens = {};
   chunkKeys().forEach(function (k) { gens[k.split('_v')[1].split('_')[0]] = 1; });
   yes(Object.keys(gens).length <= 2, '보관 세대 ' + Object.keys(gens).join(','));
 });
 
-t('setupCheck: 상태 요약 문자열', function () {
+t('setupCheck: 상태 요약 문자열과 관리자 코드 상태', function () {
   resetAll();
-  post({ action: 'save_state', baseRev: 0, state: sampleState() });
+  initPin();
+  post(withPin({ action: 'save_state', baseRev: 0, state: sampleState() }));
   var msg = setupCheck();
   yes(msg.indexOf('레츠고!') >= 0);
   yes(msg.indexOf('일별 기록') >= 0);
   yes(msg.indexOf('PIN 설정됨') >= 0);
+  yes(msg.indexOf('관리자 코드') >= 0);
 });
 
 t('restoreStateFromBackup: rev 를 올려 복원', function () {
   resetAll();
-  post({ action: 'save_state', baseRev: 0, state: sampleState() });
-  var before = get({}).rev;
+  initPin();
+  post(withPin({ action: 'save_state', baseRev: 0, state: sampleState() }));
+  var before = post({ action: 'get_state', pin: '1234' }).rev;
   var backup = emptyState_();
   backup.settings.names.a = '복원A';
   backup.rev = 0;
   BACKUP_JSON = JSON.stringify(backup);
   var msg = restoreStateFromBackup();
   yes(msg.indexOf('복원') >= 0);
-  var after = get({}).rev;
+  var after = post({ action: 'get_state', pin: '1234' }).rev;
   yes(after > before, before + ' → ' + after);
-  eq(get({}).state.settings.names.a, '복원A');
+  eq(post({ action: 'get_state', pin: '1234' }).state.settings.names.a, '복원A');
 });
 
 t('state 손상 시 빈 상태로 덮지 않고 오류', function () {
   resetAll();
-  post({ action: 'save_state', baseRev: 0, state: sampleState() });
+  initPin();
+  post(withPin({ action: 'save_state', baseRev: 0, state: sampleState() }));
   /* 포인터는 있는데 청크를 모두 지운다 */
   var ptrKey = Object.keys(__props).filter(function (k) { return k.indexOf('_ptr') >= 0; })[0];
   yes(!!ptrKey, '포인터 키');
@@ -369,12 +478,13 @@ t('normalizeState_: 같은 id 운동·응원·모의고사는 한 번만', funct
 
 t('save_state: 미래 날짜 저장 후 rev 는 그대로', function () {
   resetAll();
-  post({ action: 'save_state', baseRev: 0, state: sampleState() });
-  var before = get({}).rev;
+  initPin();
+  post(withPin({ action: 'save_state', baseRev: 0, state: sampleState() }));
+  var before = post({ action: 'get_state', pin: '1234' }).rev;
   var st = emptyState_();
   st.days[kstTomorrow()] = { a: { o: 1 } };
-  eq(post({ action: 'save_state', baseRev: before, state: st }).error, 'future_date_not_allowed');
-  eq(get({}).rev, before, '거부된 저장은 rev 를 올리지 않는다');
+  eq(post(withPin({ action: 'save_state', baseRev: before, state: st })).error, 'future_date_not_allowed');
+  eq(post({ action: 'get_state', pin: '1234' }).rev, before, '거부된 저장은 rev 를 올리지 않는다');
 });
 
 t('normalizeState_: 홈트 레벨·종족·상점·착용 보정', function () {

@@ -1,15 +1,18 @@
 /**
  * ============================================================================
- *  레츠고! · Google Apps Script 백엔드 (복붙용 단일 파일) · v1.0
+ *  레츠고! · Google Apps Script 백엔드 (복붙용 단일 파일) · v1.1
  *  ---------------------------------------------------------------------------
  *  두 사람의 폰에서 스터디·운동 기록을 무료로 동기화합니다.
  *  저장: PropertiesService (같은 스크립트에 딸린 키-값 저장소, 무료)
  *  통신:
- *    GET  [?token=...][&callback=cb]  → 전체 상태 JSON (PIN 은 쿼리로 받지 않음)
- *    POST (Content-Type: text/plain)  → 본문 {action, pin|token, ...} → 전체 상태 JSON
+ *    POST (Content-Type: text/plain)  → 본문 {action, pin|token, ...} → JSON
+ *    GET  → 서비스 안내만 반환 (상태·인증 정보 없음. PIN·토큰을 쿼리로 받지 않음)
  *
  *  보안 원칙
- *   - PIN 은 POST 본문으로만 받는다. 주소창·방문 기록·리퍼러·프록시 로그에 남기지 않는다.
+ *   - PIN·토큰은 POST 본문으로만 받는다. 주소창·방문 기록·리퍼러·프록시 로그에 남기지 않는다.
+ *   - 첫 PIN 설정(그리고 PIN 이 없을 때의 모든 상태 접근)은 관리자 코드가 있어야 한다.
+ *     관리자 코드는 스크립트 속성 letsgo_setup_key_v1 에 둔다(편집기에서 issueSetupKey() 실행).
+ *     설정하지 않으면 fail-closed: 아무도 첫 PIN 을 만들거나 상태를 읽고 쓸 수 없다.
  *   - PIN 5회 연속 실패 → 5분 잠금. PIN 확인·실패 횟수·잠금 판정은 ScriptLock 안에서 직렬화.
  *   - LockService fail-closed: 락을 못 잡으면 저장하지 않고 busy(503)를 돌려준다.
  *   - state.rev 단조 증가 + baseRev 충돌 감지 → 오래된 기기가 최신 기록을 덮지 않는다.
@@ -21,12 +24,14 @@
  *  배포: 배포 → 새 배포 → 유형 '웹 앱'
  *        실행 계정 '나', 액세스 권한 '모든 사용자'
  *        → 나온 /exec 주소를 앱 설정 화면에 붙여넣기.
+ *        (코드를 고친 뒤에는 배포 → 배포 관리 → 연필(편집) → 버전 '새 버전' → 배포)
  * ============================================================================
  */
 
 var STATE_KEY = 'letsgo_state_v1';
 var STATE_PTR_KEY = 'letsgo_state_v1_ptr';
 var PIN_KEY = 'letsgo_pin_v1';
+var SETUP_KEY_KEY = 'letsgo_setup_key_v1';
 var TOKENS_KEY = 'letsgo_tokens_v1';
 var PIN_FAIL_KEY = 'letsgo_pin_fail_v1';
 var PIN_LOCK_KEY = 'letsgo_pin_lock_v1';
@@ -34,9 +39,11 @@ var REV_KEY = 'letsgo_rev_v1';
 
 var CHUNK_SIZE = 2500;
 var MAX_BYTES = 100 * 1024;
+var MAX_POST_CHARS = 400 * 1024;
 var PIN_MAX_FAILS = 5;
 var PIN_LOCK_MS = 5 * 60 * 1000;
 var MAX_TOKENS = 10;
+var SETUP_KEY_LEN = 12;
 
 var LIM = {
   days: 800, workouts: 500, cheers: 80, mocks: 40, cards: 400, units: 60,
@@ -57,25 +64,11 @@ var DEF_DD = {
  * ========================================================================== */
 
 function doGet(e) {
-  var p = (e && e.parameter) || {};
-  var callback = sanCall_(p.callback);
-  var stored = getPin_();
-
-  var locked = pinLockState_();
-  if (locked.locked) return out_(lockedBody_(locked), callback);
-
-  /* PIN 은 GET 쿼리로 절대 받지 않는다. GET 은 '이 기기 토큰' 또는 PIN 없는 서버 조회에만. */
-  if (stored && !tokenValid_(p.token)) {
-    return out_({ ok: false, error: 'pin_required', pin_set: true, remaining: remainingTries_() }, callback);
-  }
-
-  var st;
-  try {
-    st = loadState_();
-  } catch (err) {
-    return out_(errorBody_(err), callback);
-  }
-  return out_({ ok: true, pin_set: !!stored, rev: Number(st.rev) || 0, state: publicState_(st) }, callback);
+  /* GET 은 서비스 안내만 돌려준다. 상태·PIN·토큰은 GET 쿼리로 받지 않는다. */
+  return out_({
+    ok: true, service: 'letsgo', api: 'post',
+    message: '레츠고! 동기화 서버입니다. 앱에서 POST 본문으로만 이용할 수 있어요.'
+  }, '');
 }
 
 function doPost(e) {
@@ -84,6 +77,7 @@ function doPost(e) {
     var raw = '';
     if (e && e.postData && e.postData.contents) raw = e.postData.contents;
     else if (e && e.parameter && e.parameter.data) raw = e.parameter.data;
+    if (raw.length > MAX_POST_CHARS) return out_({ ok: false, error: 'payload_too_large', limit: MAX_POST_CHARS }, '');
 
     var payload = raw ? JSON.parse(raw) : {};
     if (!payload || typeof payload !== 'object') throw new Error('payload must be an object');
@@ -114,12 +108,30 @@ function handlePost_(payload) {
   var locked = pinLockState_();
   if (locked.locked) return lockedBody_(locked);
 
+  var action = str_(payload.action);
+  var setupKey = getSetupKey_();
+  var adminOk = setupKey !== '' && safeEqual_(str_(payload.setup_key), setupKey);
+
   if (stored) {
     var gate = authGate_(payload, stored);
     if (gate) return gate;
+  } else {
+    /* PIN 이 아직 없을 때: 첫 PIN 설정을 포함한 모든 상태 접근을 관리자 코드로 제한한다(fail-closed). */
+    if (!adminOk) {
+      if (action === 'set_pin') {
+        return {
+          ok: false,
+          error: setupKey ? 'bad_setup_key' : 'setup_key_not_configured',
+          pin_set: false,
+          message: setupKey ? '관리자 코드가 맞지 않아요.' : '스크립트 속성 letsgo_setup_key_v1 을 먼저 설정해 주세요.'
+        };
+      }
+      if (action === 'auth' || action === 'get_state') {
+        return { ok: true, pin_set: false, setup_required: true, setup_key_set: !!setupKey, rev: 0 };
+      }
+      return { ok: false, error: setupKey ? 'setup_required' : 'setup_key_not_configured', pin_set: false };
+    }
   }
-
-  var action = str_(payload.action);
 
   /* ---- 읽기 전용 ---- */
   if (action === 'auth' || action === 'get_state') {
@@ -131,6 +143,7 @@ function handlePost_(payload) {
 
   /* ---- PIN 설정/변경/해제 (상태 rev 는 건드리지 않는다) ---- */
   if (action === 'set_pin') {
+    if (!Object.prototype.hasOwnProperty.call(payload, 'new_pin')) return { ok: false, error: 'bad_request' };
     var np = str_(payload.new_pin);
     if (np && !/^\d{4}$/.test(np)) return { ok: false, error: 'bad_pin' };
     setPin_(np);
@@ -190,7 +203,7 @@ function authGate_(payload, stored) {
   var pin = str_(payload.pin);
   var token = str_(payload.token);
 
-  if (pin !== '' && pin === stored) { notePinSuccess_(); return null; }
+  if (pin !== '' && safeEqual_(pin, stored)) { notePinSuccess_(); return null; }
   if (tokenValid_(token)) return null;
 
   if (pin === '' && token !== '') {
@@ -237,7 +250,7 @@ function setupCheck() {
   var locked = pinLockState_();
   var st = null, readErr = '';
   try { st = loadState_(); } catch (err) { readErr = String((err && err.message) || err); }
-  var lines = ['레츠고! 백엔드 점검 (v1.0)'];
+  var lines = ['레츠고! 백엔드 점검 (v1.1)'];
   if (st) {
     lines.push('일별 기록: ' + Object.keys(st.days).length + '일');
     lines.push('운동 기록: ' + st.workouts.length + '건');
@@ -251,9 +264,27 @@ function setupCheck() {
     lines.push('포인터: ' + String(props_().getProperty(STATE_PTR_KEY) || '없음'));
   }
   lines.push('PIN 설정됨: ' + (getPin_() ? '예' : '아니오'));
+  lines.push('관리자 코드(초기 PIN용): ' + (getSetupKey_() ? '설정됨' : '없음 — 편집기에서 issueSetupKey() 실행'));
   lines.push('PIN 잠금: ' + (locked.locked ? '잠김 · ' + locked.retry_after + '초 남음' : '아니오'));
   lines.push('기억된 기기(토큰): ' + readTokens_().length + '개');
   var msg = lines.join('\n');
+  Logger.log(msg);
+  return msg;
+}
+
+/* 처음 한 번, 편집기에서 실행해 관리자 코드(초기 PIN 설정용)를 만들고 스크립트 속성에 저장합니다.
+   나온 코드는 앱 설정 → PIN 잠금에서 첫 PIN 을 만들 때 한 번 입력합니다. */
+function issueSetupKey() {
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var key = '';
+  for (var i = 0; i < SETUP_KEY_LEN; i++) key += chars.charAt(Math.floor(Math.random() * chars.length));
+  props_().setProperty(SETUP_KEY_KEY, key);
+  var msg = [
+    '레츠고! 관리자 코드(초기 PIN 설정용)를 만들었습니다.',
+    '코드: ' + key,
+    '앱 → 설정 → PIN 잠금에서 첫 PIN 4자리를 정할 때 이 코드를 함께 입력하세요.',
+    '이 코드는 다시 표시되지 않으니 안전한 곳에 보관하세요.'
+  ].join('\n');
   Logger.log(msg);
   return msg;
 }
@@ -463,6 +494,15 @@ function sum_(s) {
  * ========================================================================== */
 
 function getPin_() { return String(props_().getProperty(PIN_KEY) || ''); }
+function getSetupKey_() { return String(props_().getProperty(SETUP_KEY_KEY) || ''); }
+function safeEqual_(a, b) {
+  a = String(a === null || a === undefined ? '' : a);
+  b = String(b === null || b === undefined ? '' : b);
+  if (!b || a.length !== b.length) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
 function setPin_(pin) {
   var props = props_();
   if (pin) props.setProperty(PIN_KEY, pin);
