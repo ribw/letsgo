@@ -579,6 +579,7 @@ function normalizeState_(raw) {
   var src = raw && typeof raw === 'object' ? raw : {};
   var s = src.settings && typeof src.settings === 'object' ? src.settings : {};
   var names = s.names && typeof s.names === 'object' ? s.names : {};
+  var ico = s.icons && typeof s.icons === 'object' ? s.icons : {};
   var goal = s.weekGoal && typeof s.weekGoal === 'object' ? s.weekGoal : {};
   var hlv = s.homeLevel && typeof s.homeLevel === 'object' ? s.homeLevel : {};
   var spc = s.species && typeof s.species === 'object' ? s.species : {};
@@ -592,6 +593,7 @@ function normalizeState_(raw) {
     a: str_(names.a).trim().slice(0, 12) || DEF_NAMES.a,
     b: str_(names.b).trim().slice(0, 12) || DEF_NAMES.b
   };
+  out.settings.icons = { a: cleanIcon_(ico.a, '🔥'), b: cleanIcon_(ico.b, '✨') };
   out.settings.weekGoal = { a: clampInt_(goal.a, 1, 7, 3), b: clampInt_(goal.b, 1, 7, 3) };
   out.settings.homeLevel = { a: clampInt_(hlv.a, 1, 3, 1), b: clampInt_(hlv.b, 1, 3, 1) };
   out.settings.species = {
@@ -714,6 +716,7 @@ function emptyState_() {
     settings: {
       appName: '레츠고!',
       names: { a: DEF_NAMES.a, b: DEF_NAMES.b },
+      icons: { a: '🔥', b: '✨' },
       weekGoal: { a: 3, b: 3 },
       homeLevel: { a: 1, b: 1 },
       species: { a: 'chestnut', b: 'cat' },
@@ -779,6 +782,19 @@ function clampInt_(v, lo, hi, dflt) {
 function str_(v) {
   if (v === null || v === undefined) return '';
   return String(v);
+}
+/* 파트너 아이콘: 앞의 1~2글자(이모지 1~2개)만 남긴다. 비면 기본값 (앱 Core.cleanIcon 과 같은 규칙) */
+function cleanIcon_(v, dflt) {
+  var t = str_(v).trim();
+  if (!t) return dflt || '';
+  var arr = [];
+  for (var i = 0; i < t.length; i++) {
+    var c = t.charCodeAt(i);
+    if (c >= 0xD800 && c <= 0xDBFF && i + 1 < t.length) { arr.push(t.substr(i, 2)); i++; }
+    else arr.push(t.charAt(i));
+    if (arr.length >= 2) break;
+  }
+  return arr.join('') || dflt || '';
 }
 function uid_() {
   try { return Utilities.getUuid().replace(/-/g, '').slice(0, 12); } catch (e) {

@@ -585,7 +585,7 @@
 
   <nav class="tabs" id="tabs">
     <button class="tab-btn" type="button" id="tabToday" data-tab="today"><span class="ic">🔥</span><span>오늘</span></button>
-    <button class="tab-btn" type="button" id="tabOpic" data-tab="opic"><span class="ic">🗣️</span><span>오픽·영어</span></button>
+    <button class="tab-btn" type="button" id="tabOpic" data-tab="opic"><span class="ic">🗣️</span><span>어학</span></button>
     <button class="tab-btn" type="button" id="tabCert" data-tab="cert"><span class="ic">📜</span><span>자격증</span></button>
     <button class="tab-btn" type="button" id="tabWork" data-tab="work"><span class="ic">🏊</span><span>운동</span></button>
     <button class="tab-btn" type="button" id="tabSet" data-tab="set"><span class="ic">⚙️</span><span>설정</span></button>
@@ -1105,6 +1105,72 @@
       { id: 'crown', name: '왕관', cost: 100, slot: 'head', hint: '2027 마스터의 상징' }
     ];
 
+    /* ---------- 오픽 IH 만능 스크립트·롤플레이 (v1.3.3 · 파트너 A/B 공용 템플릿, 빈칸만 바꿔 쓰기) ---------- */
+    var IH_EPISODES = [
+      {
+        id: 'daily',
+        title: '① 일상·취미 (카페·운동)',
+        flow: '과거 계기 → 현재 루틴 → 기분',
+        steps: [
+          ['도입', 'I would like to talk about my recent routine with [내 장소/활동].'],
+          ['경험', 'A few months ago, I started it because I wanted to [계기]. At first it was [어려웠던 점], but now I usually [현재 루틴] about [빈도].'],
+          ['느낀 점', 'What I love about it is that [좋은 점]. It really helps me [기분/효과].'],
+          ['현재 연결', 'These days I try to keep doing it at least [횟수] a week, and I feel much [기분] than before.']
+        ],
+        demo: 'I would like to talk about my recent routine with a small cafe near my house. A few months ago, I started going there because I wanted to take a short break after work. At first it was a little awkward to sit alone, but now I usually read for thirty minutes. What I love about it is that it helps me recharge, so I try to keep going at least twice a week, and I feel much calmer than before.'
+      },
+      {
+        id: 'travel',
+        title: '② 여행·기억에 남는 경험',
+        flow: '장소 → 예상 밖 일 → 대처/결말',
+        steps: [
+          ['도입', 'The most memorable trip I have ever taken was to [장소] with [누구와].'],
+          ['경험', 'We arrived around [시간] and planned to [원래 계획]. However, [예상 밖 일] happened.'],
+          ['대처·결말', 'So we decided to [대처]. In the end, it turned out to be [결말/결과].'],
+          ['느낀 점', 'That moment taught me that [배운 점], and I still remember it vividly.']
+        ],
+        demo: 'The most memorable trip I have ever taken was to a small coastal town with my friends. We arrived around noon and planned to go hiking, but it suddenly started raining heavily. So we decided to visit a tiny local market instead, and in the end, it turned out to be the best part of the trip. That moment taught me that unplanned moments can be the most fun, and I still remember it vividly.'
+      },
+      {
+        id: 'home',
+        title: '③ 집·동네 변화',
+        flow: '예전 모습 → 바뀐 점 → 내 생각',
+        steps: [
+          ['도입', 'My neighborhood has changed a lot since I was young.'],
+          ['예전 모습', 'When I was younger, [예전 모습] was here, and people usually [예전 생활 모습].'],
+          ['바뀐 점', 'Now there are [바뀐 점], so many people come to [장소/활동].'],
+          ['내 생각', 'Personally, I think this change is [좋다/아쉽다] because [이유].']
+        ],
+        demo: 'My neighborhood has changed a lot since I was young. When I was younger, there was only a small playground here, and people usually walked to the next town for shopping. Now there are several cafes and a big supermarket, so many families come here on weekends. Personally, I think this change is great because everything is more convenient, even though it is a little busier than before.'
+      }
+    ];
+    var IH_ROLEPLAY = [
+      {
+        id: 'rp11',
+        title: '① 11번 · 정보 질문하기',
+        flow: '인사 → 목적 → 질문 3개 (가격/시간/조건) → 마무리',
+        steps: [
+          ['인사', 'Hi, good morning! How are you today?'],
+          ['목적', 'I am calling to ask about [시설/행사 이름] for this weekend.'],
+          ['질문 3개', 'First, how much is it? Second, what time does it open and close? Third, do I need to [조건: 예약/신분증]?'],
+          ['마무리', 'Thank you so much for your help. Have a great day!']
+        ],
+        demo: 'Hi, good morning! I am calling to ask about the swimming pool for this weekend. First, how much is it per person? Second, what time does it open and close? Third, do I need to make a reservation in advance? Thank you so much for your help. Have a great day!'
+      },
+      {
+        id: 'rp12',
+        title: '② 12번 · 문제 해결·대안 제시',
+        flow: '상황 사과 → 이유 설명 → 대안 2개 → 확인',
+        steps: [
+          ['사과', 'I am really sorry, but there is a problem with [예약/주문].'],
+          ['이유', 'The thing is, [간단한 이유].'],
+          ['대안 2개', 'One option is to [대안 1]. Another option is to [대안 2].'],
+          ['확인', 'Which one works best for you? Please let me know, and I will fix it right away.']
+        ],
+        demo: 'I am really sorry, but there is a problem with my reservation for Saturday. The thing is, my schedule changed at the last minute. One option is to move it to Sunday afternoon. Another option is to change it to a shorter session on Saturday morning. Which one works best for you? Please let me know, and I will fix it right away.'
+      }
+    ];
+
     var EXAMS = [
       ['소방설비기사 실기(기계·전기)', 'Q-net', '2027 1회 4.18(일) · 2회 7.10(토) · 3회 11.14(일) 필답형 (접수 3.22~3.25 / 6.15~6.18 / 9.21~9.24)'],
       ['전산회계 1급 · 전산세무 2급', '한국세무사회', '2027 6회: 1.30 · 4.3 · 6.5 · 7.31 · 10.2 · 12.4 (연 6회, 접수는 시험 3~4주 전)'],
@@ -1121,6 +1187,7 @@
       jlptUnits: JLPT_UNITS, jlptCards: JLPT_CARDS,
       cock: COCK, cockMeta: COCK_META, techs: TECHS, glassGroups: GLASS_GROUPS,
       homeRoutines: HOME_ROUTINES, shopItems: SHOP_ITEMS,
+      ihEpisodes: IH_EPISODES, ihRoleplay: IH_ROLEPLAY,
       exams: EXAMS
     };
   })();
@@ -1177,6 +1244,19 @@
     function sum(a) { var t = 0; for (var i = 0; i < a.length; i++) t += a[i]; return t; }
     function uid() { return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
     function str(v) { return v === null || v === undefined ? '' : String(v); }
+    /* 파트너 아이콘: 앞의 1~2글자(이모지 1~2개)만 남긴다. 비면 기본값 */
+    function cleanIcon(v, dflt) {
+      var t = str(v).trim();
+      if (!t) return dflt || '';
+      var arr = [];
+      for (var i = 0; i < t.length; i++) {
+        var c = t.charCodeAt(i);
+        if (c >= 0xD800 && c <= 0xDBFF && i + 1 < t.length) { arr.push(t.substr(i, 2)); i++; }
+        else arr.push(t.charAt(i));
+        if (arr.length >= 2) break;
+      }
+      return arr.join('') || dflt || '';
+    }
     function inList(v, list) { return list.indexOf(v) >= 0; }
     function isWho(v) { return v === 'a' || v === 'b'; }
     function isTrack(v) { return inList(v, TRACKS); }
@@ -1188,6 +1268,7 @@
         settings: {
           appName: '레츠고!',
           names: { a: DEF_NAMES.a, b: DEF_NAMES.b },
+          icons: { a: '🔥', b: '✨' },
           weekGoal: { a: 3, b: 3 },
           homeLevel: { a: 1, b: 1 },
           species: { a: 'chestnut', b: 'cat' },
@@ -1232,6 +1313,7 @@
       var src = raw && typeof raw === 'object' ? raw : {};
       var s = src.settings && typeof src.settings === 'object' ? src.settings : {};
       var names = s.names && typeof s.names === 'object' ? s.names : {};
+      var ico = s.icons && typeof s.icons === 'object' ? s.icons : {};
       var goal = s.weekGoal && typeof s.weekGoal === 'object' ? s.weekGoal : {};
       var hlv = s.homeLevel && typeof s.homeLevel === 'object' ? s.homeLevel : {};
       var spc = s.species && typeof s.species === 'object' ? s.species : {};
@@ -1245,6 +1327,7 @@
         a: str(names.a).trim().slice(0, 12) || DEF_NAMES.a,
         b: str(names.b).trim().slice(0, 12) || DEF_NAMES.b
       };
+      out.settings.icons = { a: cleanIcon(ico.a, '🔥'), b: cleanIcon(ico.b, '✨') };
       out.settings.weekGoal = { a: clampInt(goal.a, 1, 7, 3), b: clampInt(goal.b, 1, 7, 3) };
       out.settings.homeLevel = { a: clampInt(hlv.a, 1, 3, 1), b: clampInt(hlv.b, 1, 3, 1) };
       out.settings.species = {
@@ -1816,6 +1899,13 @@
               if (v) st.settings.names[w] = v;
             });
           }
+          if (p.icons && typeof p.icons === 'object') {
+            WHO.forEach(function (w) {
+              if (p.icons[w] === undefined) return;
+              var iv = cleanIcon(p.icons[w], '');
+              if (iv) st.settings.icons[w] = iv;
+            });
+          }
           if (p.weekGoal && typeof p.weekGoal === 'object') {
             WHO.forEach(function (w) {
               if (p.weekGoal[w] !== undefined) st.settings.weekGoal[w] = clampInt(p.weekGoal[w], 1, 7, st.settings.weekGoal[w]);
@@ -1961,7 +2051,7 @@
       DEF_NAMES: DEF_NAMES, DEF_FOCUS: DEF_FOCUS, DEF_DD: DEF_DD, LIMITS: LIMITS, SPECIES: SPECIES,
       pad: pad, isYmd: isYmd, toNum: toNum, fromNum: fromNum, addDays: addDays,
       diffDays: diffDays, weekday: weekday, todayYmd: todayYmd, clampInt: clampInt,
-      sum: sum, uid: uid, str: str, inList: inList, isWho: isWho, isTrack: isTrack, pct: pct,
+      sum: sum, uid: uid, str: str, cleanIcon: cleanIcon, inList: inList, isWho: isWho, isTrack: isTrack, pct: pct,
       emptyState: emptyState, normalize: normalize, apply: apply,
       dayOf: dayOf, dayScore: dayScore, todayScores: todayScores, streak: streak,
       weekStart: weekStart, weekCount: weekCount, perfectDays: perfectDays, heat: heat, dday: dday,
@@ -2002,6 +2092,7 @@
     track: 'joju',
     acctExam: 'acct1',
     jlptLevel: 'N2',
+    langTrack: 'opic',   /* 어학 탭 내부: opic | jlpt (v1.3.3) */
     pending: [], flushing: false, sessionPin: '',
     decks: {},           /* key -> {idx, open} */
     opTopic: 'all',
@@ -2010,6 +2101,7 @@
     spType: 'all',
     spQ: null,
     spTimer: { remain: 120, running: false, endAt: 0, done: false },
+    opTimer: { running: false, startAt: 0, elapsed: 0, done: false, hit: false }, /* 60초 스피킹 타이머 */
     rec: null,
     mock: null,
     cockTech: 'all',
@@ -2681,10 +2773,33 @@
         render();
       }
     }
+    /* 60초 스피킹 타이머: 별도 setInterval 없이 이 전역 tick 하나로만 돌아 탭을 옮겨도 누수가 없다 */
+    if (S.opTimer && S.opTimer.running) {
+      var oe = Math.min(60, Math.max(0, (now - S.opTimer.startAt) / 1000));
+      S.opTimer.elapsed = oe;
+      var ot = $('opTimer');
+      if (ot) {
+        ot.textContent = fmtSec60(oe);
+        ot.className = 'hm-timer' + (oe >= 40 ? ' done' : '');
+      }
+      if (oe >= 40 && !S.opTimer.hit) { S.opTimer.hit = true; render(); }
+      if (oe >= 60) {
+        S.opTimer.elapsed = 60;
+        S.opTimer.running = false;
+        S.opTimer.done = true;
+        render();
+      }
+    }
   }
   function fmtSec(sec) {
     var s = Math.max(0, Math.ceil(Number(sec) || 0));
     return Math.floor(s / 60) + ':' + Core.pad(s % 60);
+  }
+  /* 00:00 → 00:60 (60초에서 멈추는 카운트업 표시) */
+  function fmtSec60(sec) {
+    var s = Math.max(0, Math.min(60, Math.floor(Number(sec) || 0)));
+    if (s === 60) return '00:60';
+    return Core.pad(Math.floor(s / 60)) + ':' + Core.pad(s % 60);
   }
 
   /* ==========================================================================
@@ -2707,7 +2822,7 @@
     }
     var today = Core.todayYmd();
     if (S.tab === 'today') renderToday(v, today);
-    else if (S.tab === 'opic') renderOpic(v, today);
+    else if (S.tab === 'opic') renderLang(v, today);
     else if (S.tab === 'cert') renderCert(v, today);
     else if (S.tab === 'work') renderWork(v, today);
     else renderSettings(v, today);
@@ -2722,7 +2837,30 @@
   }
 
   function nameOf(w) { return S.state.settings.names[w] || Core.DEF_NAMES[w]; }
-  function whoIcon(w) { return w === 'a' ? '🔥' : '✨'; }
+  function whoIcon(w) { return (S.state.settings.icons && S.state.settings.icons[w]) || (w === 'a' ? '🔥' : '✨'); }
+  /* 프로필 아이콘 선택 칩 (v1.3.3) — 추천 8개 + 직접 입력 */
+  var ICON_CHOICES = ['🔥', '✨', '🌰', '🐱', '🐻', '🐰', '💪', '🍀'];
+  function iconField(w) {
+    var cur = whoIcon(w);
+    var inp = el('input', { cls: 'input', id: 'icon' + (w === 'a' ? 'A' : 'B'), attrs: { type: 'text', maxlength: '4', placeholder: '1~2글자 (예: 🔥)' } });
+    inp.value = cur;
+    var chips = el('div', { cls: 'chips', style: 'margin-top:6px' });
+    ICON_CHOICES.forEach(function (ic) {
+      chips.appendChild(el('button', {
+        cls: 'chip' + (cur === ic ? ' on' : ''), text: ic,
+        attrs: { type: 'button', 'aria-label': nameOf(w) + ' 아이콘 ' + ic },
+        on: { click: function () {
+          inp.value = ic;
+          Array.prototype.forEach.call(chips.children, function (b) { b.className = 'chip' + (b.textContent === ic ? ' on' : ''); });
+        } }
+      }));
+    });
+    return el('div', { cls: 'field' }, [
+      el('label', { text: nameOf(w) + ' 아이콘' }),
+      chips,
+      el('div', { style: 'margin-top:6px' }, [inp])
+    ]);
+  }
   function pickWho(v) {
     S.who = v;
     var f = S.state.settings.focus[v] || [];
@@ -2766,8 +2904,8 @@
     ]);
 
     var checks = el('div', { cls: 'checks' }, [
-      checkRow('o', '오늘의 오픽·영어', '단어 10개 또는 스피킹 1문제', '🗣️'),
-      checkRow('c', '오늘의 자격증', trackLabel(S.track) + ' 공부 한 조각', '📜'),
+      checkRow('o', '오늘의 어학', '오픽 표현 또는 JLPT 공부 한 조각', '🗣️'),
+      checkRow('c', '오늘의 자격증', trackLabel(todayCertTrack()) + ' 공부 한 조각', '📜'),
       checkRow('e', '오늘의 운동', exLine, '🏊', true)
     ]);
     box.appendChild(cardEl(nameOf(S.who) + '의 오늘', head, [
@@ -3548,10 +3686,93 @@
     return c && c[who] ? c[who] : 0;
   }
 
-  function renderOpic(v, today) {
-    var who = S.who;
+  /* ---------- 오픽 IH 만능 스크립트·롤플레이 (v1.3.3 · 파트너 A/B 공용 템플릿) ---------- */
+  function ihPatternAcc(item) {
+    var rows = (item.steps || []).map(function (r) {
+      return el('div', { cls: 'trow' }, [el('div', { cls: 'k', text: r[0] }), el('div', { cls: 'v', text: r[1] })]);
+    });
+    return acc(item.title, [
+      el('p', { cls: 'tiny muted', style: 'margin-bottom:6px', text: '흐름 · ' + item.flow }),
+      el('div', { cls: 'tbody' }, rows),
+      el('div', { cls: 'row', style: 'margin-top:8px' }, [
+        el('span', { cls: 'tiny muted', text: '빈칸 [ ]만 바꿔 끼워요' }),
+        el('span', { cls: 'grow' }),
+        btn('🔊 듣기', 'soft sm', function () { speak(item.demo); })
+      ])
+    ]);
+  }
+  function ihScriptCard() {
+    var kids = [
+      el('p', { cls: 'tiny muted', text: '40~60초 분량 · 대괄호 [ ] 빈칸만 내 장소·활동으로 바꿔 말해요.' })
+    ];
+    kids.push(el('div', { cls: 'tiny', style: 'margin-top:10px;font-weight:800;color:var(--ink)', text: '만능 에피소드 틀 3종' }));
+    (DATA.ihEpisodes || []).forEach(function (it) { kids.push(ihPatternAcc(it)); });
+    kids.push(el('div', { cls: 'tiny', style: 'margin-top:10px;font-weight:800;color:var(--ink)', text: '롤플레이(11~13번) 핵심 패턴 2종' }));
+    (DATA.ihRoleplay || []).forEach(function (it) { kids.push(ihPatternAcc(it)); });
+    return cardEl('🎤 IH 만능 스크립트·롤플레이', el('span', { cls: 'right', text: '3틀 · 2패턴' }), kids);
+  }
+
+  /* ---------- 60초 스피킹 타이머 (v1.3.3) — 00:00 → 00:60, 40초부터 IH 권장 분량 ---------- */
+  function resetOpTimer() {
+    S.opTimer = { running: false, startAt: 0, elapsed: 0, done: false, hit: false };
+  }
+  function toggleOpTimer() {
+    var t = S.opTimer;
+    if (t.running) {
+      t.elapsed = Math.min(60, (Date.now() - t.startAt) / 1000);
+      t.running = false;
+      if (t.elapsed >= 60) { t.elapsed = 60; t.done = true; }
+    } else {
+      if (t.done || t.elapsed >= 60) { t.elapsed = 0; t.done = false; t.hit = false; }
+      t.running = true;
+      t.startAt = Date.now() - t.elapsed * 1000;
+    }
+    render();
+  }
+  function opTimerCard() {
+    var t = S.opTimer || (S.opTimer = { running: false, startAt: 0, elapsed: 0, done: false, hit: false });
+    var sec = Math.max(0, Math.min(60, Math.floor(t.elapsed || 0)));
+    var ready = sec >= 40;
+    var startLabel = t.running ? '일시정지' : (t.done ? '다시' : (sec > 0 ? '이어서' : '시작'));
+    return cardEl('⏱ 60초 스피킹 타이머', el('span', { cls: 'right', text: '답변 1개 분량' }), [
+      el('div', { cls: 'hm-timerbar' }, [
+        el('span', { cls: 'hm-timer' + (ready ? ' done' : ''), id: 'opTimer', text: fmtSec60(sec) }),
+        el('span', { cls: 'tiny muted', text: '/ 60초' }),
+        el('span', { cls: 'grow' }),
+        btn(startLabel, 'soft sm', function () { toggleOpTimer(); }),
+        btn('리셋', 'ghost sm', function () { resetOpTimer(); render(); })
+      ]),
+      el('div', { cls: 'row wrap', style: 'margin-top:6px' }, [
+        el('span', {
+          cls: ready ? 'pill em' : 'tiny muted', id: 'opTimerMsg',
+          text: ready ? 'IH 권장 분량 도달!' : '40초를 넘기면 IH 권장 분량! 60초에 자동 종료돼요.'
+        })
+      ])
+    ]);
+  }
+
+  /* ==========================================================================
+   *  탭 2 · 어학 (오픽 IH + JLPT) — 상단 세그먼트로 전환, 데이터 키는 그대로 보존
+   * ========================================================================== */
+  function renderLang(v, today) {
     var box = el('div', { cls: 'stack' });
     box.appendChild(whoSeg());
+    box.appendChild(segRow([
+      { v: 'opic', label: '🗣️ 오픽 (IH)' },
+      { v: 'jlpt', label: '🈶 JLPT (N2·N1)' }
+    ], S.langTrack, function (t) {
+      S.langTrack = t;
+      /* JLPT 를 보면 S.track 도 jlpt 로 — 자격증 탭을 열면 자동으로 첫 자격증 트랙으로 보여 준다 */
+      if (t === 'jlpt') S.track = 'jlpt';
+      render();
+    }));
+    if (S.langTrack === 'jlpt') box.appendChild(jlptView(today));
+    else opicBody(box, today);
+    v.appendChild(box);
+  }
+
+  function opicBody(box, today) {
+    var who = S.who;
 
     var learned = DATA.opic.filter(function (c) { return markOf(who, c.id) === 2; }).length;
     var review = DATA.opic.filter(function (c) { return markOf(who, c.id) === 1; }).length;
@@ -3577,9 +3798,10 @@
       flashcardCard(),
       quizCard(today)
     ));
+    box.appendChild(ihScriptCard());
     box.appendChild(surveyCard());
     box.appendChild(speakingCard(today));
-    v.appendChild(box);
+    box.appendChild(opTimerCard());
   }
 
   function desk2(a, b) { return el('div', { cls: 'desk-grid' }, [a, b]); }
@@ -3852,29 +4074,42 @@
   function trackIcon(t) {
     return ({ fire: '📜', acct: '🧾', jlpt: '🈶', joju: '🍸' })[t] || '📌';
   }
+  /* 자격증 탭은 자격증 3트랙만 보여 준다. JLPT 는 '어학' 탭 안으로 이동(v1.3.3)
+   * — Core.TRACKS·cert·notes·dd·focus 의 jlpt 데이터 키는 그대로 보존한다. */
+  var CERT_TRACKS = ['fire', 'acct', 'joju'];
+  function certTrackDefault() {
+    var f = S.state.settings.focus[S.who] || [];
+    for (var i = 0; i < f.length; i++) if (Core.inList(f[i], CERT_TRACKS)) return f[i];
+    return CERT_TRACKS[0];
+  }
+  function todayCertTrack() { return Core.inList(S.track, CERT_TRACKS) ? S.track : certTrackDefault(); }
+  function certTrackNow() {
+    if (!Core.inList(S.track, CERT_TRACKS)) S.track = certTrackDefault();
+    return S.track;
+  }
   function renderCert(v, today) {
     var box = el('div', { cls: 'stack' });
     box.appendChild(whoSeg());
 
+    var cur = certTrackNow();
     var focus = S.state.settings.focus[S.who] || [];
-    var chips = chipRow(Core.TRACKS.map(function (t) {
+    var chips = chipRow(CERT_TRACKS.map(function (t) {
       return { v: t, label: trackIcon(t) + ' ' + trackLabel(t) + (Core.inList(t, focus) ? ' ★' : '') };
-    }), S.track, function (t) { S.track = t; render(); });
+    }), cur, function (t) { S.track = t; render(); });
     box.appendChild(el('div', {}, [chips]));
 
-    var dd = S.state.settings.dd[S.who][S.track];
+    var dd = S.state.settings.dd[S.who][cur];
     var left = Core.dday(dd, today);
     var ddText = left === null ? '날짜를 설정해 주세요' : left > 0 ? 'D-' + left : left === 0 ? 'D-DAY' : 'D+' + Math.abs(left);
-    box.appendChild(cardEl(trackIcon(S.track) + ' ' + trackLabel(S.track), el('span', { cls: 'right', text: left !== null && left > 0 ? dd + ' · ' + ddText : ddText }), [
+    box.appendChild(cardEl(trackIcon(cur) + ' ' + trackLabel(cur), el('span', { cls: 'right', text: left !== null && left > 0 ? dd + ' · ' + ddText : ddText }), [
       el('div', { cls: 'row between' }, [
         el('span', { cls: 'small', text: nameOf(S.who) + '의 목표' }),
-        el('span', { cls: Core.inList(S.track, focus) ? 'pill em' : 'pill', text: Core.inList(S.track, focus) ? '내 트랙' : '함께 보는 트랙' })
+        el('span', { cls: Core.inList(cur, focus) ? 'pill em' : 'pill', text: Core.inList(cur, focus) ? '내 트랙' : '함께 보는 트랙' })
       ])
     ]));
 
-    if (S.track === 'fire') box.appendChild(fireView(today));
-    else if (S.track === 'acct') box.appendChild(acctView(today));
-    else if (S.track === 'jlpt') box.appendChild(jlptView(today));
+    if (cur === 'fire') box.appendChild(fireView(today));
+    else if (cur === 'acct') box.appendChild(acctView(today));
     else box.appendChild(jojuView(today));
 
     box.appendChild(acc('2026-12-18 확인 · 전체 시험 일정', DATA.exams.map(function (r) {
@@ -4311,12 +4546,14 @@
         el('div', { cls: 'field' }, [el('label', { text: '파트너 B 닉네임' }), nb])
       ]),
       el('div', { cls: 'field', style: 'margin-top:8px' }, [el('label', { text: '앱 이름' }), an]),
+      el('div', { cls: 'grid2', style: 'margin-top:8px' }, [iconField('a'), iconField('b')]),
       el('div', { cls: 'row', style: 'margin-top:10px' }, [
         el('span', { cls: 'grow' }),
         btn('저장', 'primary sm', function () {
           mutate('settings', {
             appName: $('appName') ? $('appName').value : '',
             names: { a: $('nameA') ? $('nameA').value : '', b: $('nameB') ? $('nameB').value : '' },
+            icons: { a: $('iconA') ? $('iconA').value : '', b: $('iconB') ? $('iconB').value : '' },
             today: today
           });
           toast('프로필을 저장했어요');
@@ -4348,7 +4585,7 @@
     /* 내 트랙 */
     var focus = s.settings.focus[S.who] || [];
     box.appendChild(cardEl('내 트랙', el('span', { cls: 'right', text: nameOf(S.who) }), [
-      el('p', { cls: 'tiny muted', text: '자격증 탭에서 ★ 표시로 먼저 보여 줄 트랙이에요. 최소 1개는 남겨 주세요.' }),
+      el('p', { cls: 'tiny muted', text: '자격증·어학 탭에서 ★ 표시로 먼저 보여 줄 트랙이에요. JLPT 는 어학 탭에서 열려요. 최소 1개는 남겨 주세요.' }),
       el('div', { style: 'margin-top:8px' }, [chipRow(Core.TRACKS.map(function (t) {
         return { v: t, label: trackIcon(t) + ' ' + trackLabel(t), on: Core.inList(t, focus) };
       }), null, function (t) {
@@ -4541,13 +4778,13 @@
     ]));
 
     /* 정보 */
-    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.3.2' }), [
+    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.3.3' }), [
       el('div', { cls: 'tbody' }, [
         trow('시험 정보', '2026-12-18 확인 · 응시 전 시행처 공고 재확인'),
         trow('개인정보', '코드에 실명·PIN·주소 없음 · 기본 이름 파트너 A/B'),
         trow('보안', 'PIN·토큰은 POST 본문으로만 · 첫 PIN은 관리자 코드 필요'),
         trow('저장', '이 기기(localStorage) + 연결 시 내 Apps Script'),
-        trow('만든 날', '2026-12-18 · v1.3.2 개선 2026-12-21')
+        trow('만든 날', '2026-12-18 · v1.3.3 개선 2026-12-21')
       ])
     ]));
 

@@ -797,3 +797,58 @@ t('diagSummary: e.name + e.message 를 180자 안으로 요약', function () {
   eq(Core.diagSummary(new Error('HTTP 404 pin=9999'), ['9999']).indexOf('9999'), -1);
   eq(Core.diagSummary(null, []), '알 수 없는 오류');
 });
+
+/* ==========================================================================
+ *  12. v1.3.3 추가: 어학 탭 통합(JLPT 데이터 보존) · 파트너 아이콘 · IH 만능 스크립트
+ * ========================================================================== */
+t('어학 통합: JLPT 데이터 키(cert·notes·dd·focus)는 정규화·변경 뒤에도 그대로 보존된다', function () {
+  var st = Core.normalize({
+    settings: { focus: { a: ['joju', 'fire'], b: ['acct', 'jlpt'] }, dd: { a: { jlpt: '2027-12-05' }, b: {} } },
+    cert: { a: { jlpt: ['어휘·한자', '청해'] }, b: {} },
+    notes: { a: { jlpt: 'JLPT 오답 메모' }, b: {} },
+    cards: { jl1: { a: 2 } }
+  });
+  eq(st.cert.a.jlpt.length, 2);
+  eq(st.notes.a.jlpt, 'JLPT 오답 메모');
+  eq(st.settings.dd.a.jlpt, '2027-12-05');
+  eq(st.settings.focus.b.indexOf('jlpt') >= 0, true);
+  eq(Core.TRACKS.indexOf('jlpt') >= 0, true, 'Core.TRACKS 에 jlpt 유지');
+  var r = Core.apply(st, 'cert_unit', { who: 'a', track: 'jlpt', unit: '문법', done: true, today: TODAY });
+  eq(r.ok, true);
+  eq(r.state.cert.a.jlpt.indexOf('문법') >= 0, true);
+  var r2 = Core.apply(r.state, 'settings', { focus: { a: ['joju'] }, today: TODAY });
+  eq(r2.state.cert.a.jlpt.length, 3, '트랙 포커스 변경은 jlpt 진도를 지우지 않는다');
+  eq(r2.state.settings.dd.a.jlpt, '2027-12-05');
+});
+
+t('설정 아이콘: icons 가 없는 기존 데이터도 기본값(🔥/✨)으로 호환된다', function () {
+  var st = Core.normalize({ settings: { names: { a: 'A', b: 'B' } } });
+  eq(st.settings.icons.a, '🔥');
+  eq(st.settings.icons.b, '✨');
+  eq(Core.emptyState().settings.icons.a, '🔥');
+  eq(Core.emptyState().settings.icons.b, '✨');
+});
+
+t('설정 아이콘: 1~2글자만 남기고 빈 값은 기존 값 유지', function () {
+  var st = Core.normalize({ settings: { icons: { a: '🐻', b: '🐰🐻🐱' } } });
+  eq(st.settings.icons.a, '🐻');
+  eq(st.settings.icons.b, '🐰🐻', '2글자 제한');
+  var r = Core.apply(st, 'settings', { icons: { a: '🍀', b: '   ' }, today: TODAY });
+  eq(r.state.settings.icons.a, '🍀');
+  eq(r.state.settings.icons.b, '🐰🐻', '빈 값은 유지');
+  var r2 = Core.apply(r.state, 'settings', { icons: { a: '💪✨🔥' }, today: TODAY });
+  eq(r2.state.settings.icons.a, '💪✨');
+});
+
+t('IH 만능 스크립트: 에피소드 틀 3종 · 롤플레이 패턴 2종 · 빈칸 템플릿', function () {
+  eq(DATA.ihEpisodes.length, 3);
+  eq(DATA.ihRoleplay.length, 2);
+  DATA.ihEpisodes.concat(DATA.ihRoleplay).forEach(function (it) {
+    eq(it.steps.length, 4, it.id + ' 4단계');
+    yes(it.title && it.flow && it.demo && it.demo.length > 80, it.id + ' 제목·흐름·TTS 예시');
+    yes(it.steps.some(function (r) { return r[1].indexOf('[') >= 0; }), it.id + ' 빈칸 [ ] 형식');
+  });
+  yes(DATA.ihEpisodes[0].steps[0][1].indexOf('[내 장소/활동]') >= 0, '일상·취미 빈칸');
+  yes(DATA.ihEpisodes[1].steps[0][1].indexOf('[장소]') >= 0, '여행 빈칸');
+  yes(DATA.ihRoleplay[0].title.indexOf('11번') >= 0 && DATA.ihRoleplay[1].title.indexOf('12번') >= 0, '11·12번 패턴');
+});

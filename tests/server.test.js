@@ -505,3 +505,17 @@ t('normalizeState_: 홈트 레벨·종족·상점·착용 보정', function () {
   eq(s.wear.b.length, 0, '보유하지 않은 아이템');
   eq(emptyState_().settings.species.b, 'cat', 'B 기본은 고양이');
 });
+
+/* v1.3.3: 파트너 아이콘 정규화 (앱 Core.cleanIcon 과 같은 규칙) */
+t('normalizeState_: icons 가 없으면 기본값, 있으면 1~2글자만 남긴다', function () {
+  var s = normalizeState_({ settings: { names: { a: 'A' } } });
+  eq(s.settings.icons.a, '🔥');
+  eq(s.settings.icons.b, '✨');
+  eq(emptyState_().settings.icons.b, '✨');
+  var s2 = normalizeState_({ settings: { icons: { a: ' 🐻 ', b: '🐰🐻🐱' } } });
+  eq(s2.settings.icons.a, '🐻');
+  eq(s2.settings.icons.b, '🐰🐻');
+  var s3 = normalizeState_({ settings: { icons: { a: '', b: null } } });
+  eq(s3.settings.icons.a, '🔥');
+  eq(s3.settings.icons.b, '✨');
+});

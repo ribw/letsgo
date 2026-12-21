@@ -253,7 +253,7 @@ manifest = json.loads(read(ROOT / "manifest.json"))
 check(manifest["name"] == "레츠고!" and manifest["display"] == "standalone", "manifest 기본값")
 check(all("icon" in i["src"] for i in manifest["icons"]), "manifest 아이콘")
 sw = read(ROOT / "sw.js")
-check("letsgo-v1.3.2" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
+check("letsgo-v1.3.3" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
 check("self.skipWaiting()" in sw and "self.clients.claim()" in sw, "서비스워커 즉시 활성화(skipWaiting·clients.claim)")
 check(all(("./assets/mascots/%s-lv%d.png" % (sp, lv)) in sw for sp in ("chestnut", "cat") for lv in (1, 2, 3, 4)), "서비스워커 마스코트 PNG 프리캐시")
 
@@ -276,6 +276,31 @@ check("assets/mascots/" in HTML and "mascotBaseSrc" in HTML, "정적 마스코�
 check("createRadialGradient" in HTML and "#fff7e8" in HTML and "#f4ddbe" in HTML and "#8a6f52" in HTML, "PNG 배지에 크림 배경·테두리 굽기")
 check("mascotSvg(sp, stage, worn)" in HTML and ".mascot-art.png-art" in HTML, "canvas 미지원 시 SVG 폴백")
 check('v1.3.2' in HTML, "앱 버전 v1.3.2")
+
+# v1.3.3: 어학 탭(오픽·JLPT) 통합 · 자격증 3트랙 · IH 만능 스크립트·60초 타이머 · 파트너 아이콘
+check('id="tabOpic" data-tab="opic"' in HTML and '<span>어학</span>' in HTML, "하단 탭 '어학'(data-tab=opic 키 유지)")
+check("S.langTrack = t" in HTML and "🗣️ 오픽 (IH)" in HTML and "🈶 JLPT (N2·N1)" in HTML, "어학 탭 세그먼트(오픽·JLPT)")
+check("function renderLang" in HTML and "function opicBody" in HTML and "S.langTrack === 'jlpt'" in HTML and "jlptView(today)" in HTML, "어학 탭 JLPT 이동 렌더")
+check("var CERT_TRACKS = ['fire', 'acct', 'joju']" in HTML and "function certTrackDefault" in HTML and "function certTrackNow" in HTML, "자격증 탭 3트랙 + JLPT 자동 대체")
+check("var TRACKS = ['fire', 'acct', 'jlpt', 'joju']" in HTML and "var TRACKS = ['fire', 'acct', 'jlpt', 'joju']" in GS, "Core·서버 TRACKS 에 jlpt 데이터 키 유지")
+check("'오늘의 어학'" in HTML and "오픽 표현 또는 JLPT 공부 한 조각" in HTML, "오늘 탭 체크 라벨(오늘의 어학)")
+check("checkRow('o', '오늘의 어학'" in HTML and "checkRow('c', '오늘의 자격증'" in HTML, "오늘 탭 체크 데이터 키 o·c 유지")
+check("ihEpisodes: IH_EPISODES" in HTML and "ihRoleplay: IH_ROLEPLAY" in HTML and "function ihScriptCard" in HTML, "IH 만능 스크립트·롤플레이 데이터·카드")
+check("만능 에피소드 틀 3종" in HTML and "롤플레이(11~13번) 핵심 패턴 2종" in HTML and "[내 장소/활동]" in HTML, "IH 3틀·2패턴 빈칸 템플릿")
+check("function opTimerCard" in HTML and "function toggleOpTimer" in HTML and "fmtSec60" in HTML and "IH 권장 분량 도달!" in HTML, "60초 스피킹 타이머")
+check("S.opTimer.running" in HTML and "S.opTimer.hit" in HTML, "60초 타이머가 전역 tick 하나로 동작(별도 setInterval 없음)")
+check("icons: { a: '🔥', b: '✨' }" in HTML and "icons: { a: '🔥', b: '✨' }" in GS and "function cleanIcon" in HTML and "function cleanIcon_" in GS, "파트너 아이콘 기본값·검증(앱·서버)")
+check("ICON_CHOICES" in HTML and "function iconField" in HTML and "id: 'icon' + (w === 'a' ? 'A' : 'B')" in HTML, "설정 프로필 아이콘 추천 칩·직접 입력")
+check("function whoIcon(w) { return (S.state.settings.icons && S.state.settings.icons[w])" in HTML, "whoIcon 이 settings.icons 를 따른다")
+check('v1.3.3' in HTML and 'v1.3.3' in sw, "앱·캐시 버전 v1.3.3")
+
+# IH 만능 스크립트는 공개 저장소용 공용 템플릿 — 빈칸 표시는 남고 개인정보는 0건
+IH_BLOCK = block(HTML, "var IH_EPISODES = [", "var EXAMS = [")
+_ih_banned = ["포항", "영남", "대기업", "9598", "010-", "kimgwanhun", "yu.ac.kr", "@"]
+_ih_hits = [w for w in _ih_banned if w in IH_BLOCK]
+check(not _ih_hits, "IH 만능 스크립트·롤플레이에 개인정보 0건(공용 템플릿)", ", ".join(_ih_hits))
+check("❌" not in IH_BLOCK and "[내 장소/활동]" in IH_BLOCK and IH_BLOCK.count("demo:") == 5, "IH 템플릿 5종(에피소드 3·롤플레이 2) + 빈칸")
+check(IH_BLOCK.count("steps:") == 5 and IH_BLOCK.count("title:") == 5, "IH 템플릿마다 제목·4단계")
 
 # 마스코트 정적 PNG 8장: 원본 SVG 기준으로 생성해 assets/mascots 에 둔다
 mascot_problems = []
