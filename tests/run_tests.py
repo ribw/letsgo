@@ -134,6 +134,7 @@ def drain(ctx, rounds: int = 2000) -> None:
 HTML = read(ROOT / "index.html")
 GS = read(ROOT / "apps_script.gs")
 BANK_JS = read(ROOT / "jlpt-bank.js")
+OPIC_BANK_JS = read(ROOT / "opic-bank.js")
 m = re.search(r"<script>(.*)</script>", HTML, re.S)
 if not m:
     print("✗ index.html 에서 인라인 스크립트를 찾지 못했습니다")
@@ -162,6 +163,7 @@ print("== 1. 문법 검사 ==")
 ctx0 = new_ctx()
 all_ok &= syntax_ok(ctx0, APP_JS, "index.html 인라인 스크립트")
 all_ok &= syntax_ok(ctx0, GS, "apps_script.gs")
+all_ok &= syntax_ok(ctx0, OPIC_BANK_JS, "opic-bank.js")
 
 # ---------------------------------------------------------------------------
 # 2. Core + DATA
@@ -169,6 +171,7 @@ all_ok &= syntax_ok(ctx0, GS, "apps_script.gs")
 print("\n== 2. Core · DATA 테스트 ==")
 ctx = new_ctx()
 ctx.eval(BANK_JS)
+ctx.eval(OPIC_BANK_JS)
 ctx.eval(DATA_JS)
 ctx.eval(CORE_JS)
 run_js_file(ctx, ROOT / "tests" / "core.test.js")
@@ -190,6 +193,7 @@ print("== 4. DOM 스모크 테스트 ==")
 ctx3 = new_ctx()
 run_js_file(ctx3, ROOT / "tests" / "dom_env.js")
 ctx3.eval(BANK_JS)
+ctx3.eval(OPIC_BANK_JS)
 ctx3.eval(APP_JS)
 drain(ctx3)
 run_js_file(ctx3, ROOT / "tests" / "dom.test.js")
@@ -208,7 +212,7 @@ def check(cond, name, detail=""):
 
 # 공개 코드·문서에 실명이 없어야 한다 (검사 스크립트에 글자가 남지 않도록 유니코드 사용)
 REAL_NAMES = ["\uac00\ud604", "\uad00\ud6c8", "\uae40\uad00\ud6c8"]
-targets = [ROOT / "index.html", ROOT / "apps_script.gs", ROOT / "README.md", ROOT / "manifest.json", ROOT / "sw.js", ROOT / "jlpt-bank.js"]
+targets = [ROOT / "index.html", ROOT / "apps_script.gs", ROOT / "README.md", ROOT / "manifest.json", ROOT / "sw.js", ROOT / "jlpt-bank.js", ROOT / "opic-bank.js"]
 targets += sorted((ROOT / "tests").glob("*.js"))
 targets.append(ROOT / "tests" / "run_tests.py")
 hits = []
@@ -258,9 +262,11 @@ manifest = json.loads(read(ROOT / "manifest.json"))
 check(manifest["name"] == "레츠고!" and manifest["display"] == "standalone", "manifest 기본값")
 check(all("icon" in i["src"] for i in manifest["icons"]), "manifest 아이콘")
 sw = read(ROOT / "sw.js")
-check("letsgo-v1.6.0" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
+check("letsgo-v1.7.0" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
 check("./jlpt-bank.js" in sw, "서비스워커가 jlpt-bank.js 를 프리캐시한다")
+check("./opic-bank.js" in sw, "서비스워커가 opic-bank.js 를 프리캐시한다")
 check('<script src="./jlpt-bank.js"></script>' in HTML, "index.html 이 jlpt-bank.js 를 먼저 읽는다")
+check('<script src="./opic-bank.js"></script>' in HTML, "index.html 이 opic-bank.js 를 먼저 읽는다")
 check("self.skipWaiting()" in sw and "self.clients.claim()" in sw, "서비스워커 즉시 활성화(skipWaiting·clients.claim)")
 check(all(("./assets/mascots/%s-lv%d.png" % (sp, lv)) in sw for sp in ("chestnut", "cat") for lv in (1, 2, 3, 4)), "서비스워커 마스코트 PNG 프리캐시")
 
@@ -293,7 +299,7 @@ check("var TRACKS = ['fire', 'acct', 'jlpt', 'joju']" in HTML and "var TRACKS = 
 check("'오늘의 어학'" in HTML and "오픽 표현 또는 JLPT 공부 한 조각" in HTML, "오늘 탭 체크 라벨(오늘의 어학)")
 check("checkRow('o', '오늘의 어학'" in HTML and "checkRow('c', '오늘의 자격증'" in HTML, "오늘 탭 체크 데이터 키 o·c 유지")
 check("ihEpisodes: IH_EPISODES" in HTML and "ihRoleplay: IH_ROLEPLAY" in HTML and "function ihScriptCard" in HTML, "IH 만능 스크립트·롤플레이 데이터·카드")
-check("만능 에피소드 틀 3종" in HTML and "롤플레이(11~13번) 핵심 패턴 2종" in HTML and "[내 장소/활동]" in HTML, "IH 3틀·2패턴 빈칸 템플릿")
+check("만능 에피소드 틀 ' + epN + '종" in HTML and "롤플레이(11~13번) 핵심 패턴 ' + rpN + '종" in HTML and "epN + '틀 · ' + rpN + '패턴" in HTML and "[내 장소/활동]" in HTML, "IH 8틀·6패턴 빈칸 템플릿(동적 라벨)")
 check("function opTimerCard" in HTML and "function toggleOpTimer" in HTML and "fmtSec60" in HTML and "IH 권장 분량 도달!" in HTML, "60초 스피킹 타이머")
 check("S.opTimer.running" in HTML and "S.opTimer.hit" in HTML, "60초 타이머가 전역 tick 하나로 동작(별도 setInterval 없음)")
 check("icons: { a: '🔥', b: '✨' }" in HTML and "icons: { a: '🔥', b: '✨' }" in GS and "function cleanIcon" in HTML and "function cleanIcon_" in GS, "파트너 아이콘 기본값·검증(앱·서버)")
@@ -316,9 +322,13 @@ check('v1.5.0' in read(ROOT / "README.md"), "README v1.5.0 안내")
 
 # v1.5.1: JLPT 이름 동적 반영 · 후리가나(읽기)·예문 · ja-JP TTS · 겨울철 실내 운동 팁
 check('v1.5.1' in HTML, "앱 이력 v1.5.1 유지")
-check('v1.6.0' in HTML and 'letsgo-v1.6.0' in sw, "앱·캐시 버전 v1.6.0")
+check('v1.7.0' in HTML and 'letsgo-v1.7.0' in sw, "앱·캐시 버전 v1.7.0")
+check('v1.6.0' in HTML, "v1.6.0 이력 유지")
 check('v1.5.1' in read(ROOT / "README.md"), "README v1.5.1 안내 유지")
-check("label: 'N2 · ' + nameOf('a')" in HTML and "label: 'N1 · ' + nameOf('b')" in HTML, "JLPT N2·N1 토글이 설정 프로필 이름을 따른다")
+check('v1.7.0' in read(ROOT / "README.md"), "README v1.7.0 안내")
+check("label: 'N1 · ' + nameOf('a')" in HTML and "label: 'N2 · ' + nameOf('b')" in HTML, "JLPT N1·N2 토글이 설정 프로필 이름을 따른다(A=N1·B=N2)")
+check("function jlptDefaultLevel(who) { return who === 'a' ? 'N1' : 'N2'; }" in HTML and "S.jlptLevel = jlptDefaultLevel(v)" in HTML, "파트너 전환 시 기본 레벨 A=N1·B=N2")
+check("function jlptHasKanji(c)" in HTML and "showYomi = jlptHasKanji(card)" in HTML and "if (jlptHasKanji(card)) kids.push(el('div', { cls: 'jlpt-yomi'" in HTML, "한자 있는 카드에만 읽기 힌트·읽기 배지 표시")
 check("'N2 · 파트너 A'" not in HTML and "'N1 · 파트너 B'" not in HTML, "JLPT 토글에 하드코딩 파트너 A/B 없음")
 check("yomi: 'よゆう'" in HTML and "yomi: 'がち'" in HTML and "yomi: 'っぽい'" in HTML and "exYomi:" in HTML, "JLPT 카드 yomi·예문 읽기 데이터")
 check("function jlptDeckCard" in HTML and "jlptSpeakBtn(card.yomi, '일본어 발음 듣기')" in HTML and "jlptSpeakBtn(card.jp, '일본어 예문 듣기')" in HTML, "JLPT 카드 ja-JP 발음 버튼")
@@ -354,8 +364,11 @@ IH_BLOCK = block(HTML, "var IH_EPISODES = [", "var EXAMS = [")
 _ih_banned = ["포항", "영남", "대기업", "9598", "010-", "kimgwanhun", "yu.ac.kr", "@"]
 _ih_hits = [w for w in _ih_banned if w in IH_BLOCK]
 check(not _ih_hits, "IH 만능 스크립트·롤플레이에 개인정보 0건(공용 템플릿)", ", ".join(_ih_hits))
-check("❌" not in IH_BLOCK and "[내 장소/활동]" in IH_BLOCK and IH_BLOCK.count("demo:") == 5, "IH 템플릿 5종(에피소드 3·롤플레이 2) + 빈칸")
-check(IH_BLOCK.count("steps:") == 5 and IH_BLOCK.count("title:") == 5, "IH 템플릿마다 제목·4단계")
+_opic_text = read(ROOT / "opic-bank.js")
+_opic_hits = [w for w in _ih_banned if w in _opic_text]
+check(not _opic_hits, "opic-bank.js 오픽 표현에 개인정보 0건(공용 학습 데이터)", ", ".join(_opic_hits))
+check("❌" not in IH_BLOCK and "[내 장소/활동]" in IH_BLOCK and IH_BLOCK.count("demo:") == 14, "IH 템플릿 14종(에피소드 8·롤플레이 6) + 빈칸")
+check(IH_BLOCK.count("steps:") == 14 and IH_BLOCK.count("title:") == 14, "IH 템플릿마다 제목·4단계")
 
 # 마스코트 정적 PNG 8장: 원본 SVG 기준으로 생성해 assets/mascots 에 둔다
 mascot_problems = []
@@ -399,21 +412,47 @@ check((ROOT / "icon-192.png").exists() and (ROOT / "icon-512.png").exists() and 
 # 콘텐츠 수량·시험 정보
 ctx4 = new_ctx()
 ctx4.eval(BANK_JS)
+ctx4.eval(OPIC_BANK_JS)
 ctx4.eval(DATA_JS)
-counts = json.loads(ctx4.eval("JSON.stringify({opic: DATA.opic.length, fire: DATA.fireCards.length, acct: DATA.acctCards.length, jlpt: DATA.jlptCards.length, jlptBank: DATA.jlptBank.length, jlptN2: DATA.jlptBank.filter(function(c){return c.level==='N2';}).length, jlptN1: DATA.jlptBank.filter(function(c){return c.level==='N1';}).length, cock: DATA.cock.length, q: DATA.questions.length, exams: DATA.exams.length, listening: DATA.jlptListening.length, checklist: DATA.jlptChecklist.length})"))
-check(counts["opic"] >= 40, "오픽 표현 40개 이상", str(counts["opic"]))
+counts = json.loads(ctx4.eval("JSON.stringify({opic: DATA.opic.length, opicTopics: DATA.opicTopics.length, opicIds: DATA.opic.map(function(c){return c.id;}), opicBank: (typeof OPIC_BANK !== 'undefined' ? OPIC_BANK.items.length : 0), ihEp: DATA.ihEpisodes.length, ihRp: DATA.ihRoleplay.length, fire: DATA.fireCards.length, acct: DATA.acctCards.length, jlpt: DATA.jlptCards.length, jlptBank: DATA.jlptBank.length, jlptN2: DATA.jlptBank.filter(function(c){return c.level==='N2';}).length, jlptN1: DATA.jlptBank.filter(function(c){return c.level==='N1';}).length, n2cat: ['kanji','vocab','grammar','reading'].map(function(k){return DATA.jlptBank.filter(function(c){return c.level==='N2'&&c.cat===k;}).length;}), n1cat: ['kanji','vocab','grammar','reading'].map(function(k){return DATA.jlptBank.filter(function(c){return c.level==='N1'&&c.cat===k;}).length;}), cock: DATA.cock.length, q: DATA.questions.length, exams: DATA.exams.length, listening: DATA.jlptListening.length, checklist: DATA.jlptChecklist.length})"))
+check(counts["opic"] == 150 and counts["opicBank"] == 100, "오픽 표현 150개(기존 50 + opic-bank.js 100)", str(counts["opic"]))
+check(counts["opicIds"][:50] == ["op%d" % i for i in range(1, 51)] and counts["opicIds"][50] == "op51" and counts["opicIds"][-1] == "op150", "오픽 기존 op1~op50 순서 보존 + op51~op150 추가")
+check(counts["opicTopics"] == 8 and counts["ihEp"] == 8 and counts["ihRp"] == 6, "오픽 주제 8개 · IH 에피소드 8틀 · 롤플레이 6패턴", f"topics {counts['opicTopics']} · {counts['ihEp']} · {counts['ihRp']}")
 check(counts["fire"] >= 20, "소방 필답 카드 20개 이상", str(counts["fire"]))
 check(counts["acct"] >= 15, "회계 카드 15개 이상", str(counts["acct"]))
 check(counts["jlpt"] >= 10, "JLPT 카드 10개 이상", str(counts["jlpt"]))
 check(counts["jlpt"] == 16, "기존 JLPT 카드 16장 보존", str(counts["jlpt"]))
-check(counts["jlptBank"] >= 400, "JLPT 문항 은행 400문항 이상(기존 16장 포함)", str(counts["jlptBank"]))
-check(220 <= counts["jlptN2"] <= 250 and 180 <= counts["jlptN1"] <= 220, "JLPT 레벨 분포(N2 220~250 · N1 180~220)", f"N2 {counts['jlptN2']} · N1 {counts['jlptN1']}")
+check(counts["jlptBank"] == 1000, "JLPT 문항 은행 1,000문항(기존 16장 포함)", str(counts["jlptBank"]))
+check(counts["jlptN2"] == 548 and counts["jlptN1"] == 452, "JLPT 레벨 분포(N2 548 · N1 452)", f"N2 {counts['jlptN2']} · N1 {counts['jlptN1']}")
+check(counts["n2cat"] == [193, 192, 108, 55] and counts["n1cat"] == [160, 150, 97, 45], "JLPT 영역 분포(N2 193/192/108/55 · N1 160/150/97/45)", f"{counts['n2cat']} / {counts['n1cat']}")
 check(counts["listening"] >= 8 and counts["checklist"] >= 6, "청해 리소스·체크리스트 데이터", f"{counts['listening']} · {counts['checklist']}")
 _bank_ctx = new_ctx()
 _bank_ctx.eval(BANK_JS)
-_bank_info = json.loads(_bank_ctx.eval("JSON.stringify({n: JLPT_BANK.items.length, ids: JLPT_BANK.items.map(function(c){return c.id;}), first: JLPT_BANK.items[0].id, last: JLPT_BANK.items[JLPT_BANK.items.length-1].id, legacy: JLPT_BANK.items.filter(function(c){return /^jl([1-9]|1[0-6])$/.test(c.id);}).length, emptyYomi: JLPT_BANK.items.filter(function(c){return c.cat!=='reading' && !c.yomi;}).length, badYomi: JLPT_BANK.items.filter(function(c){return c.cat!=='reading' && !/^[\u3041-\u3096\u30fc]+$/.test(c.yomi||'');}).length, badEx: JLPT_BANK.items.filter(function(c){return c.cat!=='reading' && !/^[\u3041-\u3096\u30fc\s、]+$/.test(c.exYomi||'');}).length})"))
-check(_bank_info["n"] >= 400 and _bank_info["first"] == "jl17" and _bank_info["legacy"] == 0, "jlpt-bank.js 새 문항 400+ · jl17~ 시작 · jl1~16 미중복", f"{_bank_info['n']} ({_bank_info['first']}~{_bank_info['last']})")
+_bank_info = json.loads(_bank_ctx.eval("""JSON.stringify({
+  n: JLPT_BANK.items.length,
+  ids: JLPT_BANK.items.map(function(c){return c.id;}),
+  first: JLPT_BANK.items[0].id,
+  last: JLPT_BANK.items[JLPT_BANK.items.length-1].id,
+  legacy: JLPT_BANK.items.filter(function(c){return /^jl([1-9]|1[0-6])$/.test(c.id);}).length,
+  newCount: JLPT_BANK.items.filter(function(c){return Number(c.id.slice(2)) >= 447;}).length,
+  version: JLPT_BANK.version,
+  emptyYomi: JLPT_BANK.items.filter(function(c){return c.cat!=='reading' && !c.yomi;}).length,
+  badYomi: JLPT_BANK.items.filter(function(c){return c.cat!=='reading' && !/^[\u3041-\u3096\u30fc]+$/.test(c.yomi||'');}).length,
+  badEx: JLPT_BANK.items.filter(function(c){return c.cat!=='reading' && !/^[\u3041-\u3096\u30fc\s、]+$/.test(c.exYomi||'');}).length,
+  qDup: (function(){var s={},d=0;JLPT_BANK.items.forEach(function(c){if(c.cat==='reading')return;var k=c.level+'|'+c.cat+'|'+c.q;if(s[k])d++;s[k]=1;});return d;})(),
+  qGlobalDup: (function(){var s={},d=0;JLPT_BANK.items.forEach(function(c){if(c.cat==='reading')return;var k=c.q;if(s[k])d++;s[k]=1;});return d;})(),
+  formDup: (function(){var s={},d=0;JLPT_BANK.items.forEach(function(c){if(c.cat!=='grammar')return;var k=c.level+'|'+c.form;if(s[k])d++;s[k]=1;});return d;})(),
+  badBlank: JLPT_BANK.items.filter(function(c){return c.cat==='grammar' && (c.blank.indexOf('（　）')<0 || c.blank.replace('（　）', c.form)!==c.jp);}).length,
+  badReading: JLPT_BANK.items.filter(function(c){return c.cat==='reading' && (c.opts.length!==4 || new Set(c.opts).size!==4 || c.ans<0 || c.ans>3 || c.a!==c.opts[c.ans]);}).length,
+  svcSeq: JLPT_BANK.items.every(function(c,i){var n=Number(c.id.slice(2));return n===i+17;}),
+  oldRange: JLPT_BANK.items.filter(function(c){var n=Number(c.id.slice(2));return n>=17 && n<=446;}).length
+})"""))
+check(_bank_info["n"] == 984 and _bank_info["first"] == "jl17" and _bank_info["last"] == "jl1000" and _bank_info["legacy"] == 0, "jlpt-bank.js 984문항 · jl17~jl1000 · jl1~16 미중복", f"{_bank_info['n']} ({_bank_info['first']}~{_bank_info['last']})")
+check(_bank_info["newCount"] == 554 and _bank_info["oldRange"] == 430 and _bank_info["svcSeq"] and _bank_info["version"] == "v1.7.0", "v1.7.0 새 문항 554개 추가 · 기존 jl17~jl446 보존 · 번호 연속", f"new {_bank_info['newCount']} · old {_bank_info['oldRange']}")
 check(len(set(_bank_info["ids"])) == len(_bank_info["ids"]), "jlpt-bank.js id 중복 없음")
+check(_bank_info["qDup"] == 0 and _bank_info["qGlobalDup"] == 0, "jlpt-bank.js 문제 중복 0(레벨·영역별·전체 단어)", f"{_bank_info['qDup']} / {_bank_info['qGlobalDup']}")
+check(_bank_info["formDup"] == 0 and _bank_info["badBlank"] == 0, "jlpt-bank.js 문법 form 중복 0 · 빈칸 복원 일치", f"{_bank_info['formDup']} / {_bank_info['badBlank']}")
+check(_bank_info["badReading"] == 0, "jlpt-bank.js 독해 보기 4개 고유 · 정답 index·a 일치", str(_bank_info["badReading"]))
 check(_bank_info["emptyYomi"] == 0 and _bank_info["badYomi"] == 0, "jlpt-bank.js 모든 한자·어휘·문법에 히라가나 yomi", str(_bank_info["badYomi"]))
 check(_bank_info["badEx"] == 0, "jlpt-bank.js 모든 예문 읽기(exYomi)가 히라가나+공백+、", str(_bank_info["badEx"]))
 check(counts["cock"] == 40, "조주기능사 40종", str(counts["cock"]))

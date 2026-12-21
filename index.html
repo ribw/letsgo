@@ -1035,6 +1035,7 @@
 
 <div id="toast" class="toast" role="status"></div>
 <script src="./jlpt-bank.js"></script>
+<script src="./opic-bank.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1053,7 +1054,7 @@
       { id: 'travel', name: '여행' },
       { id: 'surprise', name: '돌발·경험' },
       { id: 'filler', name: '필러·연결어' }
-    ];
+    ].concat((typeof OPIC_BANK !== 'undefined' && OPIC_BANK && Array.isArray(OPIC_BANK.topics)) ? OPIC_BANK.topics : []);
     var OPIC = [
       ['daily', 'I am a big fan of ~', '~을 정말 좋아해요', 'I am a big fan of horror movies, so I watch one every weekend.', '좋아하는 것을 말할 때 제일 먼저 쓸 수 있는 문장. 뒤에 명사만 붙이면 된다.'],
       ['daily', 'I usually wind down by ~', '보통 ~하면서 긴장을 풀어요', 'I usually wind down by listening to music in my room.', 'wind down = 하루를 정리하며 쉬다. 습관 질문에 그대로 쓴다.'],
@@ -1107,7 +1108,7 @@
       ['filler', 'The thing is, ~', '문제는 ~라는 거예요', 'The thing is, I do not have much free time these days.', '이유를 꺼낼 때 쓴다.']
     ].map(function (r, i) {
       return { id: 'op' + (i + 1), topic: r[0], en: r[1], ko: r[2], ex: r[3], tip: r[4] };
-    });
+    }).concat((typeof OPIC_BANK !== 'undefined' && OPIC_BANK && Array.isArray(OPIC_BANK.items)) ? OPIC_BANK.items : []);
 
     /* ---------- 오픽 서베이 가이드 ---------- */
     var SURVEY = [
@@ -1611,6 +1612,66 @@
           ['내 생각', 'Personally, I think this change is [좋다/아쉽다] because [이유].']
         ],
         demo: 'My neighborhood has changed a lot since I was young. When I was younger, there was only a small playground here, and people usually walked to the next town for shopping. Now there are several cafes and a big supermarket, so many families come here on weekends. Personally, I think this change is great because everything is more convenient, even though it is a little busier than before.'
+      },
+      {
+        id: 'work',
+        title: '④ 직장·학업 (업무·수업)',
+        flow: '상황 설명 → 하는 일 → 보람/고민 → 다짐',
+        steps: [
+          ['도입', 'I would like to talk about my [직장/학교] life these days.'],
+          ['상황', 'I am currently [하고 있는 일/전공], and I usually spend my time [주요 활동].'],
+          ['보람·고민', 'What I find rewarding is [보람]. On the other hand, [고민/어려움] can be a bit challenging.'],
+          ['다짐', 'To handle it better, I try to [노력]. I hope to [목표/바람].']
+        ],
+        demo: 'I would like to talk about my school life these days. I am currently majoring in engineering, and I usually spend my time working on team projects. What I find rewarding is learning how to solve problems with other people. On the other hand, meeting tight deadlines can be a bit challenging. To handle it better, I try to manage my schedule in advance. I hope to gain more experience before I graduate.'
+      },
+      {
+        id: 'tech',
+        title: '⑤ 기술·SNS (앱·기기)',
+        flow: '어떤 도구 → 쓰는 방법 → 좋은 점 → 주의점',
+        steps: [
+          ['도입', 'These days, I use [앱/기기 이름] almost every day.'],
+          ['사용법', 'I usually use it to [하는 일]. For example, I use it when I [상황].'],
+          ['좋은 점', 'The best part is that [장점]. It really saves me [시간/노력].'],
+          ['주의점', 'However, I have to be careful not to [주의점]. So I set a limit on [규칙].']
+        ],
+        demo: 'These days, I use a note-taking app almost every day. I usually use it to organize my schedule and ideas. For example, I use it when I am in class or on the bus. The best part is that it syncs to all my devices. It really saves me a lot of time. However, I have to be careful not to spend too much time looking at my screen. So I set a limit on screen time after nine.'
+      },
+      {
+        id: 'health',
+        title: '⑥ 건강·운동 (루틴·계기)',
+        flow: '운동 계기 → 루틴 → 변화 → 목표',
+        steps: [
+          ['도입', 'I have been trying to stay healthy by [운동/습관].'],
+          ['계기', 'I started it because I wanted to [계기/목표].'],
+          ['루틴·변화', 'Now I usually do it [빈도] for about [시간]. Since then, I have felt [변화].'],
+          ['목표', 'My goal is to keep doing it consistently and [목표].']
+        ],
+        demo: 'I have been trying to stay healthy by walking in the park. I started it because I wanted to build stamina and relieve stress after work. Now I usually do it about three times a week for forty minutes. Since then, I have felt much more refreshed and slept better. My goal is to keep doing it consistently and maybe run a short race next year.'
+      },
+      {
+        id: 'food',
+        title: '⑦ 음식·카페 (맛집·카페)',
+        flow: '좋아하는 곳 → 묘사 → 기억 → 추천',
+        steps: [
+          ['도입', 'One of my favorite things is [음식/카페] near [장소].'],
+          ['묘사', 'It is [분위기/맛] and I usually order [메뉴].'],
+          ['기억', 'I remember one time when [경험]. It was [느낌] because [이유].'],
+          ['추천', 'I would definitely recommend it to anyone who likes [취향].']
+        ],
+        demo: 'One of my favorite things is a small noodle shop near my house. It is cozy and quite popular, and I usually order the basic noodle soup with extra vegetables. I remember one time when the owner gave me a free dumpling because it was my first visit. It was a nice surprise because I did not expect anything extra. I would definitely recommend it to anyone who likes simple local food.'
+      },
+      {
+        id: 'weather',
+        title: '⑧ 날씨·돌발 상황 (계획 변경)',
+        flow: '그날의 날씨 → 달라진 계획 → 대처 → 느낀 점',
+        steps: [
+          ['도입', 'I remember a day when [날씨/상황] changed all my plans.'],
+          ['상황', 'I had planned to [원래 계획], but suddenly [돌발 상황].'],
+          ['대처', 'So I changed my plan and decided to [대처].'],
+          ['느낀 점', 'Looking back, it was [결과/느낌], and now I always [배운 점].']
+        ],
+        demo: 'I remember a day when heavy rain changed all my plans. I had planned to go hiking with my friends, but suddenly it started pouring in the morning. So I changed my plan and decided to visit a small museum instead. Looking back, it was actually a great day, and now I always check the weather forecast before I go out.'
       }
     ];
     var IH_ROLEPLAY = [
@@ -1637,6 +1698,54 @@
           ['확인', 'Which one works best for you? Please let me know, and I will fix it right away.']
         ],
         demo: 'I am really sorry, but there is a problem with my reservation for Saturday. The thing is, my schedule changed at the last minute. One option is to move it to Sunday afternoon. Another option is to change it to a shorter session on Saturday morning. Which one works best for you? Please let me know, and I will fix it right away.'
+      },
+      {
+        id: 'rp13',
+        title: '③ 13번 · 예약 확인·변경',
+        flow: '인사 → 예약 확인 → 변경 요청 → 대안 확인',
+        steps: [
+          ['인사', 'Hello, this is [이름] calling about my reservation.'],
+          ['예약 확인', 'I booked a [장소/서비스] for [날짜] at [시간] under the name [이름].'],
+          ['변경 요청', 'Unfortunately, I need to change it to [새 날짜/시간] because [이유].'],
+          ['대안 확인', 'Could you check if that is available? If not, could you suggest another time?']
+        ],
+        demo: 'Hello, this is Mina calling about my reservation. I booked a hair salon appointment for Saturday at two under the name Kim. Unfortunately, I need to change it to Sunday afternoon because I have a family event. Could you check if that is available? If not, could you suggest another time?'
+      },
+      {
+        id: 'rp13b',
+        title: '④ 13번 · 친구와 약속 조율',
+        flow: '인사 → 약속 제안 → 내 사정 → 대안 제시',
+        steps: [
+          ['인사', 'Hi [친구], how is it going? I was wondering if you are free this [요일].'],
+          ['제안', 'I was thinking we could [활동] together around [시간].'],
+          ['사정', 'The thing is, I have to [사정] in the afternoon, so [시간] might be a little tight.'],
+          ['대안', 'Would it work if we met a bit later or on [다른 날] instead?']
+        ],
+        demo: 'Hi Jina, how is it going? I was wondering if you are free this Saturday. I was thinking we could watch a movie together around three. The thing is, I have to finish some errands in the afternoon, so three might be a little tight. Would it work if we met a bit later or on Sunday instead?'
+      },
+      {
+        id: 'rp13c',
+        title: '⑤ 13번 · 제품 고장·환불 요청',
+        flow: '인사 → 문제 설명 → 요청 → 증빙·확인',
+        steps: [
+          ['인사', 'Hello, I am calling about a [제품] I bought at your store last [시기].'],
+          ['문제', 'When I opened it, I noticed that [고장/문제].'],
+          ['요청', 'I would like to either [환불/교환] it. Is that possible?'],
+          ['확인', 'I still have the receipt and the original box. What do I need to bring?']
+        ],
+        demo: 'Hello, I am calling about a coffee maker I bought at your store last week. When I opened it, I noticed that the water does not heat up at all. I would like to either exchange it or get a refund. Is that possible? I still have the receipt and the original box. What do I need to bring?'
+      },
+      {
+        id: 'rp13d',
+        title: '⑥ 13번 · 과거와 현재 비교',
+        flow: '과거 습관 → 지금의 변화 → 이유 → 의견',
+        steps: [
+          ['도입', 'When I was younger, I used to [과거 습관].'],
+          ['현재', 'Nowadays, I usually [현재 모습] instead.'],
+          ['이유', 'The main reason is that [변화의 이유].'],
+          ['의견', 'Overall, I think the change has been [긍정/부정] because [이유].']
+        ],
+        demo: 'When I was younger, I used to spend my evenings playing video games with my friends. Nowadays, I usually go for a walk or read a book instead. The main reason is that I started working and I need some quiet time to relax. Overall, I think the change has been good for me because I feel healthier and sleep better.'
       }
     ];
 
@@ -2668,7 +2777,7 @@
     who: 'a',
     track: 'joju',
     acctExam: 'acct1',
-    jlptLevel: 'N2',
+    jlptLevel: 'N1',
     jlptShowYomi: false, /* v1.5.1: JLPT 앞면 읽기 힌트 표시(메모리 전용) */
     jlptSub: 'study',    /* v1.6.0: study(학습) | tools(실전 도구) */
     jlptCat: 'all',      /* all | kanji | vocab | grammar | reading */
@@ -2676,7 +2785,7 @@
     jlptSess: null,      /* 오늘 복습 세션 {ids, idx, total, good, again, hard, done} — 메모리 전용 */
     jlptQuiz: null,      /* 실전 4지선다 {kind, q, pick, showText} — 메모리 전용 */
     jlptStore: null,     /* letsgo.jlpt.v1: SRS·오늘 신규 수·퀴즈 통계·모의점수·체크리스트 */
-    jlptTimer: { level: 'N2', part: 'lang', running: false, endAt: 0, remain: 0, done: false },
+    jlptTimer: { level: 'N1', part: 'lang', running: false, endAt: 0, remain: 0, done: false },
     jlptMockLevel: 'N2',
     jlptMockDraft: { lang: '', read: '', listen: '' },
     langTrack: 'opic',   /* 어학 탭 내부: opic | jlpt (v1.3.3) */
@@ -3648,8 +3757,16 @@
       chips
     ]);
   }
+  function jlptDefaultLevel(who) { return who === 'a' ? 'N1' : 'N2'; } /* v1.7.0: A=N1 · B=N2 */
   function pickWho(v) {
     S.who = v;
+    /* v1.7.0: 파트너를 바꾸면 그 사람의 기본 레벨(A→N1 · B→N2)로 맞춘다. 토글은 언제든 전환 가능 */
+    S.jlptLevel = jlptDefaultLevel(v);
+    S.jlptMockLevel = S.jlptLevel;
+    S.jlptSet = 0; S.jlptSess = null; S.jlptQuiz = null;
+    S.jlptTimer.level = S.jlptLevel; S.jlptTimer.running = false; S.jlptTimer.done = false;
+    S.jlptTimer.remain = (typeof jlptTotalSec === 'function' ? jlptTotalSec(S.jlptLevel, S.jlptTimer.part) : 0);
+    S.jlptTimer.endAt = 0;
     var f = S.state.settings.focus[v] || [];
     if (f.length && !Core.inList(S.track, f)) S.track = f[0];
     render();
@@ -4577,12 +4694,14 @@
     var kids = [
       el('p', { cls: 'tiny muted', text: '40~60초 분량 · 대괄호 [ ] 빈칸만 내 장소·활동으로 바꿔 말해요.' })
     ];
-    kids.push(el('div', { cls: 'kicker', text: '만능 에피소드 틀 3종' }));
+    var epN = (DATA.ihEpisodes || []).length;
+    var rpN = (DATA.ihRoleplay || []).length;
+    kids.push(el('div', { cls: 'kicker', text: '만능 에피소드 틀 ' + epN + '종' }));
     (DATA.ihEpisodes || []).forEach(function (it) { kids.push(ihPatternAcc(it)); });
-    kids.push(el('div', { cls: 'kicker', text: '롤플레이(11~13번) 핵심 패턴 2종' }));
+    kids.push(el('div', { cls: 'kicker', text: '롤플레이(11~13번) 핵심 패턴 ' + rpN + '종' }));
     (DATA.ihRoleplay || []).forEach(function (it) { kids.push(ihPatternAcc(it)); });
     kids.push(el('p', { cls: 'tiny muted', attrs: { style: 'margin-top:10px' }, text: '팁 · 1번 자기소개는 채점 제외, 11~13번 롤플레이는 건너뛰면 감점이 커요. 난이도 5 선택을 권장해요.' }));
-    return cardEl('IH 만능 스크립트·롤플레이', el('span', { cls: 'right', text: '3틀 · 2패턴' }), kids, null, 'book');
+    return cardEl('IH 만능 스크립트·롤플레이', el('span', { cls: 'right', text: epN + '틀 · ' + rpN + '패턴' }), kids, null, 'book');
   }
 
   /* ---------- 60초 스피킹 타이머 (v1.3.3) — 00:00 → 00:60, 40초부터 IH 권장 분량 ---------- */
@@ -5293,8 +5412,8 @@
   function jlptView(today) {
     var wrap = el('div', { cls: 'stack' });
     /* v1.5.1: 하드코딩된 '파트너 A/B' 대신 설정의 프로필 이름을 그대로 따른다 */
-    wrap.appendChild(chipRow([{ v: 'N2', label: 'N2 · ' + nameOf('a') }, { v: 'N1', label: 'N1 · ' + nameOf('b') }], S.jlptLevel, function (v) {
-      S.jlptLevel = v; S.jlptSet = 0; S.jlptSess = null; S.jlptQuiz = null;
+    wrap.appendChild(chipRow([{ v: 'N1', label: 'N1 · ' + nameOf('a') }, { v: 'N2', label: 'N2 · ' + nameOf('b') }], S.jlptLevel, function (v) {
+      S.jlptLevel = v; S.jlptMockLevel = v; S.jlptSet = 0; S.jlptSess = null; S.jlptQuiz = null;
       var st = S.decks['jlpt']; if (st) { st.idx = 0; st.open = false; }
       S.jlptTimer.level = v; S.jlptTimer.running = false; S.jlptTimer.done = false;
       S.jlptTimer.remain = jlptTotalSec(v, S.jlptTimer.part); S.jlptTimer.endAt = 0;
@@ -5333,6 +5452,10 @@
   function jlptWord(c) {
     /* 앞면에는 괄호 속 읽기를 뺀 한자·표현만 보여 주고, 읽기는 힌트·뒷면에서 보여 준다 */
     return String(c.q || '').replace(/\s*[（(][^）)]*[）)]\s*$/, '');
+  }
+  /* v1.7.0: q 에 실제 한자가 있을 때만 읽기 힌트·읽기 배지를 보여 준다(순수 가나 표현 중복 제거) */
+  function jlptHasKanji(c) {
+    return /[一-龯々]/.test(String((c && c.q) || ''));
   }
   function jlptSpeakBtn(text, label) {
     return el('button', {
@@ -5489,15 +5612,16 @@
         jlptSpeakBtn(card.passage || card.jp || '', '지문 듣기')
       ]));
     } else {
+      var showYomi = jlptHasKanji(card);
       kids.push(el('div', { cls: 'front', text: jlptWord(card) }));
-      if (S.jlptShowYomi) kids.push(el('div', { cls: 'jlpt-hint', text: '읽기 힌트 · ' + card.yomi }));
+      if (showYomi && S.jlptShowYomi) kids.push(el('div', { cls: 'jlpt-hint', text: '읽기 힌트 · ' + card.yomi }));
       kids.push(el('div', { cls: 'flash-foot' }, [
         el('span', { cls: 'hint', text: '탭해서 뜻·예문 보기' }),
         jlptSpeakBtn(card.yomi, '일본어 발음 듣기'),
-        el('button', {
+        showYomi ? el('button', {
           cls: 'yomi-toggle', attrs: { type: 'button' },
           on: { click: function (e) { stop(e); S.jlptShowYomi = !S.jlptShowYomi; render(); } }
-        }, [S.jlptShowYomi ? '읽기 숨기기' : '읽기 힌트'])
+        }, [S.jlptShowYomi ? '읽기 숨기기' : '읽기 힌트']) : null
       ]));
     }
     return el('div', { cls: 'flash', attrs: { role: 'button' }, on: { click: onOpen } }, kids);
@@ -5513,7 +5637,7 @@
       kids.push(el('div', { cls: 'ex jlpt-ex' }, [el('div', { cls: 'jlpt-ex-ko', text: '해석 · ' + card.ko })]));
       if (card.tip) kids.push(el('div', { cls: 'tip', text: '해설 · ' + card.tip }));
     } else {
-      kids.push(el('div', { cls: 'jlpt-yomi', text: '읽기 · ' + card.yomi }));
+      if (jlptHasKanji(card)) kids.push(el('div', { cls: 'jlpt-yomi', text: '읽기 · ' + card.yomi }));
       kids.push(el('div', { cls: 'back', attrs: { style: 'font-size:18px' }, text: card.a }));
       kids.push(el('div', { cls: 'ex jlpt-ex' }, [
         el('div', { cls: 'jlpt-ex-head' }, [
@@ -6568,14 +6692,14 @@
     ], null, 'moon'));
 
     /* 정보 */
-    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.6.0' }), [
+    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.7.0' }), [
       el('div', { cls: 'tbody' }, [
         trow('시험 정보', '2026-12-18 확인 · 응시 전 시행처 공고 재확인'),
         trow('개인정보', '코드에 실명·PIN·주소 없음 · 기본 이름 파트너 A/B'),
         trow('보안', 'PIN·토큰은 POST 본문으로만 · 첫 PIN은 관리자 코드 필요'),
         trow('저장', '이 기기(localStorage) + 연결 시 내 Apps Script'),
-        trow('JLPT 학습', 'SRS·모의점수·체크리스트는 기기 로컬(letsgo.jlpt.v1) · 문항 446개'),
-        trow('버전', 'v1.6.0 · 2026-12-22')
+        trow('JLPT 학습', 'SRS·모의점수·체크리스트는 기기 로컬(letsgo.jlpt.v1) · 문항 1,000개 · 오픽 표현 150개'),
+        trow('버전', 'v1.7.0 · 2026-12-22')
       ])
     ], null, 'info'));
 

@@ -141,7 +141,7 @@ t('오픽 카드: 외웠어요 → 상태 저장 + 다음 카드', function () {
   __els['tabOpic'].click();
   click('외웠어요');
   eq(cardsWithMark('a', 2).length, 1);
-  yes(viewText().indexOf('1/50') >= 0, '카드 카운터');
+  yes(viewText().indexOf('1/150') >= 0, '카드 카운터(표현 암기 1/150)');
 });
 
 t('오픽 퀴즈: 시작하면 보기 4개, 하나 고르면 기록', function () {
@@ -364,7 +364,7 @@ t('오늘: 우리 진행 현황판이 두 사람을 전환 없이 보여 준다'
   var rows = byClass('cmp-row');
   eq(rows.length, 4, '지표 4줄');
   rows.forEach(function (r) { eq(r.children.length, 3, '지표 + 두 사람'); });
-  yes(v.indexOf('외운 표현') >= 0 && v.indexOf('/50') >= 0, '오픽 50개 기준');
+  yes(v.indexOf('외운 표현') >= 0 && v.indexOf('/150') >= 0, '오픽 150개 기준');
 });
 
 t('오늘: 체크하면 현황판 숫자가 그 자리에서 바뀐다', function () {
@@ -1031,13 +1031,13 @@ t('v1.3.3 어학 탭: 오픽(IH)↔JLPT(N2·N1) 세그먼트로 전환된다', f
   click('오픽 (IH)', true);
   yes(viewText().indexOf('표현 암기장') >= 0, '오픽 유지');
   click('JLPT (N2·N1)', true);
-  yes(viewText().indexOf('JLPT N2') >= 0, 'JLPT N2 카드');
-  yes(viewText().indexOf('N2 · 테스트A') >= 0 && viewText().indexOf('N1 · 파트너 B') >= 0, 'N2·N1 토글(설정 이름 반영)');
-  yes(viewText().indexOf('JLPT N2 실전 문항') >= 0, 'JLPT 실전 문항 카드');
+  yes(viewText().indexOf('JLPT N1') >= 0, 'JLPT N1 카드(파트너 A 기본 N1)');
+  yes(viewText().indexOf('N1 · 테스트A') >= 0 && viewText().indexOf('N2 · 파트너 B') >= 0, 'N1·N2 토글(설정 이름 반영 · A=N1·B=N2)');
+  yes(viewText().indexOf('JLPT N1 실전 문항') >= 0, 'JLPT 실전 문항 카드');
   yes(viewText().indexOf('오늘 복습') >= 0, '상단 SRS 오늘 복습');
   yes(viewText().indexOf('단원별 진도') >= 0, 'JLPT 단원 체크');
-  click('N1 · 파트너 B', true);
-  yes(viewText().indexOf('JLPT N1') >= 0, 'N1 전환');
+  click('N2 · 파트너 B', true);
+  yes(viewText().indexOf('JLPT N2') >= 0, 'N2 전환');
   click('오픽 (IH)', true);
   yes(viewText().indexOf('표현 암기장') >= 0, '오픽으로 복귀');
 });
@@ -1045,6 +1045,7 @@ t('v1.3.3 어학 탭: 오픽(IH)↔JLPT(N2·N1) 세그먼트로 전환된다', f
 t('v1.3.3 자격증 탭: 3트랙만 보이고 JLPT 는 어학으로 옮겨도 학습 데이터가 보존된다', function () {
   __els['tabOpic'].click();
   if (viewText().indexOf('JLPT N') < 0) click('JLPT (N2·N1)', true);
+  click('N1 · 테스트A', true);
   yes(viewText().indexOf('JLPT N2') >= 0 || viewText().indexOf('JLPT N1') >= 0, 'JLPT 화면');
   /* 카드 암기: 카드를 탭해 뒤집고 「알겠음」 (v1.6.0 SRS) */
   var beforeCards = cardsWithMark('a', 2).length;
@@ -1098,20 +1099,21 @@ t('v1.3.3 오늘 탭: 데이터 키 o·c 그대로, 라벨은 오늘의 어학·
   eq((st().days[todayStr()] && st().days[todayStr()].a.o) || 0, 0, '원래대로');
 });
 
-t('v1.3.3 어학→오픽: IH 만능 스크립트·롤플레이 3틀 2패턴 + TTS + 60초 타이머', function () {
+t('v1.3.3 어학→오픽: IH 만능 스크립트·롤플레이 8틀 6패턴 + TTS + 60초 타이머', function () {
   __now = kstNoonMs();
   __els['tabOpic'].click();
   click('오픽 (IH)', true);
   var v = viewText();
   yes(v.indexOf('IH 만능 스크립트·롤플레이') >= 0, 'IH 카드');
-  yes(v.indexOf('만능 에피소드 틀 3종') >= 0, '에피소드 3종');
-  yes(v.indexOf('롤플레이(11~13번) 핵심 패턴 2종') >= 0, '롤플레이 2종');
-  ['① 일상·취미 (카페·운동)', '② 여행·기억에 남는 경험', '③ 집·동네 변화', '① 11번 · 정보 질문하기', '② 12번 · 문제 해결·대안 제시'].forEach(function (t) {
+  yes(v.indexOf('만능 에피소드 틀 8종') >= 0, '에피소드 8종');
+  yes(v.indexOf('롤플레이(11~13번) 핵심 패턴 6종') >= 0, '롤플레이 6종');
+  yes(v.indexOf('8틀 · 6패턴') >= 0, '헤더 8틀·6패턴');
+  ['① 일상·취미 (카페·운동)', '② 여행·기억에 남는 경험', '③ 집·동네 변화', '④ 직장·학업 (업무·수업)', '⑤ 기술·SNS (앱·기기)', '⑥ 건강·운동 (루틴·계기)', '⑦ 음식·카페 (맛집·카페)', '⑧ 날씨·돌발 상황 (계획 변경)', '① 11번 · 정보 질문하기', '② 12번 · 문제 해결·대안 제시', '③ 13번 · 예약 확인·변경', '④ 13번 · 친구와 약속 조율', '⑤ 13번 · 제품 고장·환불 요청', '⑥ 13번 · 과거와 현재 비교'].forEach(function (t) {
     yes(v.indexOf(t) >= 0, t);
   });
   yes(v.indexOf('[내 장소/활동]') >= 0, '빈칸 템플릿');
   var tts = buttons().filter(function (b) { return textOf(b).trim() === '듣기'; });
-  eq(tts.length, 5, 'TTS 듣기 버튼 5개');
+  eq(tts.length, 14, 'TTS 듣기 버튼 14개(8틀+6패턴)');
   tts[0].click();
   yes(__els['toast'].textContent.indexOf('음성 재생') >= 0, 'TTS 미지원 안내: ' + __els['toast'].textContent);
 
@@ -1278,7 +1280,7 @@ t('v1.5.0 어학: 좌우 스와이프로 표시하고 진행도·세션 완료 �
   __els['tabOpic'].click();
   click('오픽 (IH)', true);
   var seg = byClass('seg').filter(function (s) { return textOf(s).indexOf('새 표현') >= 0; })[0];
-  all(seg, function (n) { return n.tagName === 'BUTTON' && textOf(n).trim().indexOf('전체 50') === 0; })[0].click();
+  all(seg, function (n) { return n.tagName === 'BUTTON' && textOf(n).trim().indexOf('전체 150') === 0; })[0].click();
   var flash = byClass('flash')[0];
   yes(!!flash, '플래시카드');
   yes(cls(flash).indexOf('sw-badges') < 0, '카드 안에 스와이프 배지');
@@ -1343,7 +1345,7 @@ t('v1.5.0 어학: 오픽↔JLPT 를 오가도 보던 위치·필터를 기억한
   eq(ui.opFilter, 'new', '필터가 기기 UI 상태에 저장');
   eq(ui.langTrack, 'opic', '마지막 어학 탭 저장');
   var seg2 = byClass('seg').filter(function (s) { return textOf(s).indexOf('새 표현') >= 0; })[0];
-  all(seg2, function (n) { return n.tagName === 'BUTTON' && textOf(n).trim().indexOf('전체 50') === 0; })[0].click();
+  all(seg2, function (n) { return n.tagName === 'BUTTON' && textOf(n).trim().indexOf('전체 150') === 0; })[0].click();
 });
 
 t('v1.5.0 조주: 헷갈림 깃발 · 헷갈림만 보기 · 랜덤 섞기', function () {
@@ -1455,8 +1457,8 @@ t('v1.5.1 JLPT 토글: 하드코딩 파트너 A/B 대신 설정한 프로필 이
   __els['tabOpic'].click();
   click('JLPT (N2·N1)', true);
   var v = viewText();
-  yes(v.indexOf('N2 · 별이') >= 0, 'N2 토글에 A 이름 반영');
-  yes(v.indexOf('N1 · 달이') >= 0, 'N1 토글에 B 이름 반영');
+  yes(v.indexOf('N1 · 별이') >= 0, 'N1 토글에 A 이름 반영(A=N1)');
+  yes(v.indexOf('N2 · 달이') >= 0, 'N2 토글에 B 이름 반영(B=N2)');
   no(v.indexOf('N2 · 파트너 A') >= 0 || v.indexOf('N1 · 파트너 B') >= 0, '하드코딩 파트너 A/B 없음');
 
   /* 이름을 바꾸면 바로 반영된다 */
@@ -1464,8 +1466,8 @@ t('v1.5.1 JLPT 토글: 하드코딩 파트너 A/B 대신 설정한 프로필 이
   __els['nameB'].value = '해님';
   click('저장', true);
   __els['tabOpic'].click();
-  yes(viewText().indexOf('N1 · 해님') >= 0, '바꾼 이름 즉시 반영');
-  yes(viewText().indexOf('N2 · 별이') >= 0, 'A 이름 유지');
+  yes(viewText().indexOf('N2 · 해님') >= 0, '바꾼 이름 즉시 반영');
+  yes(viewText().indexOf('N1 · 별이') >= 0, 'A 이름 유지');
 
   /* 원래 테스트 기본값(테스트A / 파트너 B)으로 복원 */
   __els['tabSet'].click();
@@ -1484,15 +1486,15 @@ t('v1.5.1 JLPT 카드: 앞뒤 읽기·예문·ja-JP 발음 + v1.6.0 필터/세�
 
   __els['tabOpic'].click();
   click('JLPT (N2·N1)', true);
-  click('N2 · 테스트A', true);
-  click('전체 248', true);
+  click('N2 · 파트너 B', true);
+  click('전체 548', true);
   click('1세트', true);
   var v = viewText();
   yes(v.indexOf('JLPT N2') >= 0, 'JLPT N2 카드');
   yes(v.indexOf('JLPT N2 실전 문항') >= 0, '실전 문항 카드 제목');
   yes(v.indexOf('오늘 복습') >= 0, '상단 SRS 오늘 복습');
   yes(v.indexOf('후리가나 OFF') >= 0, '후리가나 토글');
-  yes(v.indexOf('한자 읽기 83') >= 0 && v.indexOf('어휘 82') >= 0 && v.indexOf('문법 53') >= 0 && v.indexOf('독해 30') >= 0, '영역별 문항 수');
+  yes(v.indexOf('한자 읽기 193') >= 0 && v.indexOf('어휘 192') >= 0 && v.indexOf('문법 108') >= 0 && v.indexOf('독해 55') >= 0, '영역별 문항 수');
   yes(v.indexOf('읽기 힌트') >= 0, '읽기 힌트 버튼');
 
   function nodeIn(root, c) { return all(root, function (n) { return cls(n).indexOf(c) >= 0; })[0] || null; }
@@ -1519,7 +1521,7 @@ t('v1.5.1 JLPT 카드: 앞뒤 읽기·예문·ja-JP 발음 + v1.6.0 필터/세�
 
   /* 첫 세트 20장을 한 바퀴 돌며 앞면(괄호 읽기 제외)·뒷면(읽기·뜻·예문·예문 읽기·예문 뜻·ja-JP) 확인 */
   var expected = ['余裕', '断る', '〜がち', '〜っぽい', '取り組む', '通勤', '反省', '〜に限らず'];
-  var seenFront = {}, seenYomi = {};
+  var seenFront = {}, seenYomi = {}, kanjiCount = 0;
   for (var i = 0; i < 20; i++) {
     var face = byClass('flash')[0];
     var frontEl = nodeIn(face, 'front');
@@ -1527,15 +1529,21 @@ t('v1.5.1 JLPT 카드: 앞뒤 읽기·예문·ja-JP 발음 + v1.6.0 필터/세�
     var ft = textOf(frontEl).replace(/^\s+|\s+$/g, '');
     yes(ft.indexOf('(') < 0 && ft.indexOf('（') < 0, '앞면에 괄호 읽기 없음: ' + ft);
     seenFront[ft] = 1;
+    var hasKanji = /[一-龯々]/.test(ft);
+    if (hasKanji) kanjiCount++;
     face.click(); /* 뒤집기 */
     var back = byClass('flash')[0];
     var yEl = nodeIn(back, 'jlpt-yomi');
-    yes(!!yEl, '뒷면 읽기 요소');
-    var yt = textOf(yEl);
-    yes(yt.indexOf('읽기 · ') === 0, '읽기 라벨: ' + yt);
-    var kana = yt.slice('읽기 · '.length);
-    yes(/^[ぁ-ゖー]+$/.test(kana), '읽기 히라가나: ' + kana);
-    seenYomi[kana] = 1;
+    if (hasKanji) {
+      yes(!!yEl, '뒷면 읽기 요소: ' + ft);
+      var yt = textOf(yEl);
+      yes(yt.indexOf('읽기 · ') === 0, '읽기 라벨: ' + yt);
+      var kana = yt.slice('읽기 · '.length);
+      yes(/^[ぁ-ゖー]+$/.test(kana), '읽기 히라가나: ' + kana);
+      seenYomi[kana] = 1;
+    } else {
+      yes(!yEl, '한자 없는 표현은 뒷면에 읽기 반복 없음: ' + ft);
+    }
     yes(textOf(nodeIn(back, 'back')).length > 0, '뜻 표시');
     var jp = textOf(nodeIn(back, 'jlpt-ex-jp'));
     yes(jp.length > 0, '일본어 예문 표시');
@@ -1554,7 +1562,8 @@ t('v1.5.1 JLPT 카드: 앞뒤 읽기·예문·ja-JP 발음 + v1.6.0 필터/세�
     next.click();
   }
   eq(Object.keys(seenFront).length, 20, '첫 세트 20장 모두 순환');
-  eq(Object.keys(seenYomi).length, 20, '20장 모두 읽기(요미가나)');
+  eq(kanjiCount, 18, '첫 20장 중 한자 카드 18장');
+  eq(Object.keys(seenYomi).length, 18, '한자 카드 18장만 뒷면 읽기(요미가나)');
   expected.forEach(function (w) { yes(!!seenFront[w], '앞면 표현: ' + w); });
 
   /* 키보드: Space 뒤집기 · → 알겠음(기존 jl1 카드 호환 암기 키) */
@@ -1606,23 +1615,23 @@ function jlptQuizOpts() { return all(__els['view'], function (n) { return cls(n)
 t('v1.6.0 JLPT 학습: 레벨·영역 필터 + 20문항 세트 + 독해 카드', function () {
   __now = kstNoonMs();
   jlptOpenStudies();
-  click('N2 · 테스트A', true);
-  click('전체 248', true);
+  click('N2 · 파트너 B', true);
+  click('전체 548', true);
   var v = viewText();
-  yes(v.indexOf('전체 248') >= 0 && v.indexOf('한자 읽기 83') >= 0 && v.indexOf('어휘 82') >= 0 && v.indexOf('문법 53') >= 0 && v.indexOf('독해 30') >= 0, 'N2 영역별 개수');
-  yes(v.indexOf('20문항씩 13세트') >= 0, '20문항 단위 세트');
+  yes(v.indexOf('전체 548') >= 0 && v.indexOf('한자 읽기 193') >= 0 && v.indexOf('어휘 192') >= 0 && v.indexOf('문법 108') >= 0 && v.indexOf('독해 55') >= 0, 'N2 영역별 개수');
+  yes(v.indexOf('20문항씩 28세트') >= 0, '20문항 단위 세트');
   yes(v.indexOf('빈출 순') >= 0, '빈출 순 안내');
-  click('한자 읽기 83', true);
+  click('한자 읽기 193', true);
   var v2 = viewText();
-  yes(v2.indexOf('20문항씩 5세트') >= 0, '한자 읽기 5세트');
+  yes(v2.indexOf('20문항씩 10세트') >= 0, '한자 읽기 10세트');
   yes(v2.indexOf('1세트 1/20') >= 0, '한자 읽기 1세트 첫 카드');
   click('2세트', true);
   yes(viewText().indexOf('2세트 1/20') >= 0, '2세트로 이동');
   click('3세트', true);
   yes(viewText().indexOf('3세트 1/20') >= 0, '3세트로 이동');
-  click('독해 30', true);
+  click('독해 55', true);
   var v3 = viewText();
-  yes(v3.indexOf('20문항씩 2세트') >= 0, '독해 2세트');
+  yes(v3.indexOf('20문항씩 3세트') >= 0, '독해 3세트');
   yes(v3.indexOf('탭해서 질문·정답 보기') >= 0, '독해 지문 앞면');
   yes(byClass('passage').length === 1, '지문 표시');
   byClass('flash')[0].click(); /* 뒤집기 */
@@ -1632,22 +1641,22 @@ t('v1.6.0 JLPT 학습: 레벨·영역 필터 + 20문항 세트 + 독해 카드',
   yes(textOf(back).indexOf('해설 · ') >= 0, '독해 해설');
   yes(textOf(back).indexOf('해석 · ') >= 0, '독해 지문 해석');
   byClass('flash')[0].click(); /* 앞면으로 */
-  click('전체 248', true);
+  click('전체 548', true);
   click('1세트', true);
-  click('N1 · 파트너 B', true);
+  click('N1 · 테스트A', true);
   var v4 = viewText();
   yes(v4.indexOf('JLPT N1') >= 0, 'N1 전환');
-  yes(v4.indexOf('전체 198') >= 0 && v4.indexOf('한자 읽기 65') >= 0 && v4.indexOf('어휘 60') >= 0 && v4.indexOf('문법 48') >= 0 && v4.indexOf('독해 25') >= 0, 'N1 영역별 개수');
-  click('N2 · 테스트A', true);
+  yes(v4.indexOf('전체 452') >= 0 && v4.indexOf('한자 읽기 160') >= 0 && v4.indexOf('어휘 150') >= 0 && v4.indexOf('문법 97') >= 0 && v4.indexOf('독해 45') >= 0, 'N1 영역별 개수');
+  click('N2 · 파트너 B', true);
 });
 
 t('v1.6.0 JLPT SRS: 오늘 복습 20개 → 다시·어려움·알겠음 일정이 로컬(letsgo.jlpt.v1)에 저장된다', function () {
   __now = kstNoonMs();
   jlptOpenStudies();
-  click('N2 · 테스트A', true);
-  /* SRS 를 깨끗하게 보기 위해 파트너 B 로 전환(파트너 B 는 아직 JLPT 학습 기록 0) */
+  click('N2 · 파트너 B', true);
+  /* SRS 를 깨끗하게 보기 위해 파트너 B 로 전환(파트너 B 는 아직 JLPT 학습 기록 0 · 기본 N2) */
   click('파트너 B');
-  yes(viewText().indexOf('전체 248') >= 0, '파트너 전환 뒤에도 N2');
+  yes(viewText().indexOf('전체 548') >= 0, '파트너 B 전환 시 기본 N2 · 전체 548');
   yes(viewText().indexOf('오늘 복습 20개') >= 0, '오늘 복습 20개(하루 새 카드 목표 20)');
   yes(viewText().indexOf('하루 목표 20개') >= 0, '하루 목표 안내');
   click('오늘 복습 20개', true);
@@ -1698,8 +1707,8 @@ t('v1.6.0 JLPT 4지선다: 한자 읽기·어휘 뜻·문법 빈칸·미니 청�
   window.SpeechSynthesisUtterance = function (text) { this.text = text; };
   window.speechSynthesis = { cancel: function () {}, speak: function (u) { spoken.push({ text: u.text, lang: u.lang, rate: u.rate }); } };
   jlptOpenStudies();
-  click('N2 · 테스트A', true);
-  click('전체 248', true);
+  click('N2 · 파트너 B', true);
+  click('전체 548', true);
   click('1세트', true);
 
   yes(jlptQuizModes().length === 4, '4지선다 모드 4종');
@@ -1783,7 +1792,7 @@ t('v1.6.0 JLPT 4지선다: 한자 읽기·어휘 뜻·문법 빈칸·미니 청�
 t('v1.6.0 JLPT 실전 도구: 시간 배분 타이머(N2 105+50 · N1 110+55) · 독해 전략', function () {
   __now = kstNoonMs();
   jlptOpenStudies();
-  click('N2 · 테스트A', true);
+  click('N2 · 파트너 B', true);
   click('실전 도구', true);
   var v = viewText();
   yes(v.indexOf('실전 시간 배분 타이머') >= 0, '타이머 카드');
@@ -1808,7 +1817,7 @@ t('v1.6.0 JLPT 실전 도구: 시간 배분 타이머(N2 105+50 · N1 110+55) ·
   click('언어지식·독해 105분', true);
   eq(__els['jlptTimer'].textContent, '105:00', '언어지식·독해로 전환');
   /* N1 전환 → 110분 */
-  click('N1 · 파트너 B', true);
+  click('N1 · 테스트A', true);
   yes(viewText().indexOf('N1 · 110+55분') >= 0, 'N1 시간 배분');
   click('실전 도구', true);
   eq(__els['jlptTimer'].textContent, '110:00', 'N1 언어지식·독해 110분');
@@ -1816,7 +1825,7 @@ t('v1.6.0 JLPT 실전 도구: 시간 배분 타이머(N2 105+50 · N1 110+55) ·
   eq(__els['jlptTimer'].textContent, '55:00', 'N1 청해 55분');
   click('언어지식·독해 110분', true);
   /* N2 복귀 후 종료 동작 */
-  click('N2 · 테스트A', true);
+  click('N2 · 파트너 B', true);
   click('실전 도구', true);
   eq(__els['jlptTimer'].textContent, '105:00', 'N2 복귀');
   click('시작', true);
@@ -1830,7 +1839,7 @@ t('v1.6.0 JLPT 실전 도구: 시간 배분 타이머(N2 105+50 · N1 110+55) ·
 t('v1.6.0 JLPT 모의고사 기록기: 19점 미만 과락 경고 · 합격선 N2 90/N1 100 · 저장·삭제', function () {
   __now = kstNoonMs();
   jlptOpenStudies();
-  click('N2 · 테스트A', true);
+  click('N2 · 파트너 B', true);
   click('실전 도구', true);
   function setScore(id, v) { var el = __els[id]; el.value = String(v); __fire(el, 'input', { target: el }); }
   setScore('jlptMockLang', 30); setScore('jlptMockRead', 30); setScore('jlptMockListen', 30);
@@ -1912,4 +1921,66 @@ t('v1.6.0 JLPT 청해 허브·체크리스트: 확인된 공식·무료 링크 +
   eq(jlptStore().check.reg, undefined, '다시 누르면 해제');
   byClass('check-item')[3].click();
   eq(jlptStore().check.watch, undefined, '해제');
+});
+
+/* ==========================================================================
+ *  16. v1.7.0 추가: JLPT 읽기 힌트 정리(한자 없는 카드) + 오픽 150표현·8주제
+ * ========================================================================== */
+t('v1.7.0 JLPT 읽기 힌트: 한자 없는 순수 가나 카드(〜がち)에는 읽기 힌트·읽기 숨기기·뒷면 읽기 배지가 없다', function () {
+  __now = kstNoonMs();
+  jlptOpenStudies();
+  if (viewText().indexOf('실전 시간 배분 타이머') >= 0) click('학습', true);
+  click('N2 · 파트너 B', true);
+  click('전체 548', true);
+  click('1세트', true);
+  var face = byClass('flash')[0];
+  yes(textOf(face).indexOf('余裕') >= 0, '첫 카드 余裕(한자)');
+  yes(textOf(face).indexOf('읽기 힌트') >= 0, '한자 카드 앞면 읽기 힌트 버튼');
+  eq(all(face, function (n) { return n.tagName === 'BUTTON' && cls(n).indexOf('yomi-toggle') >= 0; }).length, 1, '한자 카드 yomi-toggle 1개');
+
+  function nextCard() {
+    var next = all(__els['view'], function (n) { return n.tagName === 'BUTTON' && n.getAttribute('aria-label') === '다음 카드'; })[0];
+    yes(!!next, '다음 카드 버튼');
+    next.click();
+  }
+  nextCard(); nextCard(); /* jl1 余裕 → jl2 断る → jl3 〜がち */
+  face = byClass('flash')[0];
+  yes(textOf(face).indexOf('〜がち') >= 0, '3번째 카드 〜がち(순수 가나)');
+  yes(textOf(face).indexOf('읽기 힌트') < 0 && textOf(face).indexOf('읽기 숨기기') < 0, '순수 가나 카드 앞면에 읽기 힌트·읽기 숨기기 없음');
+  eq(all(face, function (n) { return n.tagName === 'BUTTON' && cls(n).indexOf('yomi-toggle') >= 0; }).length, 0, 'yomi-toggle 버튼 없음');
+
+  face.click(); /* 뒤집기 */
+  var back = byClass('flash')[0];
+  eq(all(back, function (n) { return cls(n).indexOf('jlpt-yomi') >= 0; }).length, 0, '뒷면 읽기 배지 없음');
+  yes(textOf(back).indexOf('읽기 · ') < 0, '뒷면 「읽기 ·」 반복 없음');
+  yes(textOf(back).indexOf('탭해서 문제로') >= 0, '뒷면 표시');
+  yes(textOf(back).indexOf('〜하기 쉽다(경향)') >= 0 && textOf(back).indexOf('冬は風邪をひきがちだ') >= 0, '뒷면 핵심 뜻·예문은 유지');
+
+  /* 상단 후리가나 ON 이어도 순수 가나 카드 앞면에는 읽기 힌트가 나오지 않는다 */
+  click('후리가나 OFF', true);
+  yes(viewText().indexOf('후리가나 ON') >= 0, '후리가나 ON');
+  byClass('flash')[0].click(); /* 앞면으로 */
+  face = byClass('flash')[0];
+  yes(textOf(face).indexOf('읽기 힌트 · ') < 0 && textOf(face).indexOf('읽기 힌트') < 0, '후리가나 ON 이어도 순수 가나 카드에는 힌트 없음');
+  click('후리가나 ON', true);
+  yes(viewText().indexOf('후리가나 OFF') >= 0, '후리가나 OFF 복귀');
+});
+
+t('v1.7.0 오픽 풀패키지: 표현 150개 진행도 · 새 주제 8개 칩 · 주제별 카드 탐색', function () {
+  __now = kstNoonMs();
+  __els['tabOpic'].click();
+  click('오픽 (IH)', true);
+  var v = viewText();
+  yes(v.indexOf('/150') >= 0, '표현 암기 진행도 .../150');
+  yes(v.indexOf('전체 150') >= 0, '전체 150 필터');
+  yes(v.indexOf('일상·취미') >= 0 && v.indexOf('집·동네') >= 0 && v.indexOf('여행') >= 0 && v.indexOf('돌발·경험') >= 0 && v.indexOf('필러·연결어') >= 0, '기존 주제 칩 유지');
+  yes(v.indexOf('직장·학업') >= 0 && v.indexOf('기술·SNS') >= 0 && v.indexOf('건강·운동') >= 0, '새 주제 칩 3개');
+  click('직장·학업', true);
+  yes(viewText().indexOf('직장·학업 · 1/15') >= 0, '직장·학업 15개 주제 카드');
+  click('건강·운동', true);
+  yes(viewText().indexOf('건강·운동 · 1/10') >= 0, '건강·운동 10개 주제 카드');
+  click('전체', true);
+  yes(viewText().indexOf('/150') >= 0, '전체 주제 복귀 · 150개 목록');
+  eq(viewText().split('탭해서 뜻·예문 보기').length, 2, '표현 카드 1장만 렌더(스크롤 폭발 없음)');
+  yes(viewText().indexOf('IH 만능 스크립트·롤플레이') >= 0 && viewText().indexOf('8틀 · 6패턴') >= 0, 'IH 카드 8틀·6패턴');
 });

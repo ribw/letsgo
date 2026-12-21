@@ -840,17 +840,26 @@ t('설정 아이콘: 1~2글자만 남기고 빈 값은 기존 값 유지', funct
   eq(r2.state.settings.icons.a, '💪✨');
 });
 
-t('IH 만능 스크립트: 에피소드 틀 3종 · 롤플레이 패턴 2종 · 빈칸 템플릿', function () {
-  eq(DATA.ihEpisodes.length, 3);
-  eq(DATA.ihRoleplay.length, 2);
+t('IH 만능 스크립트: 에피소드 틀 8종 · 롤플레이 패턴 6종 · 빈칸 템플릿', function () {
+  eq(DATA.ihEpisodes.length, 8);
+  eq(DATA.ihRoleplay.length, 6);
+  var ids = {};
   DATA.ihEpisodes.concat(DATA.ihRoleplay).forEach(function (it) {
     eq(it.steps.length, 4, it.id + ' 4단계');
     yes(it.title && it.flow && it.demo && it.demo.length > 80, it.id + ' 제목·흐름·TTS 예시');
     yes(it.steps.some(function (r) { return r[1].indexOf('[') >= 0; }), it.id + ' 빈칸 [ ] 형식');
+    yes(!ids[it.id], 'id 중복 ' + it.id); ids[it.id] = 1;
   });
   yes(DATA.ihEpisodes[0].steps[0][1].indexOf('[내 장소/활동]') >= 0, '일상·취미 빈칸');
   yes(DATA.ihEpisodes[1].steps[0][1].indexOf('[장소]') >= 0, '여행 빈칸');
   yes(DATA.ihRoleplay[0].title.indexOf('11번') >= 0 && DATA.ihRoleplay[1].title.indexOf('12번') >= 0, '11·12번 패턴');
+  yes(DATA.ihRoleplay[2].title.indexOf('13번') >= 0 && DATA.ihRoleplay[5].title.indexOf('13번') >= 0, '13번 확장 패턴');
+  ['④ 직장·학업', '⑤ 기술·SNS', '⑥ 건강·운동', '⑦ 음식·카페', '⑧ 날씨·돌발 상황'].forEach(function (t) {
+    yes(DATA.ihEpisodes.some(function (it) { return it.title.indexOf(t) >= 0; }), '에피소드 ' + t);
+  });
+  ['예약 확인·변경', '친구와 약속 조율', '제품 고장·환불 요청', '과거와 현재 비교'].forEach(function (t) {
+    yes(DATA.ihRoleplay.some(function (it) { return it.title.indexOf(t) >= 0; }), '롤플레이 ' + t);
+  });
 });
 
 t('JLPT 카드 v1.5.1: 16장 순서·id 유지 + 모든 카드에 히라가나 읽기(yomi)와 예문 읽기·뜻', function () {
@@ -878,15 +887,15 @@ t('JLPT 카드 v1.5.1: 16장 순서·id 유지 + 모든 카드에 히라가나 �
 /* ==========================================================================
  *  15. v1.6.0 추가: JLPT 실전 합격 트레이너 — 446문항 은행 · SRS · 오늘 큐 · 모의 판정 · 4지선다
  * ========================================================================== */
-t('v1.6.0 JLPT 문항 은행: 446문항 · 레벨 분포 · 기존 jl1~jl16 보존 · 모든 yomi/예문 읽기 검증', function () {
+t('JLPT 문항 은행: 1,000문항 · 레벨 분포 · 기존 jl1~jl16 보존 · 모든 yomi/예문 읽기 검증', function () {
   var bank = DATA.jlptBank;
   yes(Array.isArray(bank), 'jlptBank 배열');
   yes(bank.length >= 400, '400문항 이상: ' + bank.length);
-  eq(bank.length, 446, '전체 446문항(기존 16 + 새 430)');
+  eq(bank.length, 1000, '전체 1,000문항(기존 16 + 새 984)');
   var n2 = bank.filter(function (c) { return c.level === 'N2'; }).length;
   var n1 = bank.filter(function (c) { return c.level === 'N1'; }).length;
-  yes(n2 >= 220 && n2 <= 250, 'N2 220~250: ' + n2);
-  yes(n1 >= 180 && n1 <= 220, 'N1 180~220: ' + n1);
+  eq(n2, 548, 'N2 548문항');
+  eq(n1, 452, 'N1 452문항');
   eq(n2 + n1, bank.length);
   /* 기존 16장(jl1~jl16)이 순서·내용 그대로 앞에 남아 있다 */
   for (var i = 0; i < 16; i++) {
@@ -901,7 +910,7 @@ t('v1.6.0 JLPT 문항 은행: 446문항 · 레벨 분포 · 기존 jl1~jl16 보�
   var catCount = { N2: { kanji: 0, vocab: 0, grammar: 0, reading: 0 }, N1: { kanji: 0, vocab: 0, grammar: 0, reading: 0 } };
   bank.forEach(function (c, idx) {
     yes(!seenId[c.id], 'id 중복: ' + c.id); seenId[c.id] = 1;
-    yes(/^jl\d{1,3}$/.test(c.id), 'id 형식: ' + c.id);
+    yes(/^jl\d{1,4}$/.test(c.id), 'id 형식: ' + c.id);
     if (idx >= 16) eq(c.id, 'jl' + (idx + 1), 'jl17~ 연속 번호: ' + c.id);
     yes(c.level === 'N2' || c.level === 'N1', c.id + ' 레벨');
     yes(catCount[c.level][c.cat] !== undefined, c.id + ' 영역 ' + c.cat);
@@ -939,10 +948,10 @@ t('v1.6.0 JLPT 문항 은행: 446문항 · 레벨 분포 · 기존 jl1~jl16 보�
       yes(catCount[lv][k] >= 20, lv + ' ' + k + ' 최소 20개: ' + catCount[lv][k]);
     });
   });
-  eq(catCount.N2.reading >= 25, true, 'N2 독해 25개 이상');
-  eq(catCount.N1.reading >= 20, true, 'N1 독해 20개 이상');
-  eq(bank.length - 16, 430, '새 문항 430개');
-  eq(bank[bank.length - 1].id, 'jl446', '마지막 id');
+  eq(catCount.N2.reading, 55, 'N2 독해 55개');
+  eq(catCount.N1.reading, 45, 'N1 독해 45개');
+  eq(bank.length - 16, 984, '새 문항 984개(jl17~jl1000)');
+  eq(bank[bank.length - 1].id, 'jl1000', '마지막 id');
 });
 
 t('v1.6.0 JLPT 청해 허브·체크리스트 데이터: 확인된 공식·무료 링크 + 필수 준비물', function () {
@@ -989,7 +998,7 @@ t('v1.6.0 오늘 큐: 기한 복습 + 하루 새 카드 20개 한도 · 레벨/�
   var empty = { srs: { a: {}, b: {} }, daily: { a: { date: '', n: 0 }, b: { date: '', n: 0 } } };
   var q = Core.jlptQueue(empty, 'a', bank, 'N2', 'all', TODAY, 20);
   eq(q.due.length, 0); eq(q.fresh.length, 20); eq(q.quota, 20); eq(q.total, 20);
-  eq(q.freshTotal, 248, 'N2 전체 248개');
+  eq(q.freshTotal, 548, 'N2 전체 548개');
   eq(q.fresh[0], 'jl1', '기존 jl1 부터');
   var half = { srs: { a: {}, b: {} }, daily: { a: { date: TODAY, n: 15 }, b: { date: '', n: 0 } } };
   var q2 = Core.jlptQueue(half, 'a', bank, 'N2', 'all', TODAY, 20);
@@ -1007,14 +1016,14 @@ t('v1.6.0 오늘 큐: 기한 복습 + 하루 새 카드 20개 한도 · 레벨/�
   eq(q5.fresh.length, 20, '새 카드는 하루 목표만큼');
   eq(q5.total, 21, '복습 1 + 새 카드 20');
   var q6 = Core.jlptQueue(empty, 'a', bank, 'N2', 'reading', TODAY, 20);
-  eq(q6.freshTotal, 30, 'N2 독해 30개');
+  eq(q6.freshTotal, 55, 'N2 독해 55개');
   eq(q6.fresh.length, 20, '독해도 하루 20개 한도');
   q6.fresh.forEach(function (id) {
     var c = bank.filter(function (x) { return x.id === id; })[0];
     eq(c.cat, 'reading'); eq(c.level, 'N2');
   });
   var q7 = Core.jlptQueue(empty, 'a', bank, 'N1', 'all', TODAY, 20);
-  eq(q7.freshTotal, 198, 'N1 전체 198개');
+  eq(q7.freshTotal, 452, 'N1 전체 452개');
 });
 
 t('v1.6.0 모의고사 판정: 19점 미만 과락 · 합격선 N2 90 / N1 100', function () {
@@ -1094,4 +1103,118 @@ t('v1.6.0 JLPT 로컬 상태는 서버 스키마를 바꾸지 않는다', functi
   no(Object.prototype.hasOwnProperty.call(n, 'jlpt'));
   no(Object.prototype.hasOwnProperty.call(n, 'srs'));
   eq(DATA.jlptListening.every(function (x) { return x.url.indexOf('https://') === 0; }), true);
+});
+
+/* ==========================================================================
+ *  16. v1.7.0 추가: JLPT 1,000문항 무결성 + 오픽 IH 풀패키지(150표현 · 8틀 · 6패턴)
+ * ========================================================================== */
+t('v1.7.0 JLPT 1,000문항 무결성: N2 548·N1 452 · 영역 분포 · jl447~jl1000 · 중복 0 · 히라가나 전용 yomi', function () {
+  var bank = DATA.jlptBank;
+  eq(bank.length, 1000, '전체 1,000문항');
+  /* 기존 jl1~jl446 은 순서 그대로 앞에 남아 있고 새 문항은 jl447~jl1000 */
+  for (var i = 0; i < 1000; i++) eq(bank[i].id, 'jl' + (i + 1), 'id 연속 순서');
+  eq(bank[445].id, 'jl446', '기존 마지막 id 보존');
+  eq(bank[446].id, 'jl447', '새 문항 첫 id');
+  eq(bank[999].id, 'jl1000', '새 문항 마지막 id');
+  eq(bank[445].q, '筆者が最も言いたいことは何か。', '기존 jl446 내용 보존');
+  eq(bank[420].q, '〜んがため', '기존 jl421(마지막 N1 문법) 내용 보존');
+  eq(bank[16].q, '膨らむ', '기존 jl17 내용 보존');
+  var added = bank.filter(function (c) { return Number(c.id.slice(2)) >= 447; });
+  eq(added.length, 554, '추가 문항 554개');
+
+  var cc = { N2: { kanji: 0, vocab: 0, grammar: 0, reading: 0 }, N1: { kanji: 0, vocab: 0, grammar: 0, reading: 0 } };
+  var seenId = {}, seenQ = {}, seenWords = {}, forms = { N2: {}, N1: {} };
+  var hira = /^[ぁ-ゖー]+$/, exHira = /^[ぁ-ゖー\s、]+$/;
+  bank.forEach(function (c, idx) {
+    yes(!seenId[c.id], 'id 중복 ' + c.id); seenId[c.id] = 1;
+    eq(!!cc[c.level] && cc[c.level][c.cat] !== undefined, true, c.id + ' 레벨·영역');
+    cc[c.level][c.cat]++;
+    if (c.cat === 'reading') {
+      yes(c.passage.length >= 20, c.id + ' 지문 길이');
+      yes(!!c.q && /[가-힣]/.test(c.qKo) && /[가-힣]/.test(c.ko), c.id + ' 질문·해석');
+      eq(c.opts.length, 4, c.id + ' 보기 4개');
+      eq(new Set(c.opts).size, 4, c.id + ' 보기 고유');
+      yes(c.ans >= 0 && c.ans <= 3, c.id + ' 정답 index');
+      eq(c.a, c.opts[c.ans], c.id + ' a = 정답 보기');
+      yes(c.tip.length > 0, c.id + ' 해설');
+      return;
+    }
+    yes(hira.test(c.yomi), c.id + ' yomi 히라가나 전용: ' + c.yomi);
+    yes(exHira.test(c.exYomi), c.id + ' exYomi 히라가나 전용: ' + c.exYomi);
+    yes(c.jp.length > 0 && /[가-힣]/.test(c.ko), c.id + ' 예문·뜻');
+    yes(idx < 16 || (typeof c.tip === 'string' && c.tip.length > 0), c.id + ' 팁');
+    yes(/[가-힣]/.test(c.a), c.id + ' 한국어 뜻');
+    var qk = c.level + '|' + c.cat + '|' + c.q;
+    yes(!seenQ[qk], '레벨·영역 문제 중복: ' + qk); seenQ[qk] = 1;
+    if (c.cat !== 'grammar') {
+      yes(!seenWords[c.q], '단어 중복: ' + c.q); seenWords[c.q] = 1;
+    }
+    if (c.cat === 'grammar' && idx >= 16) {
+      yes(c.blank.indexOf('（　）') >= 0, c.id + ' 빈칸 표시');
+      eq(c.blank.replace('（　）', c.form), c.jp, c.id + ' 빈칸 복원 = 예문');
+      yes(c.form.length > 0 && !forms[c.level][c.form], c.id + ' 문법 form 중복: ' + c.form);
+      forms[c.level][c.form] = 1;
+    }
+  });
+  eq(cc.N2.kanji, 193, 'N2 한자 193');
+  eq(cc.N2.vocab, 192, 'N2 어휘 192');
+  eq(cc.N2.grammar, 108, 'N2 문법 108');
+  eq(cc.N2.reading, 55, 'N2 독해 55');
+  eq(cc.N1.kanji, 160, 'N1 한자 160');
+  eq(cc.N1.vocab, 150, 'N1 어휘 150');
+  eq(cc.N1.grammar, 97, 'N1 문법 97');
+  eq(cc.N1.reading, 45, 'N1 독해 45');
+  /* 새 554문항의 분포: N2 +300(110/110/55/25) · N1 +254(95/90/49/20) */
+  var add = { N2: { kanji: 0, vocab: 0, grammar: 0, reading: 0 }, N1: { kanji: 0, vocab: 0, grammar: 0, reading: 0 } };
+  added.forEach(function (c) { add[c.level][c.cat]++; });
+  eq(add.N2.kanji, 110); eq(add.N2.vocab, 110); eq(add.N2.grammar, 55); eq(add.N2.reading, 25);
+  eq(add.N1.kanji, 95); eq(add.N1.vocab, 90); eq(add.N1.grammar, 49); eq(add.N1.reading, 20);
+});
+
+t('v1.7.0 오픽 IH 풀패키지: 150표현 · 기존 op1~op50 보존 · 주제 8개 · 중복 0', function () {
+  eq(DATA.opic.length, 150, '총 150표현');
+  eq(DATA.opicTopics.length, 8, '주제 8개');
+  var topicIds = {};
+  DATA.opicTopics.forEach(function (t) { topicIds[t.id] = t.name; yes(!!t.id && !!t.name, '주제 ' + t.id); });
+  ['daily', 'home', 'travel', 'surprise', 'filler', 'work', 'tech', 'health'].forEach(function (tid) {
+    yes(!!topicIds[tid], '주제 유지/추가: ' + tid);
+  });
+  var ids = {}, ens = {};
+  DATA.opic.forEach(function (c, i) {
+    eq(c.id, 'op' + (i + 1), 'id·인덱스 순서 보존');
+    yes(!!topicIds[c.topic], c.id + ' 주제 유효: ' + c.topic);
+    yes(c.en.length > 0 && c.ko.length > 0 && c.ex.length > 0 && c.tip.length > 0, c.id + ' 필드');
+    yes(!ids[c.id], 'id 중복 ' + c.id); ids[c.id] = 1;
+    yes(!ens[c.en], '표현 중복 ' + c.en); ens[c.en] = 1;
+  });
+  eq(DATA.opic[0].id, 'op1'); eq(DATA.opic[0].en, 'I am a big fan of ~');
+  eq(DATA.opic[49].id, 'op50'); eq(DATA.opic[50].id, 'op51'); eq(DATA.opic[149].id, 'op150');
+  eq(DATA.opic.filter(function (c) { return c.topic === 'daily'; }).length, 27, '일상 27');
+  eq(DATA.opic.filter(function (c) { return c.topic === 'work'; }).length, 15, '직장·학업 15');
+  eq(DATA.opic.filter(function (c) { return c.topic === 'tech'; }).length, 13, '기술·SNS 13');
+  eq(DATA.opic.filter(function (c) { return c.topic === 'health'; }).length, 10, '건강·운동 10');
+  /* 새 표현 100개(op51~op150)는 모두 유효한 주제·비어 있지 않은 예문 */
+  var added = DATA.opic.slice(50);
+  eq(added.length, 100);
+  added.forEach(function (c) {
+    yes(c.ex.length >= 20, c.id + ' 예문 길이');
+    yes(c.tip.length >= 5, c.id + ' 팁');
+  });
+});
+
+t('v1.7.0 IH 만능 에피소드 8틀 · 롤플레이 6패턴: 공용 템플릿 · TTS 데모 · 개인정보 0건', function () {
+  eq(DATA.ihEpisodes.length, 8, '에피소드 틀 8종');
+  eq(DATA.ihRoleplay.length, 6, '롤플레이 패턴 6종');
+  eq(DATA.ihEpisodes.map(function (x) { return x.id; }).join(','), 'daily,travel,home,work,tech,health,food,weather');
+  eq(DATA.ihRoleplay.map(function (x) { return x.id; }).join(','), 'rp11,rp12,rp13,rp13b,rp13c,rp13d');
+  DATA.ihEpisodes.concat(DATA.ihRoleplay).forEach(function (it) {
+    eq(it.steps.length, 4, it.id + ' 4단계');
+    yes(it.title.length > 3 && it.flow.length > 3, it.id + ' 제목·흐름');
+    yes(it.demo.length > 120, it.id + ' TTS 데모 길이');
+    yes(it.steps.every(function (r) { return r[0].length > 0 && r[1].length > 0; }), it.id + ' 단계 내용');
+    yes(it.steps.some(function (r) { return r[1].indexOf('[') >= 0; }), it.id + ' 빈칸 [ ]');
+  });
+  /* 공개 저장소용 공용 템플릿 — 실명·개인정보 없음 */
+  var text = JSON.stringify(DATA.ihEpisodes.concat(DATA.ihRoleplay));
+  ['@', 'http', '010-', '9598', 'kimgwanhun'].forEach(function (w) { eq(text.indexOf(w), -1, '개인정보 없음: ' + w); });
 });
