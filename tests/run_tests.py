@@ -243,9 +243,11 @@ check("baseRev" in GS and "conflict" in GS, "rev 충돌 검사")
 check("function resetPinLock" in GS and "function restoreStateFromBackup" in GS, "관리자 도구")
 check("CHUNK_SIZE = 2500" in GS, "청크 2,500자")
 
-# 외부 CDN·폰트 의존 없음
-external = re.findall(r"<(?:script|link)[^>]+(?:src|href)=[\"']https?://", HTML, re.I)
-check(not external, "외부 CDN/폰트 의존 없음", str(external))
+# 외부 의존: Pretendard Variable 웹폰트 링크만 허용 (외부 스크립트·다른 CDN 0건 · 실패 시 시스템 폰트 폴백)
+_ext = re.findall(r"<(?:script|link)[^>]+(?:src|href)=[\"'](https?://[^\"']+)", HTML, re.I)
+_bad_ext = [u for u in _ext if not (u == "https://cdn.jsdelivr.net" or u.startswith("https://cdn.jsdelivr.net/"))]
+check(not _bad_ext and len(_ext) <= 2 and all("cdn.jsdelivr.net" in u for u in _ext), "외부 의존은 Pretendard 폰트 링크뿐(외부 스크립트·다른 CDN 없음)", str(_ext))
+check("cdn.jsdelivr.net/gh/orioncactus/pretendard@" in HTML and "\"Pretendard Variable\"" in HTML and "-apple-system" in HTML, "Pretendard Variable 로드 + 시스템 폰트 폴백")
 check("@import" not in HTML, "@import 없음")
 
 # PWA 파일
@@ -253,7 +255,7 @@ manifest = json.loads(read(ROOT / "manifest.json"))
 check(manifest["name"] == "레츠고!" and manifest["display"] == "standalone", "manifest 기본값")
 check(all("icon" in i["src"] for i in manifest["icons"]), "manifest 아이콘")
 sw = read(ROOT / "sw.js")
-check("letsgo-v1.4.0" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
+check("letsgo-v1.5.0" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
 check("self.skipWaiting()" in sw and "self.clients.claim()" in sw, "서비스워커 즉시 활성화(skipWaiting·clients.claim)")
 check(all(("./assets/mascots/%s-lv%d.png" % (sp, lv)) in sw for sp in ("chestnut", "cat") for lv in (1, 2, 3, 4)), "서비스워커 마스코트 PNG 프리캐시")
 
@@ -279,7 +281,7 @@ check('v1.3.2' in HTML, "앱 버전 v1.3.2")
 
 # v1.3.3: 어학 탭(오픽·JLPT) 통합 · 자격증 3트랙 · IH 만능 스크립트·60초 타이머 · 파트너 아이콘
 check('id="tabOpic" data-tab="opic"' in HTML and '<span>어학</span>' in HTML, "하단 탭 '어학'(data-tab=opic 키 유지)")
-check("S.langTrack = t" in HTML and "🗣️ 오픽 (IH)" in HTML and "🈶 JLPT (N2·N1)" in HTML, "어학 탭 세그먼트(오픽·JLPT)")
+check("S.langTrack = t" in HTML and "label: '오픽 (IH)', ic: 'chat'" in HTML and "label: 'JLPT (N2·N1)', ic: 'cap'" in HTML, "어학 탭 세그먼트(오픽·JLPT · 라인 아이콘)")
 check("function renderLang" in HTML and "function opicBody" in HTML and "S.langTrack === 'jlpt'" in HTML and "jlptView(today)" in HTML, "어학 탭 JLPT 이동 렌더")
 check("var CERT_TRACKS = ['fire', 'acct', 'joju']" in HTML and "function certTrackDefault" in HTML and "function certTrackNow" in HTML, "자격증 탭 3트랙 + JLPT 자동 대체")
 check("var TRACKS = ['fire', 'acct', 'jlpt', 'joju']" in HTML and "var TRACKS = ['fire', 'acct', 'jlpt', 'joju']" in GS, "Core·서버 TRACKS 에 jlpt 데이터 키 유지")
@@ -295,9 +297,9 @@ check("function whoIcon(w) { return (S.state.settings.icons && S.state.settings.
 check('v1.3.3' in HTML, "앱 이력 v1.3.3 유지")
 
 # v1.4.0: 벤치마킹·다이어트·시인성 개편
-check('v1.4.0' in HTML and 'v1.4.0' in sw, "앱·캐시 버전 v1.4.0")
-check('--muted: #635d50' in HTML and '--muted: #a9b5cf' in HTML, "본문·보조 대비 WCAG AA 토큰(라이트·다크)")
-check('--emBtn: #0b7d59' in HTML and '--emBtn: #2fd3a0' in HTML, "주요 버튼 대비 토큰(라이트·다크)")
+check('v1.5.0' in HTML and 'v1.5.0' in sw, "앱·캐시 버전 v1.5.0")
+check('--muted: #5B6675' in HTML and '--muted: #94A3B8' in HTML, "본문·보조 대비 WCAG AA 토큰(라이트·다크)")
+check('--emBtn: #047857' in HTML and '--emBtn: #34D399' in HTML, "주요 버튼 대비 토큰(라이트·다크)")
 check(':focus-visible' in HTML and 'prefers-reduced-motion' in HTML, "키보드 포커스 링·모션 최소화 배려")
 check('min-height: 44px' in HTML and '.hm-step button { width: 44px; height: 44px;' in HTML and '.hm-check {' in HTML, "터치 타겟 44px 기준")
 check("cls: 'ring'" in HTML and "cls: 'ring-in'" in HTML, "오늘 탭 진행 링(hero) 구조")
@@ -305,7 +307,27 @@ check("cls: 'icon-grid'" in HTML and 'grid-template-columns: repeat(4, 1fr)' in 
 check("id: 'homeRoutineSel'" in HTML and "cls: 'goal-strip'" in HTML, "홈트 루틴 셀렉트·D-day 목표 띠")
 check("el('div', { cls: 'flash-foot' }" in HTML and 'id="demoConnect"' in HTML, "플래시카드 발음 버튼 위치·체험 배너 한탭 연결")
 check(HTML.count('innerHTML') == 0 and 'cls: \'hide\', id: \'importFile\'' in HTML, "가져오기 파일 입력은 숨김 처리(네이티브 파일칸 노출 제거)")
-check('v1.4.0' in read(ROOT / "README.md"), "README v1.4.0 안내")
+check('v1.5.0' in read(ROOT / "README.md"), "README v1.5.0 안내")
+
+# v1.5.0: 출시급 디자인 리뉴얼 + 매일 쓰는 사용성 개선
+check('--bg: #F6F7F5' in HTML and '--card: #FFFFFF' in HTML and '--bg: #0B0F14' in HTML and '--card: #131A22' in HTML, "v1.5.0 컬러 토큰(포슬린 라이트·옵시디언 다크)")
+check('--em: #10B981' in HTML and '--coral: #F06449' in HTML and '--goldInk: #8A5A00' in HTML, "v1.5.0 포인트 컬러(에메랄드·코랄·앰버)")
+check('0 1px 2px rgba(15, 23, 42, .04), 0 10px 28px -12px rgba(15, 23, 42, .08)' in HTML and 'inset 0 1px 0 rgba(255, 255, 255, .06)' in HTML, "v1.5.0 다층 소프트 섀도우·다크 하이라이트")
+check('font-variant-numeric: tabular-nums' in HTML and 'letter-spacing: -.025em' in HTML, "v1.5.0 타이포그래피(자간·tabular-nums)")
+check('backdrop-filter: blur(20px)' in HTML and '-webkit-backdrop-filter: blur(20px)' in HTML, "v1.5.0 프로스티드 글라스 헤더·탭바")
+check('stroke-dashoffset' in HTML and "stroke-linecap': 'round'" in HTML and 'function ringSvg(' in HTML, "v1.5.0 둥근 끝 그라데이션 진행 링")
+check('var ICONS = {' in HTML and 'function icon(name, size)' in HTML and "class: 'ic-svg'" in HTML, "v1.5.0 인라인 SVG 라인 아이콘 시스템")
+check('data-icon="moon"' in HTML and 'id="tabToday" data-tab="today"' in HTML and '<span>오늘</span>' in HTML and '<span>어학</span>' in HTML, "v1.5.0 헤더·탭바 라인 아이콘")
+check('[data-theme="dark"] .btn.primary' in HTML and '--onEm' in HTML, "v1.5.0 다크 모드 버튼 글자 대비(--onEm)")
+check("cls: 'check-go'" in HTML and "goTab" in HTML and "체크박스·텍스트 탭 = 즉시 체크" in HTML, "v1.5.0 오늘 체크 → 해당 탭 원탭 바로 가기")
+check("function attachSwipe(" in HTML and "touchstart" in HTML and "sw-right" in HTML and "sw-left" in HTML and "rotate(" in HTML, "v1.5.0 어학 카드 좌우 스와이프·틸트")
+check("function opSessFor(" in HTML and "세션 완료!" in HTML and "이번 세션" in HTML and "op-progress" in HTML, "v1.5.0 어학 세션 진행도·완료 축하")
+check("addEventListener('keydown'" in HTML and "opicKeyAct(" in HTML and "certDeckAct(" in HTML, "v1.5.0 키보드 ←/→·Space 카드 조작")
+check("var LS_UI = 'letsgo.ui.v1'" in HTML and "function loadUi()" in HTML and "function saveUi()" in HTML, "v1.5.0 기기 로컬 편의 상태(서버 스키마 무변경)")
+check("function cockFlags(" in HTML and "헷갈림만" in HTML and "랜덤 섞기" in HTML and "pager-pos" in HTML and "function mockCockCard(" in HTML, "v1.5.0 조주 헷갈림만·랜덤 섞기·이전/다음")
+check("지난번 세트·횟수 불러오기" in HTML and "모든 동작 완료 체크" in HTML and "그대로 저장" in HTML and "function recallHomeDraft(" in HTML, "v1.5.0 운동 기록 원탭 불러오기·빠른 완료")
+check("navigator.vibrate([140, 70, 140])" in HTML, "v1.5.0 홈트 타이머 완료 진동")
+
 
 # IH 만능 스크립트는 공개 저장소용 공용 템플릿 — 빈칸 표시는 남고 개인정보는 0건
 IH_BLOCK = block(HTML, "var IH_EPISODES = [", "var EXAMS = [")

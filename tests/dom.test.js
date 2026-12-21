@@ -683,17 +683,17 @@ function htmlResponse(status, html) {
 }
 
 t('v1.3.1 테마: 헤더 ☀️/🌙 원탭 토글이 light↔dark 를 즉시 바꾸고 저장한다', function () {
-  eq(__els['btnTheme'].textContent, '🌙', '자동(라이트 기준)일 때는 달');
+  eq(__els['btnTheme'].getAttribute('data-icon'), 'moon', '자동(라이트 기준)일 때는 달 아이콘');
   eq(document.documentElement.getAttribute('data-theme'), null, 'auto 는 data-theme 없음');
   __els['btnTheme'].click();
   eq(cfg().theme, 'dark');
   eq(document.documentElement.getAttribute('data-theme'), 'dark');
-  eq(__els['btnTheme'].textContent, '☀️');
+  eq(__els['btnTheme'].getAttribute('data-icon'), 'sun', '다크에서는 해 아이콘');
   yes(__els['toast'].textContent.indexOf('다크 모드') >= 0, '토스트: ' + __els['toast'].textContent);
   __els['btnTheme'].click();
   eq(cfg().theme, 'light');
   eq(document.documentElement.getAttribute('data-theme'), 'light');
-  eq(__els['btnTheme'].textContent, '🌙');
+  eq(__els['btnTheme'].getAttribute('data-icon'), 'moon');
   /* 설정 탭의 테마 선택과 같은 값으로 돌아가는지 (자동) */
   __els['tabSet'].click();
   click('자동', true);
@@ -1028,22 +1028,22 @@ t('v1.3.3 어학 탭: 오픽(IH)↔JLPT(N2·N1) 세그먼트로 전환된다', f
   __els['tabOpic'].click();
   yes(viewText().indexOf('표현 암기장') >= 0, '기본은 오픽(IH)');
   yes(viewText().indexOf('오픽 IH 준비') >= 0, '오픽 카드');
-  click('🗣️ 오픽 (IH)', true);
+  click('오픽 (IH)', true);
   yes(viewText().indexOf('표현 암기장') >= 0, '오픽 유지');
-  click('🈶 JLPT (N2·N1)', true);
+  click('JLPT (N2·N1)', true);
   yes(viewText().indexOf('JLPT N2') >= 0, 'JLPT N2 카드');
   yes(viewText().indexOf('N2 · 파트너 A') >= 0 && viewText().indexOf('N1 · 파트너 B') >= 0, 'N2·N1 토글');
   yes(viewText().indexOf('기초 한자·표현') >= 0, 'JLPT 암기장');
   yes(viewText().indexOf('단원별 진도') >= 0, 'JLPT 단원 체크');
   click('N1 · 파트너 B', true);
   yes(viewText().indexOf('JLPT N1') >= 0, 'N1 전환');
-  click('🗣️ 오픽 (IH)', true);
+  click('오픽 (IH)', true);
   yes(viewText().indexOf('표현 암기장') >= 0, '오픽으로 복귀');
 });
 
 t('v1.3.3 자격증 탭: 3트랙만 보이고 JLPT 는 어학으로 옮겨도 학습 데이터가 보존된다', function () {
   __els['tabOpic'].click();
-  if (viewText().indexOf('JLPT N') < 0) click('🈶 JLPT (N2·N1)', true);
+  if (viewText().indexOf('JLPT N') < 0) click('JLPT (N2·N1)', true);
   yes(viewText().indexOf('JLPT N2') >= 0 || viewText().indexOf('JLPT N1') >= 0, 'JLPT 화면');
   /* 카드 암기 */
   var beforeCards = cardsWithMark('a', 2).length;
@@ -1077,7 +1077,7 @@ t('v1.3.3 자격증 탭: 3트랙만 보이고 JLPT 는 어학으로 옮겨도 �
   eq(__els['noteInput'].value, 'JLPT 오답 메모', 'JLPT 메모 유지');
   yes((st().cert.a.jlpt || []).length === 1, 'JLPT 단원 체크 유지');
   eq(cardsWithMark('a', 2).length, beforeCards + 1, 'JLPT 카드 암기 유지');
-  click('🗣️ 오픽 (IH)', true);
+  click('오픽 (IH)', true);
 });
 
 t('v1.3.3 오늘 탭: 데이터 키 o·c 그대로, 라벨은 오늘의 어학·자격증 공부 한 조각', function () {
@@ -1099,7 +1099,7 @@ t('v1.3.3 오늘 탭: 데이터 키 o·c 그대로, 라벨은 오늘의 어학·
 t('v1.3.3 어학→오픽: IH 만능 스크립트·롤플레이 3틀 2패턴 + TTS + 60초 타이머', function () {
   __now = kstNoonMs();
   __els['tabOpic'].click();
-  click('🗣️ 오픽 (IH)', true);
+  click('오픽 (IH)', true);
   var v = viewText();
   yes(v.indexOf('IH 만능 스크립트·롤플레이') >= 0, 'IH 카드');
   yes(v.indexOf('만능 에피소드 틀 3종') >= 0, '에피소드 3종');
@@ -1108,7 +1108,7 @@ t('v1.3.3 어학→오픽: IH 만능 스크립트·롤플레이 3틀 2패턴 + T
     yes(v.indexOf(t) >= 0, t);
   });
   yes(v.indexOf('[내 장소/활동]') >= 0, '빈칸 템플릿');
-  var tts = buttons().filter(function (b) { return textOf(b).trim() === '🔊 듣기'; });
+  var tts = buttons().filter(function (b) { return textOf(b).trim() === '듣기'; });
   eq(tts.length, 5, 'TTS 듣기 버튼 5개');
   tts[0].click();
   yes(__els['toast'].textContent.indexOf('음성 재생') >= 0, 'TTS 미지원 안내: ' + __els['toast'].textContent);
@@ -1219,7 +1219,7 @@ t('v1.4.0 홈트: 루틴 셀렉트로 다른 루틴을 고른다', function () {
 
 t('v1.4.0 어학: 주제 칩은 줄바꿈(wrap), 표현 필터는 세그먼트로 한눈에', function () {
   __els['tabOpic'].click();
-  click('🗣️ 오픽 (IH)', true);
+  click('오픽 (IH)', true);
   var wraps = byClass('chips').filter(function (c) { return textOf(c).indexOf('일상·취미') >= 0; });
   yes(wraps.length === 1 && cls(wraps[0]).indexOf('wrap') >= 0, '주제 칩 wrap');
   var segs = byClass('seg').filter(function (s) { return textOf(s).indexOf('새 표현') >= 0; });
@@ -1244,4 +1244,195 @@ t('v1.4.0 체험 배너: 연결하기를 누르면 설정 탭으로 간다', fun
   __els['demoConnect'].click();
   yes(viewText().indexOf('프로필') >= 0, '설정 탭 이동');
   __els['tabToday'].click();
+});
+
+/* ==========================================================================
+ *  14. v1.5.0 추가: 오늘 원탭 바로 가기 · 어학 스와이프/세션/기억 · 조주 헷갈림/섞기 · 운동 불러오기
+ * ========================================================================== */
+t('v1.5.0 오늘: 미완료 체크 항목의 바로 가기 버튼이 해당 탭으로 이동한다', function () {
+  __els['tabToday'].click();
+  ['오늘의 어학', '오늘의 자격증', '오늘의 운동'].forEach(function (l) { clickTodayCheck(l, false); });
+  var goBtns = all(__els['view'], function (n) { return cls(n).indexOf('check-go') >= 0; });
+  eq(goBtns.length, 3, '미완료 3개 모두 바로 가기 버튼');
+  goBtns[0].click();
+  yes(viewText().indexOf('표현 암기장') >= 0 || viewText().indexOf('JLPT N') >= 0, '어학 탭으로 이동');
+  __els['tabToday'].click();
+  goBtns = all(__els['view'], function (n) { return cls(n).indexOf('check-go') >= 0; });
+  goBtns[1].click();
+  yes(viewText().indexOf('레시피 40종') >= 0 || viewText().indexOf('NFPC') >= 0 || viewText().indexOf('전산회계') >= 0, '자격증 탭으로 이동');
+  __els['tabToday'].click();
+  goBtns = all(__els['view'], function (n) { return cls(n).indexOf('check-go') >= 0; });
+  goBtns[2].click();
+  yes(viewText().indexOf('주간 운동 목표') >= 0, '운동 탭으로 이동');
+  __els['tabToday'].click();
+  clickTodayCheck('오늘의 어학', true);
+  var rows = all(__els['view'], function (n) { return cls(n).indexOf('check') >= 0 && textOf(n).indexOf('오늘의 어학') >= 0; });
+  yes(rows.length === 1 && cls(rows[0]).indexOf('on') >= 0, '체크박스·텍스트 탭 = 즉시 체크');
+  eq(all(__els['view'], function (n) { return cls(n).indexOf('check-go') >= 0; }).length, 2, '체크한 항목의 바로 가기는 숨김');
+  clickTodayCheck('오늘의 어학', false);
+});
+
+t('v1.5.0 어학: 좌우 스와이프로 표시하고 진행도·세션 완료 축하가 뜬다', function () {
+  __els['tabOpic'].click();
+  click('오픽 (IH)', true);
+  var seg = byClass('seg').filter(function (s) { return textOf(s).indexOf('새 표현') >= 0; })[0];
+  all(seg, function (n) { return n.tagName === 'BUTTON' && textOf(n).trim().indexOf('전체 50') === 0; })[0].click();
+  var flash = byClass('flash')[0];
+  yes(!!flash, '플래시카드');
+  yes(cls(flash).indexOf('sw-badges') < 0, '카드 안에 스와이프 배지');
+  __fire(flash, 'touchstart', { touches: [{ clientX: 200, clientY: 300 }], cancelable: true });
+  __fire(flash, 'touchmove', { touches: [{ clientX: 80, clientY: 302 }], cancelable: true });
+  yes(cls(flash).indexOf('sw-left') >= 0, '왼쪽으로 끌면 다시 볼래요 표시');
+  yes((flash.style.transform || '').indexOf('rotate') >= 0, '따라오는 틸트');
+  __fire(flash, 'touchend', { changedTouches: [{ clientX: 80, clientY: 302 }] });
+  var c = st().cards || {};
+  var marked1 = Object.keys(c).filter(function (id) { return id.indexOf('op') === 0 && c[id].a === 1; });
+  yes(marked1.length >= 1, '스와이프 왼쪽 → 다시 볼래요 저장');
+  yes(viewText().indexOf('이번 세션') >= 0, '진행도 바');
+  /* 다시 볼 필터로 좁혀 1장짜리 세션을 완료한다 */
+  var seg2 = byClass('seg').filter(function (s) { return textOf(s).indexOf('새 표현') >= 0; })[0];
+  var revBtn = all(seg2, function (n) { return n.tagName === 'BUTTON' && textOf(n).trim().indexOf('다시 볼') === 0; })[0];
+  revBtn.click();
+  yes(viewText().indexOf('이번 세션 0/') >= 0, '세션 진행도 0');
+  var fl = byClass('flash')[0];
+  __fire(fl, 'touchstart', { touches: [{ clientX: 100, clientY: 300 }], cancelable: true });
+  __fire(fl, 'touchmove', { touches: [{ clientX: 240, clientY: 300 }], cancelable: true });
+  yes(cls(fl).indexOf('sw-right') >= 0, '오른쪽으로 끌면 외웠어요 표시');
+  __fire(fl, 'touchend', { changedTouches: [{ clientX: 240, clientY: 300 }] });
+  yes(viewText().indexOf('세션 완료!') >= 0, '세션 완료 축하 화면');
+  yes(viewText().indexOf('다시 볼 표현이 없어요') >= 0, '복습 완료 안내');
+  click('전체 보기', true);
+  yes(viewText().indexOf('표현 암기장') >= 0, '전체 보기 복귀');
+});
+
+t('v1.5.0 어학: 키보드 ←/→ 로 표시하고 Space 로 뒤집는다', function () {
+  __els['tabOpic'].click();
+  click('오픽 (IH)', true);
+  var seg = byClass('seg').filter(function (s) { return textOf(s).indexOf('새 표현') >= 0; })[0];
+  all(seg, function (n) { return n.tagName === 'BUTTON' && textOf(n).trim().indexOf('새 표현') === 0; })[0].click();
+  function key(k) { (__docEv['keydown'] || []).forEach(function (f) { f({ key: k, target: {}, preventDefault: function () {} }); }); }
+  var before2 = cardsWithMark('a', 2).length;
+  key('ArrowRight');
+  eq(cardsWithMark('a', 2).length, before2 + 1, '→ 외웠어요');
+  var before1 = cardsWithMark('a', 1).length;
+  key('ArrowLeft');
+  eq(cardsWithMark('a', 1).length, before1 + 1, '← 다시 볼래요');
+  key(' ');
+  yes(textOf(byClass('flash')[0]).indexOf('탭해서 앞면으로') >= 0, 'Space 뒤집기');
+  key(' ');
+  yes(textOf(byClass('flash')[0]).indexOf('탭해서 뜻·예문 보기') >= 0, 'Space 다시 뒤집기');
+  /* 입력칸에 포커스가 있으면 무시 */
+  var cnt = cardsWithMark('a', 2).length;
+  (__docEv['keydown'] || []).forEach(function (f) { f({ key: 'ArrowRight', target: { tagName: 'INPUT' }, preventDefault: function () {} }); });
+  eq(cardsWithMark('a', 2).length, cnt, '입력 중에는 키보드 조작 안 함');
+});
+
+t('v1.5.0 어학: 오픽↔JLPT 를 오가도 보던 위치·필터를 기억한다', function () {
+  __els['tabOpic'].click();
+  click('오픽 (IH)', true);
+  var seg = byClass('seg').filter(function (s) { return textOf(s).indexOf('새 표현') >= 0; })[0];
+  all(seg, function (n) { return n.tagName === 'BUTTON' && textOf(n).trim().indexOf('새 표현') === 0; })[0].click();
+  var cardText = textOf(byClass('flash')[0]);
+  click('JLPT (N2·N1)', true);
+  yes(viewText().indexOf('JLPT N') >= 0, 'JLPT 전환');
+  click('오픽 (IH)', true);
+  eq(textOf(byClass('flash')[0]), cardText, '오픽 카드 위치 유지');
+  var ui = JSON.parse(__ls['letsgo.ui.v1'] || '{}');
+  eq(ui.opFilter, 'new', '필터가 기기 UI 상태에 저장');
+  eq(ui.langTrack, 'opic', '마지막 어학 탭 저장');
+  var seg2 = byClass('seg').filter(function (s) { return textOf(s).indexOf('새 표현') >= 0; })[0];
+  all(seg2, function (n) { return n.tagName === 'BUTTON' && textOf(n).trim().indexOf('전체 50') === 0; })[0].click();
+});
+
+t('v1.5.0 조주: 헷갈림 깃발 · 헷갈림만 보기 · 랜덤 섞기', function () {
+  __els['tabCert'].click();
+  click('조주기능사 실기');
+  if (btnContaining('전체 보기')) click('전체 보기');
+  var flaggedBefore = byClass('ck').filter(function (n) { return cls(n).indexOf('flag') >= 0; }).length;
+  var flagBtn = all(byClass('ck')[0], function (n) { return cls(n).indexOf('flag-btn') >= 0; })[0];
+  yes(!!flagBtn, '헷갈림 깃발 버튼');
+  flagBtn.click();
+  eq(byClass('ck').filter(function (n) { return cls(n).indexOf('flag') >= 0; }).length, flaggedBefore + 1, '헷갈림 표시');
+  var ui = JSON.parse(__ls['letsgo.ui.v1'] || '{}');
+  var fkeys = Object.keys(ui.cockFlags.a || {});
+  eq(fkeys.length, flaggedBefore + 1, '로컬 UI 상태에 저장');
+  click('헷갈림만');
+  eq(byClass('ck').length, fkeys.length, '헷갈림만 필터');
+  click('헷갈림만');
+  click('랜덤 섞기');
+  yes(!!btnContaining('순서대로 보기'), '랜덤 섞기 켜짐');
+  click('순서대로 보기');
+  yes(!!btnContaining('랜덤 섞기'), '원래 순서 복귀');
+});
+
+t('v1.5.0 조주 모의고사: 이전/다음 · 섞기 · 깃발, 틀린 잔은 헷갈림에 자동 저장', function () {
+  __els['tabCert'].click();
+  click('조주기능사 실기');
+  click('랜덤 3잔 뽑기');
+  yes(!!__els['mockTimer'], '모의고사 시작');
+  yes(viewText().indexOf('1 / 3') >= 0, '첫 잔 포커스');
+  buttons().filter(function (b) { return b.getAttribute('aria-label') === '다음 잔'; })[0].click();
+  yes(viewText().indexOf('2 / 3') >= 0, '다음 잔');
+  buttons().filter(function (b) { return b.getAttribute('aria-label') === '이전 잔'; })[0].click();
+  yes(viewText().indexOf('1 / 3') >= 0, '이전 잔');
+  function mockCks() {
+    var mc = byClass('card').filter(function (c) { return textOf(c).indexOf('7분 3잔 모의고사') >= 0; })[0];
+    return all(mc, function (n) { return cls(n).indexOf('ck') >= 0; });
+  }
+  all(mockCks()[0], function (n) { return cls(n).indexOf('flag-btn') >= 0; })[0].click();
+  yes(cls(mockCks()[0]).indexOf('flag') >= 0, '모의 잔 깃발');
+  click('3잔 전체');
+  eq(mockCks().length, 3, '세 잔 모두 보기');
+  click('한 잔씩');
+  click('섞기');
+  yes(viewText().indexOf('1 / 3') >= 0, '섞으면 첫 잔부터');
+  click('시작', true);
+  __now += 421000;
+  __runIntervals();
+  yes(viewText().indexOf('자가 채점') >= 0, '시간 종료 후 자가 채점');
+  var checks = all(__els['view'], function (n) { return (n.className || '').indexOf('check') === 0; });
+  eq(checks.length, 3, '자가 채점 3개');
+  checks[0].click(); /* 1잔만 성공 */
+  click('기록 저장');
+  var m = st().mocks;
+  eq(m[0].ok, 1, '성공 1잔 저장');
+  var ui = JSON.parse(__ls['letsgo.ui.v1'] || '{}');
+  yes(Object.keys(ui.cockFlags.a || {}).length >= 2, '틀린 2잔은 헷갈림에 자동 저장');
+  __now = kstNoonMs();
+});
+
+t('v1.5.0 운동: 지난 기록 불러오기·그대로 저장·홈트 전체 완료·세트 불러오기', function () {
+  __now = kstNoonMs();
+  __els['tabWork'].click();
+  __els['wkAmount'].value = '800m';
+  __els['wkMin'].value = '30';
+  click('오늘 기록 저장');
+  yes(byClass('recall').length >= 1, '지난 기록 불러오기 상자');
+  var rc = textOf(byClass('recall')[0]); yes(rc.indexOf('지난번') >= 0 && rc.indexOf('800m') >= 0, '지난 값 표시');
+  click('불러오기', true);
+  eq(__els['wkAmount'].value, '800m', '지난 거리 채움');
+  var before = st().workouts.length;
+  click('그대로 저장');
+  eq(st().workouts.length, before + 1, '한 번으로 저장');
+  click('모든 동작 완료 체크');
+  yes(viewText().indexOf('완료 5/5동작') >= 0, '모든 동작 완료 체크');
+  click('오늘 홈트 기록하기');
+  var saved = JSON.parse(__ls['letsgo.ui.v1'] || '{}');
+  yes(!!saved.lastHome && saved.lastHome.moves.length === 5, '마지막 홈트 세트·횟수 기억');
+  yes(!!btnContaining('지난번 세트·횟수 불러오기'), '지난번 세트·횟수 버튼');
+  click('지난번 세트·횟수 불러오기');
+  yes(__els['toast'].textContent.indexOf('지난번 세트·횟수') >= 0, '불러오기 안내');
+});
+
+t('v1.5.0 홈트 타이머: 완료 시 진동(navigator.vibrate)과 토스트', function () {
+  var calls = [];
+  navigator.vibrate = function (p) { calls.push(p); };
+  __els['tabWork'].click();
+  click('타이머 시작');
+  __now += 40 * 60 * 1000;
+  __runIntervals();
+  yes(calls.length >= 1, '진동 호출');
+  yes(__els['toast'].textContent.indexOf('홈트 타이머 종료') >= 0, '완료 토스트');
+  delete navigator.vibrate;
+  __now = kstNoonMs();
 });
