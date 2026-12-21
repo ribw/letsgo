@@ -1032,7 +1032,7 @@ t('v1.3.3 어학 탭: 오픽(IH)↔JLPT(N2·N1) 세그먼트로 전환된다', f
   yes(viewText().indexOf('표현 암기장') >= 0, '오픽 유지');
   click('JLPT (N2·N1)', true);
   yes(viewText().indexOf('JLPT N2') >= 0, 'JLPT N2 카드');
-  yes(viewText().indexOf('N2 · 파트너 A') >= 0 && viewText().indexOf('N1 · 파트너 B') >= 0, 'N2·N1 토글');
+  yes(viewText().indexOf('N2 · 테스트A') >= 0 && viewText().indexOf('N1 · 파트너 B') >= 0, 'N2·N1 토글(설정 이름 반영)');
   yes(viewText().indexOf('기초 한자·표현') >= 0, 'JLPT 암기장');
   yes(viewText().indexOf('단원별 진도') >= 0, 'JLPT 단원 체크');
   click('N1 · 파트너 B', true);
@@ -1435,4 +1435,138 @@ t('v1.5.0 홈트 타이머: 완료 시 진동(navigator.vibrate)과 토스트', 
   yes(__els['toast'].textContent.indexOf('홈트 타이머 종료') >= 0, '완료 토스트');
   delete navigator.vibrate;
   __now = kstNoonMs();
+});
+
+/* ==========================================================================
+ *  14. v1.5.1 추가: JLPT 이름 동적 반영 · 후리가나(yomi)·예문·ja-JP TTS ·
+ *      겨울철 실내 운동 팁 아코디언(직관적 루틴 이름)
+ * ========================================================================== */
+t('v1.5.1 JLPT 토글: 하드코딩 파트너 A/B 대신 설정한 프로필 이름을 따른다', function () {
+  __now = kstNoonMs();
+  __els['tabSet'].click();
+  __els['nameA'].value = '별이';
+  __els['nameB'].value = '달이';
+  click('저장', true);
+  eq(st().settings.names.a, '별이');
+  eq(st().settings.names.b, '달이');
+
+  __els['tabOpic'].click();
+  click('JLPT (N2·N1)', true);
+  var v = viewText();
+  yes(v.indexOf('N2 · 별이') >= 0, 'N2 토글에 A 이름 반영');
+  yes(v.indexOf('N1 · 달이') >= 0, 'N1 토글에 B 이름 반영');
+  no(v.indexOf('N2 · 파트너 A') >= 0 || v.indexOf('N1 · 파트너 B') >= 0, '하드코딩 파트너 A/B 없음');
+
+  /* 이름을 바꾸면 바로 반영된다 */
+  __els['tabSet'].click();
+  __els['nameB'].value = '해님';
+  click('저장', true);
+  __els['tabOpic'].click();
+  yes(viewText().indexOf('N1 · 해님') >= 0, '바꾼 이름 즉시 반영');
+  yes(viewText().indexOf('N2 · 별이') >= 0, 'A 이름 유지');
+
+  /* 원래 테스트 기본값(테스트A / 파트너 B)으로 복원 */
+  __els['tabSet'].click();
+  __els['nameA'].value = '테스트A';
+  __els['nameB'].value = '파트너 B';
+  click('저장', true);
+  eq(st().settings.names.a, '테스트A');
+  eq(st().settings.names.b, '파트너 B');
+});
+
+t('v1.5.1 JLPT 카드: 16장 모두 읽기·예문이 뒷면에 보이고 ja-JP 발음 버튼이 동작한다', function () {
+  __now = kstNoonMs();
+  var spoken = [];
+  window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+  window.speechSynthesis = { cancel: function () {}, speak: function (u) { spoken.push({ text: u.text, lang: u.lang, rate: u.rate }); } };
+
+  __els['tabOpic'].click();
+  click('JLPT (N2·N1)', true);
+  var v = viewText();
+  yes(v.indexOf('기초 한자·표현 16장') >= 0, '16장 카드 제목');
+  yes(v.indexOf('기초 맛보기') >= 0, '기초 맛보기 안내');
+  yes(v.indexOf('N2 8장 · N1 8장') >= 0, 'N2·N1 8장씩');
+  yes(v.indexOf('읽기 힌트') >= 0, '읽기 힌트 버튼');
+
+  function nodeIn(root, c) { return all(root, function (n) { return cls(n).indexOf(c) >= 0; })[0] || null; }
+
+  /* 앞면: 기본은 읽기 숨김 → 힌트 토글 → 다시 숨김 */
+  var fl = byClass('flash')[0];
+  yes(textOf(fl).indexOf('힌트 · ') < 0, '앞면 읽기 기본 숨김');
+  var fsp = all(fl, function (n) { return n.tagName === 'BUTTON' && n.getAttribute('aria-label') === '일본어 발음 듣기'; })[0];
+  yes(!!fsp && fsp.getAttribute('data-tts-lang') === 'ja-JP', '앞면 ja-JP 발음 버튼');
+  fsp.click();
+  eq(spoken.length, 1, '발음 1회 재생');
+  eq(spoken[0].lang, 'ja-JP', '일본어 lang=ja-JP');
+  yes(/^[ぁ-ゖー]+$/.test(spoken[0].text), '읽기(히라가나)를 읽어 준다: ' + spoken[0].text);
+  click('읽기 힌트', true);
+  yes(textOf(byClass('flash')[0]).indexOf('읽기 힌트 · ') >= 0, '읽기 힌트 표시');
+  click('읽기 숨기기', true);
+  yes(textOf(byClass('flash')[0]).indexOf('읽기 힌트 · ') < 0, '읽기 힌트 숨김');
+
+  /* 16장을 한 바퀴 돌며 앞면(괄호 읽기 제외)·뒷면(읽기·뜻·예문·예문 읽기·예문 뜻·ja-JP) 확인 */
+  var expected = ['余裕', '断る', '〜がち', '〜っぽい', '取り組む', '通勤', '反省', '〜に限らず', '曖昧', '〜を踏まえて', '甚だしい', '頷く', '〜に至る', '免れる', '巧妙', '〜が早いか'];
+  var seenFront = {}, seenYomi = {};
+  for (var i = 0; i < 16; i++) {
+    var face = byClass('flash')[0];
+    var frontEl = nodeIn(face, 'front');
+    yes(!!frontEl, '앞면 요소');
+    var ft = textOf(frontEl).replace(/^\s+|\s+$/g, '');
+    yes(ft.indexOf('(') < 0 && ft.indexOf('（') < 0, '앞면에 괄호 읽기 없음: ' + ft);
+    seenFront[ft] = 1;
+    face.click(); /* 뒤집기 */
+    var back = byClass('flash')[0];
+    var yEl = nodeIn(back, 'jlpt-yomi');
+    yes(!!yEl, '뒷면 읽기 요소');
+    var yt = textOf(yEl);
+    yes(yt.indexOf('읽기 · ') === 0, '읽기 라벨: ' + yt);
+    var kana = yt.slice('읽기 · '.length);
+    yes(/^[ぁ-ゖー]+$/.test(kana), '읽기 히라가나: ' + kana);
+    seenYomi[kana] = 1;
+    yes(textOf(nodeIn(back, 'back')).length > 0, '뜻 표시');
+    var jp = textOf(nodeIn(back, 'jlpt-ex-jp'));
+    yes(jp.length > 0, '일본어 예문 표시');
+    var exy = textOf(nodeIn(back, 'jlpt-ex-yomi'));
+    yes(/^[ぁ-ゖー\s、]+$/.test(exy), '예문 읽기 히라가나: ' + exy);
+    yes(textOf(nodeIn(back, 'jlpt-ex-ko')).length > 0, '예문 한국어 뜻');
+    var bsp = all(back, function (n) { return n.tagName === 'BUTTON' && n.getAttribute('aria-label') === '일본어 예문 듣기'; })[0];
+    yes(!!bsp && bsp.getAttribute('data-tts-lang') === 'ja-JP', '뒷면 예문 ja-JP 버튼');
+    bsp.click();
+    var last = spoken[spoken.length - 1];
+    eq(last.lang, 'ja-JP', '예문 ja-JP');
+    eq(last.text, jp, '예문 발화');
+    yes(last.rate < 0.95, '일본어는 살짝 천천히');
+    var next = all(__els['view'], function (n) { return n.tagName === 'BUTTON' && n.getAttribute('aria-label') === '다음 카드'; })[0];
+    yes(!!next, '다음 카드 버튼');
+    next.click();
+  }
+  eq(Object.keys(seenFront).length, 16, '16장 모두 순환');
+  eq(Object.keys(seenYomi).length, 16, '16장 모두 읽기(요미가나)');
+  expected.forEach(function (w) { yes(!!seenFront[w], '앞면 표현: ' + w); });
+
+  /* 키보드: Space 뒤집기 · → 외웠어요 */
+  __els['tabOpic'].click();
+  click('JLPT (N2·N1)', true);
+  function key(k) { (__docEv['keydown'] || []).forEach(function (f) { f({ key: k, target: {}, preventDefault: function () {} }); }); }
+  if (textOf(byClass('flash')[0]).indexOf('탭해서 뜻·예문 보기') < 0) key(' ');
+  yes(textOf(byClass('flash')[0]).indexOf('탭해서 뜻·예문 보기') >= 0, 'Space 앞면');
+  key(' ');
+  yes(textOf(byClass('flash')[0]).indexOf('탭해서 문제로') >= 0, 'Space 뒤집기');
+  var before2 = cardsWithMark('a', 2).length;
+  key('ArrowRight');
+  eq(cardsWithMark('a', 2).length, before2 + 1, '→ 외웠어요(JLPT)');
+
+  delete window.speechSynthesis;
+  delete window.SpeechSynthesisUtterance;
+  __now = kstNoonMs();
+});
+
+t('v1.5.1 운동: 겨울철 실내 운동 팁 — 직관적인 대체 루틴 이름과 실제 팁', function () {
+  __els['tabWork'].click();
+  var v = viewText();
+  yes(v.indexOf('겨울철 실내 운동 팁') >= 0, '겨울 팁 제목');
+  no(v.indexOf('홈트 A') >= 0 || v.indexOf('홈트 B') >= 0, '홈트 A/B 이름 제거');
+  no(v.indexOf('겨울 루틴 팁') >= 0, '예전 모호한 제목 제거');
+  yes(v.indexOf('하체·코어') >= 0 && v.indexOf('유산소') >= 0 && v.indexOf('가볍게') >= 0, '직관적인 루틴 이름');
+  yes(v.indexOf('3~5분') >= 0 && v.indexOf('체온') >= 0, '겨울철 워밍업·체온 유지 팁');
 });

@@ -255,7 +255,7 @@ manifest = json.loads(read(ROOT / "manifest.json"))
 check(manifest["name"] == "레츠고!" and manifest["display"] == "standalone", "manifest 기본값")
 check(all("icon" in i["src"] for i in manifest["icons"]), "manifest 아이콘")
 sw = read(ROOT / "sw.js")
-check("letsgo-v1.5.0" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
+check("letsgo-v1.5.1" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
 check("self.skipWaiting()" in sw and "self.clients.claim()" in sw, "서비스워커 즉시 활성화(skipWaiting·clients.claim)")
 check(all(("./assets/mascots/%s-lv%d.png" % (sp, lv)) in sw for sp in ("chestnut", "cat") for lv in (1, 2, 3, 4)), "서비스워커 마스코트 PNG 프리캐시")
 
@@ -297,7 +297,7 @@ check("function whoIcon(w) { return (S.state.settings.icons && S.state.settings.
 check('v1.3.3' in HTML, "앱 이력 v1.3.3 유지")
 
 # v1.4.0: 벤치마킹·다이어트·시인성 개편
-check('v1.5.0' in HTML and 'v1.5.0' in sw, "앱·캐시 버전 v1.5.0")
+check('v1.5.0' in HTML, "앱 이력 v1.5.0 유지")
 check('--muted: #5B6675' in HTML and '--muted: #94A3B8' in HTML, "본문·보조 대비 WCAG AA 토큰(라이트·다크)")
 check('--emBtn: #047857' in HTML and '--emBtn: #34D399' in HTML, "주요 버튼 대비 토큰(라이트·다크)")
 check(':focus-visible' in HTML and 'prefers-reduced-motion' in HTML, "키보드 포커스 링·모션 최소화 배려")
@@ -308,6 +308,20 @@ check("id: 'homeRoutineSel'" in HTML and "cls: 'goal-strip'" in HTML, "홈트 �
 check("el('div', { cls: 'flash-foot' }" in HTML and 'id="demoConnect"' in HTML, "플래시카드 발음 버튼 위치·체험 배너 한탭 연결")
 check(HTML.count('innerHTML') == 0 and 'cls: \'hide\', id: \'importFile\'' in HTML, "가져오기 파일 입력은 숨김 처리(네이티브 파일칸 노출 제거)")
 check('v1.5.0' in read(ROOT / "README.md"), "README v1.5.0 안내")
+
+# v1.5.1: JLPT 이름 동적 반영 · 후리가나(읽기)·예문 · ja-JP TTS · 겨울철 실내 운동 팁
+check('v1.5.1' in HTML and 'letsgo-v1.5.1' in sw, "앱·캐시 버전 v1.5.1")
+check('v1.5.1' in read(ROOT / "README.md"), "README v1.5.1 안내")
+check("label: 'N2 · ' + nameOf('a')" in HTML and "label: 'N1 · ' + nameOf('b')" in HTML, "JLPT N2·N1 토글이 설정 프로필 이름을 따른다")
+check("'N2 · 파트너 A'" not in HTML and "'N1 · 파트너 B'" not in HTML, "JLPT 토글에 하드코딩 파트너 A/B 없음")
+check("yomi: 'よゆう'" in HTML and "yomi: 'がち'" in HTML and "yomi: 'っぽい'" in HTML and "exYomi:" in HTML, "JLPT 카드 yomi·예문 읽기 데이터")
+check("function jlptDeckCard" in HTML and "jlptSpeakBtn(card.yomi, '일본어 발음 듣기')" in HTML and "jlptSpeakBtn(card.jp, '일본어 예문 듣기')" in HTML, "JLPT 카드 ja-JP 발음 버튼")
+check("speak(text, 'ja-JP')" in HTML and "u.rate = u.lang === 'ja-JP' ? 0.9 : 0.95" in HTML, "ja-JP TTS 말하기 헬퍼")
+check("'data-tts-lang': 'ja-JP'" in HTML, "ja-JP TTS 버튼 표시")
+check("S.jlptShowYomi" in HTML and "읽기 힌트" in HTML and "읽기 숨기기" in HTML, "JLPT 앞면 읽기 힌트 토글")
+check("겨울철 실내 운동 팁" in HTML and "겨울 루틴 팁" not in HTML and "홈트 A" not in HTML and "홈트 B" not in HTML, "겨울철 실내 운동 팁 아코디언(홈트 A/B 제거)")
+check("trow('하체·코어'" in HTML and "trow('유산소'" in HTML and "trow('가볍게'" in HTML and "3~5분" in HTML and "체온" in HTML, "직관적 대체 루틴 이름과 실제 겨울 팁")
+check("'파트너 A는 밤톨이" not in HTML, "설정 마스코트 문구의 하드코딩 파트너 A/B 제거")
 
 # v1.5.0: 출시급 디자인 리뉴얼 + 매일 쓰는 사용성 개선
 check('--bg: #F6F7F5' in HTML and '--card: #FFFFFF' in HTML and '--bg: #0B0F14' in HTML and '--card: #131A22' in HTML, "v1.5.0 컬러 토큰(포슬린 라이트·옵시디언 다크)")

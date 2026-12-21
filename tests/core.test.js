@@ -852,3 +852,25 @@ t('IH 만능 스크립트: 에피소드 틀 3종 · 롤플레이 패턴 2종 · 
   yes(DATA.ihEpisodes[1].steps[0][1].indexOf('[장소]') >= 0, '여행 빈칸');
   yes(DATA.ihRoleplay[0].title.indexOf('11번') >= 0 && DATA.ihRoleplay[1].title.indexOf('12번') >= 0, '11·12번 패턴');
 });
+
+t('JLPT 카드 v1.5.1: 16장 순서·id 유지 + 모든 카드에 히라가나 읽기(yomi)와 예문 읽기·뜻', function () {
+  eq(DATA.jlptCards.length, 16, '기존 16장 유지');
+  var hira = /^[ぁ-ゖー]+$/;
+  var exHira = /^[ぁ-ゖー\s、]+$/;
+  DATA.jlptCards.forEach(function (c, i) {
+    eq(c.id, 'jl' + (i + 1), 'id·순서 유지');
+    yes(c.level === 'N2' || c.level === 'N1', c.id + ' 레벨');
+    yes(typeof c.yomi === 'string' && hira.test(c.yomi), c.id + ' yomi 히라가나: ' + c.yomi);
+    yes(typeof c.jp === 'string' && c.jp.length > 0, c.id + ' 일본어 예문');
+    yes(exHira.test(c.exYomi), c.id + ' 예문 읽기 히라가나: ' + c.exYomi);
+    yes(/[가-힣]/.test(c.ko), c.id + ' 예문 한국어 뜻');
+    eq(c.ex, c.jp + ' = ' + c.ko, c.id + ' 기존 ex = jp = ko');
+    yes(c.q.length > 0 && c.a.length > 0, c.id + ' 기존 q·a 유지');
+  });
+  eq(DATA.jlptCards.filter(function (c) { return c.level === 'N2'; }).length, 8, 'N2 8장');
+  eq(DATA.jlptCards.filter(function (c) { return c.level === 'N1'; }).length, 8, 'N1 8장');
+  /* 읽기가 빠져 있던 표현 카드 확인 */
+  eq(DATA.jlptCards[2].q, '〜がち'); eq(DATA.jlptCards[2].yomi, 'がち');
+  eq(DATA.jlptCards[3].q, '〜っぽい'); eq(DATA.jlptCards[3].yomi, 'っぽい');
+  eq(DATA.jlptCards[15].q, '〜が早いか'); eq(DATA.jlptCards[15].yomi, 'がはやいか');
+});
