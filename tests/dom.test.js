@@ -1487,14 +1487,14 @@ t('v1.5.1 JLPT 카드: 앞뒤 읽기·예문·ja-JP 발음 + v1.6.0 필터/세�
   __els['tabOpic'].click();
   click('JLPT (N2·N1)', true);
   click('N2 · 파트너 B', true);
-  click('전체 548', true);
+  click('전체 798', true);
   click('1세트', true);
   var v = viewText();
   yes(v.indexOf('JLPT N2') >= 0, 'JLPT N2 카드');
   yes(v.indexOf('JLPT N2 실전 문항') >= 0, '실전 문항 카드 제목');
   yes(v.indexOf('오늘 복습') >= 0, '상단 SRS 오늘 복습');
   yes(v.indexOf('후리가나 OFF') >= 0, '후리가나 토글');
-  yes(v.indexOf('한자 읽기 193') >= 0 && v.indexOf('어휘 192') >= 0 && v.indexOf('문법 108') >= 0 && v.indexOf('독해 55') >= 0, '영역별 문항 수');
+  yes(v.indexOf('한자 읽기 283') >= 0 && v.indexOf('어휘 282') >= 0 && v.indexOf('문법 153') >= 0 && v.indexOf('독해 80') >= 0, '영역별 문항 수');
   yes(v.indexOf('읽기 힌트') >= 0, '읽기 힌트 버튼');
 
   function nodeIn(root, c) { return all(root, function (n) { return cls(n).indexOf(c) >= 0; })[0] || null; }
@@ -1616,22 +1616,22 @@ t('v1.6.0 JLPT 학습: 레벨·영역 필터 + 20문항 세트 + 독해 카드',
   __now = kstNoonMs();
   jlptOpenStudies();
   click('N2 · 파트너 B', true);
-  click('전체 548', true);
+  click('전체 798', true);
   var v = viewText();
-  yes(v.indexOf('전체 548') >= 0 && v.indexOf('한자 읽기 193') >= 0 && v.indexOf('어휘 192') >= 0 && v.indexOf('문법 108') >= 0 && v.indexOf('독해 55') >= 0, 'N2 영역별 개수');
-  yes(v.indexOf('20문항씩 28세트') >= 0, '20문항 단위 세트');
+  yes(v.indexOf('전체 798') >= 0 && v.indexOf('한자 읽기 283') >= 0 && v.indexOf('어휘 282') >= 0 && v.indexOf('문법 153') >= 0 && v.indexOf('독해 80') >= 0, 'N2 영역별 개수');
+  yes(v.indexOf('20문항씩 40세트') >= 0, '20문항 단위 세트');
   yes(v.indexOf('빈출 순') >= 0, '빈출 순 안내');
-  click('한자 읽기 193', true);
+  click('한자 읽기 283', true);
   var v2 = viewText();
-  yes(v2.indexOf('20문항씩 10세트') >= 0, '한자 읽기 10세트');
+  yes(v2.indexOf('20문항씩 15세트') >= 0, '한자 읽기 10세트');
   yes(v2.indexOf('1세트 1/20') >= 0, '한자 읽기 1세트 첫 카드');
   click('2세트', true);
   yes(viewText().indexOf('2세트 1/20') >= 0, '2세트로 이동');
   click('3세트', true);
   yes(viewText().indexOf('3세트 1/20') >= 0, '3세트로 이동');
-  click('독해 55', true);
+  click('독해 80', true);
   var v3 = viewText();
-  yes(v3.indexOf('20문항씩 3세트') >= 0, '독해 3세트');
+  yes(v3.indexOf('20문항씩 4세트') >= 0, '독해 3세트');
   yes(v3.indexOf('탭해서 질문·정답 보기') >= 0, '독해 지문 앞면');
   yes(byClass('passage').length === 1, '지문 표시');
   byClass('flash')[0].click(); /* 뒤집기 */
@@ -1641,12 +1641,12 @@ t('v1.6.0 JLPT 학습: 레벨·영역 필터 + 20문항 세트 + 독해 카드',
   yes(textOf(back).indexOf('해설 · ') >= 0, '독해 해설');
   yes(textOf(back).indexOf('해석 · ') >= 0, '독해 지문 해석');
   byClass('flash')[0].click(); /* 앞면으로 */
-  click('전체 548', true);
+  click('전체 798', true);
   click('1세트', true);
   click('N1 · 테스트A', true);
   var v4 = viewText();
   yes(v4.indexOf('JLPT N1') >= 0, 'N1 전환');
-  yes(v4.indexOf('전체 452') >= 0 && v4.indexOf('한자 읽기 160') >= 0 && v4.indexOf('어휘 150') >= 0 && v4.indexOf('문법 97') >= 0 && v4.indexOf('독해 45') >= 0, 'N1 영역별 개수');
+  yes(v4.indexOf('전체 702') >= 0 && v4.indexOf('한자 읽기 250') >= 0 && v4.indexOf('어휘 240') >= 0 && v4.indexOf('문법 142') >= 0 && v4.indexOf('독해 70') >= 0, 'N1 영역별 개수');
   click('N2 · 파트너 B', true);
 });
 
@@ -1656,7 +1656,7 @@ t('v1.6.0 JLPT SRS: 오늘 복습 20개 → 다시·어려움·알겠음 일정�
   click('N2 · 파트너 B', true);
   /* SRS 를 깨끗하게 보기 위해 파트너 B 로 전환(파트너 B 는 아직 JLPT 학습 기록 0 · 기본 N2) */
   click('파트너 B');
-  yes(viewText().indexOf('전체 548') >= 0, '파트너 B 전환 시 기본 N2 · 전체 548');
+  yes(viewText().indexOf('전체 798') >= 0, '파트너 B 전환 시 기본 N2 · 전체 798');
   yes(viewText().indexOf('오늘 복습 20개') >= 0, '오늘 복습 20개(하루 새 카드 목표 20)');
   yes(viewText().indexOf('하루 목표 20개') >= 0, '하루 목표 안내');
   click('오늘 복습 20개', true);
@@ -1708,7 +1708,7 @@ t('v1.6.0 JLPT 4지선다: 한자 읽기·어휘 뜻·문법 빈칸·미니 청�
   window.speechSynthesis = { cancel: function () {}, speak: function (u) { spoken.push({ text: u.text, lang: u.lang, rate: u.rate }); } };
   jlptOpenStudies();
   click('N2 · 파트너 B', true);
-  click('전체 548', true);
+  click('전체 798', true);
   click('1세트', true);
 
   yes(jlptQuizModes().length === 4, '4지선다 모드 4종');
@@ -1931,7 +1931,7 @@ t('v1.7.0 JLPT 읽기 힌트: 한자 없는 순수 가나 카드(〜がち)에�
   jlptOpenStudies();
   if (viewText().indexOf('실전 시간 배분 타이머') >= 0) click('학습', true);
   click('N2 · 파트너 B', true);
-  click('전체 548', true);
+  click('전체 798', true);
   click('1세트', true);
   var face = byClass('flash')[0];
   yes(textOf(face).indexOf('余裕') >= 0, '첫 카드 余裕(한자)');
@@ -1983,4 +1983,142 @@ t('v1.7.0 오픽 풀패키지: 표현 150개 진행도 · 새 주제 8개 칩 ·
   yes(viewText().indexOf('/150') >= 0, '전체 주제 복귀 · 150개 목록');
   eq(viewText().split('탭해서 뜻·예문 보기').length, 2, '표현 카드 1장만 렌더(스크롤 폭발 없음)');
   yes(viewText().indexOf('IH 만능 스크립트·롤플레이') >= 0 && viewText().indexOf('8틀 · 6패턴') >= 0, 'IH 카드 8틀·6패턴');
+});
+
+/* ==========================================================================
+ *  17. v1.8.0 추가: JLPT 단원별 진도 = SRS 자동 진행바 + 수동 체크 보존 · 오늘 탭 연동
+ * ========================================================================== */
+function progStat(text) {
+  var m = String(text || '').match(/^(\S+) 전체 (\d+) \/ (\d+) \((\d+)%\)$/);
+  return m ? { level: m[1], known: Number(m[2]), total: Number(m[3]), pct: Number(m[4]) } : null;
+}
+function progCat(text) {
+  var m = String(text || '').match(/^(\d+) \/ (\d+) \((\d+)%\)$/);
+  return m ? { known: Number(m[1]), total: Number(m[2]), pct: Number(m[3]) } : null;
+}
+
+t('v1.8.0 JLPT 단원별 진도: SRS 자동 4칸 진행바 — 알겠음 기록 시 영역·전체 카운트·퍼센트 증가 + 영역 딥링크 + 수동 체크 보존', function () {
+  __now = kstNoonMs();
+  jlptOpenStudies();
+  if (viewText().indexOf('실전 시간 배분 타이머') >= 0) click('학습', true);
+  __els['tabToday'].click();
+  click('테스트A');
+  jlptOpenStudies();
+  if (viewText().indexOf('실전 시간 배분 타이머') >= 0) click('학습', true);
+  click('N1 · 테스트A', true);
+  click('전체 702', true);
+  click('1세트', true);
+
+  var v = viewText();
+  yes(v.indexOf('단원별 진도') >= 0, '단원별 진도 카드 유지');
+  yes(v.indexOf('SRS 자동') >= 0, 'SRS 자동 배지');
+  yes(v.indexOf('알겠음 이상(숙련도 1단계↑) SRS 기준') >= 0, '자동 집계 기준 안내');
+  yes(!!__els['jlptProgTotalNum'], '전체 요약 존재');
+  var tot0 = progStat(__els['jlptProgTotalNum'].textContent);
+  yes(!!tot0 && tot0.level === 'N1' && tot0.total === 702, 'N1 전체 요약 형식: ' + (__els['jlptProgTotalNum'].textContent));
+  eq(tot0.pct, Math.floor(tot0.known * 100 / 702), '전체 퍼센트 계산');
+  ['kanji', 'vocab', 'grammar', 'reading'].forEach(function (k) {
+    var el$ = __els['jlptProg-' + k];
+    yes(!!el$ && el$.tagName === 'BUTTON', '영역 행 버튼 ' + k);
+    var c = progCat(__els['jlptProgCount-' + k].textContent);
+    yes(!!c && c.total > 0, '영역 카운트 형식 ' + k + ': ' + (__els['jlptProgCount-' + k].textContent));
+  });
+  eq(progCat(__els['jlptProgCount-kanji'].textContent).total, 250, '한자 250');
+  eq(progCat(__els['jlptProgCount-vocab'].textContent).total, 240, '어휘 240');
+  eq(progCat(__els['jlptProgCount-grammar'].textContent).total, 142, '문법 142');
+  eq(progCat(__els['jlptProgCount-reading'].textContent).total, 70, '독해 70');
+  var sumCat = ['kanji', 'vocab', 'grammar', 'reading'].reduce(function (a, k) { return a + progCat(__els['jlptProgCount-' + k].textContent).known; }, 0);
+  eq(tot0.known, sumCat, '전체 = 4영역 합');
+  yes(v.indexOf('외부 학습·실전 목표 체크 (수동 체크') >= 0, '기존 수동 체크는 접힘 보조줄로 유지');
+
+  /* 영역 행 탭 = 해당 영역 학습 딥링크(어휘) */
+  __els['jlptProg-vocab'].click();
+  var vv = viewText();
+  yes(vv.indexOf('240문항') >= 0 && vv.indexOf('/ 240') >= 0, '어휘 딥링크 → 어휘 240문항 필터 적용');
+  yes(vv.indexOf('JLPT N1 실전 문항') >= 0, '학습 화면 유지');
+
+  /* 어휘 첫 카드에 알겠음 → 어휘·전체 카운트 +1, 퍼센트 갱신 */
+  var bTot = progStat(__els['jlptProgTotalNum'].textContent);
+  var bVoc = progCat(__els['jlptProgCount-vocab'].textContent);
+  var boxBefore = Object.keys(jlptStore().srs.a || {}).filter(function (id) { return Number(jlptStore().srs.a[id].box) >= 1; }).length;
+  var ok = false;
+  for (var i = 0; i < 5 && !ok; i++) {
+    byClass('flash')[0].click(); /* 뒤집기 */
+    click('알겠음', true);
+    var aTot = progStat(__els['jlptProgTotalNum'].textContent);
+    var aVoc = progCat(__els['jlptProgCount-vocab'].textContent);
+    if (aVoc.known === bVoc.known + 1) {
+      ok = true;
+      eq(aTot.known, bTot.known + 1, '전체 알겠음 수 +1');
+      eq(aVoc.pct, Math.floor(aVoc.known * 100 / 240), '어휘 퍼센트 갱신');
+      eq(aTot.pct, Math.floor(aTot.known * 100 / 702), '전체 퍼센트 갱신');
+    }
+  }
+  yes(ok, '알겠음 기록 시 어휘 자동 카운트 +1');
+  var srsA = jlptStore().srs.a || {};
+  var boxAfter = Object.keys(srsA).filter(function (id) { return Number(srsA[id].box) >= 1; }).length;
+  yes(boxAfter >= boxBefore + 1, 'SRS box≥1 문항 수 +1 (전 ' + boxBefore + ' → 후 ' + boxAfter + ')');
+
+  /* 다른 영역(문법) 딥링크 */
+  __els['jlptProg-grammar'].click();
+  var vg = viewText();
+  yes(vg.indexOf('142문항') >= 0 && vg.indexOf('/ 142') >= 0, '문법 딥링크 → 문법 142문항 필터 적용');
+
+  /* 수동 체크 항목·클릭 동작 보존 */
+  var manual = all(__els['view'], function (n) { return cls(n).indexOf('item') >= 0 && cls(n).indexOf('unit') >= 0; });
+  eq(manual.length, 4, '수동 단원 체크 4항목 보존');
+  click('전체 702', true);
+});
+
+t('v1.8.0 오늘 탭 현황판: JLPT 주력이면 SRS 알겠음 진행률로 자동 표시·알겠음 후 증가', function () {
+  __now = kstNoonMs();
+  __els['tabToday'].click();
+  click('파트너 B');
+  /* 설정 → 내 트랙에서 파트너 B 의 회계 자격증을 끄면 주력이 JLPT(N2)가 된다 */
+  __els['tabSet'].click();
+  var chip = all(__els['view'], function (n) { return n.tagName === 'BUTTON' && textOf(n).trim() === '회계 자격증'; })[0];
+  yes(!!chip, '설정 내 트랙 회계 자격증 칩');
+  chip.click();
+  yes(st().settings.focus.b.length === 1 && st().settings.focus.b[0] === 'jlpt', '파트너 B 주력 = jlpt');
+  __els['tabToday'].click();
+  var tv = viewText();
+  yes(tv.indexOf('주력 자격증') >= 0, '주력 자격증 행');
+  var mat = tv.match(new RegExp('알겠음 (\\d+)\\/(\\d+)', 'g')) || [];
+  var m = null;
+  mat.forEach(function (x) { var mm = x.match(new RegExp('알겠음 (\\d+)\\/(\\d+)')); if (mm && Number(mm[2]) === 798) m = mm; });
+  yes(!!m, '오늘 탭에 알겠음 진행률 표시(파트너 B 기본 N2 798): ' + tv.slice(0, 200));
+  var beforeKnown = Number(m[1]);
+
+  /* JLPT 화면의 N2 전체 요약과 같은 값인지 확인 */
+  __els['tabOpic'].click();
+  if (viewText().indexOf('JLPT N') < 0) click('JLPT (N2·N1)', true);
+  if (viewText().indexOf('실전 시간 배분 타이머') >= 0) click('학습', true);
+  click('N2 · 파트너 B', true);
+  var jt = progStat(__els['jlptProgTotalNum'].textContent);
+  yes(!!jt && jt.level === 'N2' && jt.total === 798, 'JLPT 화면 N2 전체 요약');
+  eq(jt.known, beforeKnown, '오늘 탭 = JLPT 화면 진행률 동일');
+
+  /* 새 카드 하나에 알겠음 → 오늘 탭 진행률 +1 */
+  click('전체 798', true);
+  click('1세트', true);
+  var inc = false;
+  for (var i = 0; i < 6 && !inc; i++) {
+    var b = progStat(__els['jlptProgTotalNum'].textContent).known;
+    byClass('flash')[0].click();
+    click('알겠음', true);
+    if (progStat(__els['jlptProgTotalNum'].textContent).known === b + 1) inc = true;
+  }
+  yes(inc, 'JLPT 알겠음으로 진행률 +1');
+  var after = progStat(__els['jlptProgTotalNum'].textContent).known;
+  __els['tabToday'].click();
+  var mat2 = viewText().match(new RegExp('알겠음 (\\d+)\\/(\\d+)', 'g')) || [];
+  var m2 = null;
+  mat2.forEach(function (x) { var mm = x.match(new RegExp('알겠음 (\\d+)\\/(\\d+)')); if (mm && Number(mm[2]) === 798) m2 = mm; });
+  yes(!!m2, '오늘 탭 재방문 진행률 표시');
+  eq(Number(m2[1]), after, '오늘 탭 진행률도 +1 반영');
+  /* 원래 주력 설정 복원 */
+  __els['tabSet'].click();
+  var chip2 = all(__els['view'], function (n) { return n.tagName === 'BUTTON' && textOf(n).trim() === '회계 자격증'; })[0];
+  if (chip2) chip2.click();
+  __els['tabToday'].click();
 });

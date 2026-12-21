@@ -921,6 +921,19 @@
   .grid-min > * { min-width: 0; }
   .item.unit { padding: 0; }
   .item.unit > .check { pointer-events: none; }
+  /* v1.8.0 · JLPT 단원별 진도(SRS 자동 4칸 진행바) */
+  .prog-total { margin-top: 2px; }
+  .prog-list { margin-top: 8px; }
+  .prog-row { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; border-bottom: 1px solid var(--line); background-color: transparent; padding: 10px 4px; min-height: 56px; color: var(--ink); text-align: left; font: inherit; cursor: pointer; transition: background-color .15s; }
+  .prog-row:last-child { border-bottom: 0; }
+  .prog-row:active { background-color: var(--soft); border-radius: 12px; }
+  .prog-row .grow { flex: 1; min-width: 0; }
+  .prog-row .prog-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .prog-row .prog-label { font-size: 14px; font-weight: 750; letter-spacing: -.02em; color: var(--ink); }
+  .prog-row .prog-count { font-size: 12.5px; font-weight: 700; color: var(--emInk); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .prog-row .bar-wrap { margin: 6px 0 0; }
+  .prog-row > svg { width: 16px; height: 16px; color: var(--muted); flex: 0 0 auto; }
+  .prog-foot { margin-top: 6px; }
   .card-foot .nav { flex: 0 0 44px; width: 44px; padding: 0; }
   .card-foot .nav svg { width: 18px; height: 18px; }
   .kicker { font-size: 12px; font-weight: 750; color: var(--muted); margin: 12px 0 6px; }
@@ -2097,9 +2110,15 @@
       }
       return n;
     }
-    /* 주력 자격증 진도: 단원 체크 + 암기 카드 (조주는 암기 40종) */
+    /* 주력 자격증 진도: 단원 체크 + 암기 카드 (조주는 암기 40종)
+     * v1.8.0: JLPT 는 SRS 「알겠음 이상」 문항 수(spec.srsKnown / spec.srsTotal)로 자동 집계한다. */
     function trackProgress(state, who, track, spec) {
       spec = spec || {};
+      if (track === 'jlpt' && spec.srsKnown !== undefined && spec.srsKnown !== null && isFinite(Number(spec.srsTotal)) && Number(spec.srsTotal) > 0) {
+        var sTot = clampInt(spec.srsTotal, 1, 100000, 1);
+        var sK = Math.min(clampInt(spec.srsKnown, 0, 100000, 0), sTot);
+        return { track: track, pct: pct(sK, sTot), units: sK, unitsTotal: sTot, cards: 0, cardsTotal: 0, detail: '알겠음 ' + sK + '/' + sTot };
+      }
       if (track === 'joju') {
         var total = clampInt(spec.total, 1, 200, 40);
         var got = state && state.cock && state.cock[who] && Array.isArray(state.cock[who].learned) ? state.cock[who].learned.length : 0;
@@ -3905,6 +3924,13 @@
     function specFor(w) {
       var sp = trackSpecOf(mainTrackOf(w));
       sp.opicIds = opicIds;
+      /* v1.8.0: 오늘 탭 주력 자격증에 JLPT 가 있으면 SRS 「알겠음 이상」 자동 진행률을 쓴다.
+       * 보고 있는 파트너는 현재 선택 레벨(S.jlptLevel), 다른 파트너는 그 사람의 기본 레벨(A=N1 · B=N2) 기준. */
+      if (sp.track === 'jlpt') {
+        var lv = w === S.who ? (sp.sub || S.jlptLevel) : jlptDefaultLevel(w);
+        var pr = jlptProgressFor(w, lv);
+        sp.srsKnown = pr.known; sp.srsTotal = pr.total; sp.sub = lv;
+      }
       return sp;
     }
     var aSp = specFor('a'), bSp = specFor('b');
@@ -5317,6 +5343,98 @@
     ], null, icName || 'cards');
   }
 
+  /* ---------- v1.8.0 · JLPT 단원별 진도: SRS 기반 자동 진행바 ---------- */
+  function jlptKnown(e) {
+    /* 「알겠음 이상」 = SRS 숙련도 1단계 이상(box ≥ 1). 다시(again)로 되돌리면 box 0 이 되어 집계에서 빠진다. */
+    return !!e && Number(e.box) >= 1;
+  }
+  function jlptProgressFor(who, level) {
+    var bank = jlptBank();
+    var store = jlptStoreNow();
+    var srs = (store && store.srs && store.srs[who]) || {};
+    var cats = { kanji: { total: 0, known: 0 }, vocab: { total: 0, known: 0 }, grammar: { total: 0, known: 0 }, reading: { total: 0, known: 0 } };
+    var total = 0, known = 0;
+    bank.forEach(function (c) {
+      if (!c || c.level !== level) return;
+      var cat = jlptCatOf(c);
+      if (!cats[cat]) return;
+      cats[cat].total++; total++;
+      if (jlptKnown(srs[c.id])) { cats[cat].known++; known++; }
+    });
+    return { level: level, total: total, known: known, cats: cats };
+  }
+  function jlptOpenCat(cat) {
+    /* 원탭 딥링크: 그 영역·현재 레벨 학습 탭으로 이동 + 영역 필터 적용 */
+    S.jlptCat = cat; S.jlptSet = 0; S.jlptSub = 'study'; S.jlptSess = null; S.jlptQuiz = null;
+    S.tab = 'opic'; S.langTrack = 'jlpt';
+    var st = S.decks['jlpt']; if (st) { st.idx = 0; st.open = false; }
+    render();
+    try { if (typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0); } catch (e) {}
+  }
+  function jlptProgressCard() {
+    var who = S.who, level = S.jlptLevel;
+    var p = jlptProgressFor(who, level);
+    var pcTotal = Core.pct(p.known, p.total);
+    var cats = [
+      { k: 'kanji', label: '한자' }, { k: 'vocab', label: '어휘' },
+      { k: 'grammar', label: '문법' }, { k: 'reading', label: '독해' }
+    ];
+    var rows = cats.map(function (m) {
+      var d = p.cats[m.k];
+      var pc = Core.pct(d.known, d.total);
+      return el('button', {
+        cls: 'prog-row', id: 'jlptProg-' + m.k, attrs: { type: 'button', 'aria-label': m.label + ' ' + d.known + ' / ' + d.total + ' (' + pc + '%) — ' + m.label + ' 학습으로 이동' },
+        on: { click: function () { jlptOpenCat(m.k); } }
+      }, [
+        el('div', { cls: 'grow' }, [
+          el('div', { cls: 'prog-head' }, [
+            el('span', { cls: 'prog-label', text: m.label }),
+            el('span', { cls: 'prog-count', id: 'jlptProgCount-' + m.k, text: d.known + ' / ' + d.total + ' (' + pc + '%)' })
+          ]),
+          bar(pc)
+        ]),
+        icon('chevron-right', 16)
+      ]);
+    });
+    /* 기존 수동 단원 체크 기록은 지우지 않고 접힘 보조줄로 유지한다(cert.a.jlpt 키 그대로). */
+    var manual = (DATA.jlptUnits && DATA.jlptUnits[level]) || [];
+    var done = (S.state.cert[who] && S.state.cert[who].jlpt) || [];
+    var manualRows = manual.map(function (u) {
+      var on = done.indexOf(u) >= 0;
+      return el('div', {
+        cls: 'item unit', attrs: { role: 'button', tabindex: '0' },
+        on: {
+          click: function () {
+            mutate('cert_unit', { who: who, track: 'jlpt', unit: u, done: !on, today: Core.todayYmd() });
+          }
+        }
+      }, [
+        el('div', { cls: 'check flat' + (on ? ' on' : '') }, [
+          el('div', { cls: 'box', text: '✓' }),
+          el('div', { cls: 'grow' }, [el('div', { cls: 't', text: u })])
+        ])
+      ]);
+    });
+    return cardEl('단원별 진도', el('span', { cls: 'right', text: 'SRS 자동' }), [
+      el('div', { cls: 'prog-total', id: 'jlptProgTotal' }, [
+        el('div', { cls: 'jlpt-meta-row' }, [
+          el('div', {}, [
+            el('div', { cls: 'jlpt-srs-num', id: 'jlptProgTotalNum', text: level + ' 전체 ' + p.known + ' / ' + p.total + ' (' + pcTotal + '%)' }),
+            el('div', { cls: 'jlpt-srs-sub', text: nameOf(who) + ' · 알겠음 이상(숙련도 1단계↑) SRS 기준' })
+          ]),
+          el('span', { cls: 'pill em', text: '자동' })
+        ]),
+        bar(pcTotal)
+      ]),
+      el('div', { cls: 'list prog-list' }, rows),
+      el('p', { cls: 'tiny muted prog-foot', attrs: { style: 'margin-top:6px' }, text: '영역 행을 누르면 그 영역 학습으로 바로 이동해요. 카드를 알겠음(또는 어려움)으로 평가하면 숙련도 1단계가 되어 자동으로 올라갑니다.' }),
+      acc('외부 학습·실전 목표 체크 (수동 체크 ' + done.length + '/' + manual.length + ')', [
+        el('div', { cls: 'list' }, manualRows),
+        el('p', { cls: 'tiny muted', attrs: { style: 'margin-top:6px' }, text: '앱 밖 학습·청해 목표를 직접 체크하던 기존 기록은 지워지지 않고 여기에 그대로 보존돼요.' })
+      ])
+    ], null, 'list');
+  }
+
   function unitsCard(track, units) {
     var who = S.who;
     var done = S.state.cert[who][track] || [];
@@ -5921,7 +6039,7 @@
       wrap.appendChild(cardEl('탐색 · 영역과 세트', el('span', { cls: 'right', text: info.list.length + '문항' }), filterKids, null, 'sliders'));
       wrap.appendChild(jlptDeckCard());
       wrap.appendChild(jlptQuizCard(today));
-      wrap.appendChild(unitsCard('jlpt', DATA.jlptUnits[S.jlptLevel]));
+      wrap.appendChild(jlptProgressCard());
       wrap.appendChild(noteCard('jlpt'));
     } else {
       wrap.appendChild(jlptSessionCard());
@@ -6692,14 +6810,14 @@
     ], null, 'moon'));
 
     /* 정보 */
-    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.7.0' }), [
+    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.8.0' }), [
       el('div', { cls: 'tbody' }, [
         trow('시험 정보', '2026-12-18 확인 · 응시 전 시행처 공고 재확인'),
         trow('개인정보', '코드에 실명·PIN·주소 없음 · 기본 이름 파트너 A/B'),
         trow('보안', 'PIN·토큰은 POST 본문으로만 · 첫 PIN은 관리자 코드 필요'),
         trow('저장', '이 기기(localStorage) + 연결 시 내 Apps Script'),
-        trow('JLPT 학습', 'SRS·모의점수·체크리스트는 기기 로컬(letsgo.jlpt.v1) · 문항 1,000개 · 오픽 표현 150개'),
-        trow('버전', 'v1.7.0 · 2026-12-22')
+        trow('JLPT 학습', 'SRS·모의점수·체크리스트는 기기 로컬(letsgo.jlpt.v1) · 문항 1,500개 · 오픽 표현 150개'),
+        trow('버전', 'v1.8.0 · 2026-12-22')
       ])
     ], null, 'info'));
 

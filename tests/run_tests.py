@@ -262,7 +262,7 @@ manifest = json.loads(read(ROOT / "manifest.json"))
 check(manifest["name"] == "레츠고!" and manifest["display"] == "standalone", "manifest 기본값")
 check(all("icon" in i["src"] for i in manifest["icons"]), "manifest 아이콘")
 sw = read(ROOT / "sw.js")
-check("letsgo-v1.7.0" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
+check("letsgo-v1.8.0" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
 check("./jlpt-bank.js" in sw, "서비스워커가 jlpt-bank.js 를 프리캐시한다")
 check("./opic-bank.js" in sw, "서비스워커가 opic-bank.js 를 프리캐시한다")
 check('<script src="./jlpt-bank.js"></script>' in HTML, "index.html 이 jlpt-bank.js 를 먼저 읽는다")
@@ -322,10 +322,15 @@ check('v1.5.0' in read(ROOT / "README.md"), "README v1.5.0 안내")
 
 # v1.5.1: JLPT 이름 동적 반영 · 후리가나(읽기)·예문 · ja-JP TTS · 겨울철 실내 운동 팁
 check('v1.5.1' in HTML, "앱 이력 v1.5.1 유지")
-check('v1.7.0' in HTML and 'letsgo-v1.7.0' in sw, "앱·캐시 버전 v1.7.0")
+check('v1.8.0' in HTML and 'letsgo-v1.8.0' in sw, "앱·캐시 버전 v1.8.0")
+check('v1.7.0' in read(ROOT / "README.md"), "README v1.7.0 안내 유지")
 check('v1.6.0' in HTML, "v1.6.0 이력 유지")
 check('v1.5.1' in read(ROOT / "README.md"), "README v1.5.1 안내 유지")
 check('v1.7.0' in read(ROOT / "README.md"), "README v1.7.0 안내")
+check('v1.8.0' in read(ROOT / "README.md"), "README v1.8.0 안내")
+check("function jlptProgressCard" in HTML and "function jlptProgressFor" in HTML and "function jlptOpenCat" in HTML and "function jlptKnown" in HTML, "v1.8.0 JLPT SRS 자동 진행바(단원별 진도) 렌더·딥링크")
+check("외부 학습·실전 목표 체크" in HTML and "SRS 자동" in HTML, "v1.8.0 수동 단원 체크 보존(접힘 보조줄)")
+check("spec.srsKnown" in HTML and "알겠음 이상" in HTML, "v1.8.0 오늘 탭 현황판 JLPT SRS 진행률 연동")
 check("label: 'N1 · ' + nameOf('a')" in HTML and "label: 'N2 · ' + nameOf('b')" in HTML, "JLPT N1·N2 토글이 설정 프로필 이름을 따른다(A=N1·B=N2)")
 check("function jlptDefaultLevel(who) { return who === 'a' ? 'N1' : 'N2'; }" in HTML and "S.jlptLevel = jlptDefaultLevel(v)" in HTML, "파트너 전환 시 기본 레벨 A=N1·B=N2")
 check("function jlptHasKanji(c)" in HTML and "showYomi = jlptHasKanji(card)" in HTML and "if (jlptHasKanji(card)) kids.push(el('div', { cls: 'jlpt-yomi'" in HTML, "한자 있는 카드에만 읽기 힌트·읽기 배지 표시")
@@ -422,9 +427,9 @@ check(counts["fire"] >= 20, "소방 필답 카드 20개 이상", str(counts["fir
 check(counts["acct"] >= 15, "회계 카드 15개 이상", str(counts["acct"]))
 check(counts["jlpt"] >= 10, "JLPT 카드 10개 이상", str(counts["jlpt"]))
 check(counts["jlpt"] == 16, "기존 JLPT 카드 16장 보존", str(counts["jlpt"]))
-check(counts["jlptBank"] == 1000, "JLPT 문항 은행 1,000문항(기존 16장 포함)", str(counts["jlptBank"]))
-check(counts["jlptN2"] == 548 and counts["jlptN1"] == 452, "JLPT 레벨 분포(N2 548 · N1 452)", f"N2 {counts['jlptN2']} · N1 {counts['jlptN1']}")
-check(counts["n2cat"] == [193, 192, 108, 55] and counts["n1cat"] == [160, 150, 97, 45], "JLPT 영역 분포(N2 193/192/108/55 · N1 160/150/97/45)", f"{counts['n2cat']} / {counts['n1cat']}")
+check(counts["jlptBank"] == 1500, "JLPT 문항 은행 1,500문항(기존 16장 포함)", str(counts["jlptBank"]))
+check(counts["jlptN2"] == 798 and counts["jlptN1"] == 702, "JLPT 레벨 분포(N2 798 · N1 702)", f"N2 {counts['jlptN2']} · N1 {counts['jlptN1']}")
+check(counts["n2cat"] == [283, 282, 153, 80] and counts["n1cat"] == [250, 240, 142, 70], "JLPT 영역 분포(N2 283/282/153/80 · N1 250/240/142/70)", f"{counts['n2cat']} / {counts['n1cat']}")
 check(counts["listening"] >= 8 and counts["checklist"] >= 6, "청해 리소스·체크리스트 데이터", f"{counts['listening']} · {counts['checklist']}")
 _bank_ctx = new_ctx()
 _bank_ctx.eval(BANK_JS)
@@ -435,6 +440,10 @@ _bank_info = json.loads(_bank_ctx.eval("""JSON.stringify({
   last: JLPT_BANK.items[JLPT_BANK.items.length-1].id,
   legacy: JLPT_BANK.items.filter(function(c){return /^jl([1-9]|1[0-6])$/.test(c.id);}).length,
   newCount: JLPT_BANK.items.filter(function(c){return Number(c.id.slice(2)) >= 447;}).length,
+  v18Count: JLPT_BANK.items.filter(function(c){var n=Number(c.id.slice(2));return n>=1001&&n<=1500;}).length,
+  v18N2: ['kanji','vocab','grammar','reading'].map(function(k){return JLPT_BANK.items.filter(function(c){var n=Number(c.id.slice(2));return n>=1001&&n<=1250&&c.level==='N2'&&c.cat===k;}).length;}),
+  v18N1: ['kanji','vocab','grammar','reading'].map(function(k){return JLPT_BANK.items.filter(function(c){var n=Number(c.id.slice(2));return n>=1251&&n<=1500&&c.level==='N1'&&c.cat===k;}).length;}),
+  old1000: JLPT_BANK.items.filter(function(c){var n=Number(c.id.slice(2));return n>=17&&n<=1000;}).length,
   version: JLPT_BANK.version,
   emptyYomi: JLPT_BANK.items.filter(function(c){return c.cat!=='reading' && !c.yomi;}).length,
   badYomi: JLPT_BANK.items.filter(function(c){return c.cat!=='reading' && !/^[\u3041-\u3096\u30fc]+$/.test(c.yomi||'');}).length,
@@ -447,8 +456,10 @@ _bank_info = json.loads(_bank_ctx.eval("""JSON.stringify({
   svcSeq: JLPT_BANK.items.every(function(c,i){var n=Number(c.id.slice(2));return n===i+17;}),
   oldRange: JLPT_BANK.items.filter(function(c){var n=Number(c.id.slice(2));return n>=17 && n<=446;}).length
 })"""))
-check(_bank_info["n"] == 984 and _bank_info["first"] == "jl17" and _bank_info["last"] == "jl1000" and _bank_info["legacy"] == 0, "jlpt-bank.js 984문항 · jl17~jl1000 · jl1~16 미중복", f"{_bank_info['n']} ({_bank_info['first']}~{_bank_info['last']})")
-check(_bank_info["newCount"] == 554 and _bank_info["oldRange"] == 430 and _bank_info["svcSeq"] and _bank_info["version"] == "v1.7.0", "v1.7.0 새 문항 554개 추가 · 기존 jl17~jl446 보존 · 번호 연속", f"new {_bank_info['newCount']} · old {_bank_info['oldRange']}")
+check(_bank_info["n"] == 1484 and _bank_info["first"] == "jl17" and _bank_info["last"] == "jl1500" and _bank_info["legacy"] == 0, "jlpt-bank.js 1,484문항 · jl17~jl1500 · jl1~16 미중복", f"{_bank_info['n']} ({_bank_info['first']}~{_bank_info['last']})")
+check(_bank_info["newCount"] == 1054 and _bank_info["oldRange"] == 430 and _bank_info["svcSeq"] and _bank_info["version"] == "v1.8.0", "v1.8.0 새 문항 1,054개(누적) · 기존 jl17~jl446 보존 · 번호 연속", f"new {_bank_info['newCount']} · old {_bank_info['oldRange']}")
+check(_bank_info["v18Count"] == 500 and _bank_info["old1000"] == 984, "v1.8.0 jl1001~jl1500 500문항 추가 · 기존 jl17~jl1000 984문항 보존", f"new {_bank_info['v18Count']} · old {_bank_info['old1000']}")
+check(_bank_info["v18N2"] == [90, 90, 45, 25] and _bank_info["v18N1"] == [90, 90, 45, 25], "v1.8.0 영역 분포(N2·N1 각 한자 90·어휘 90·문법 45·독해 25)", f"{_bank_info['v18N2']} / {_bank_info['v18N1']}")
 check(len(set(_bank_info["ids"])) == len(_bank_info["ids"]), "jlpt-bank.js id 중복 없음")
 check(_bank_info["qDup"] == 0 and _bank_info["qGlobalDup"] == 0, "jlpt-bank.js 문제 중복 0(레벨·영역별·전체 단어)", f"{_bank_info['qDup']} / {_bank_info['qGlobalDup']}")
 check(_bank_info["formDup"] == 0 and _bank_info["badBlank"] == 0, "jlpt-bank.js 문법 form 중복 0 · 빈칸 복원 일치", f"{_bank_info['formDup']} / {_bank_info['badBlank']}")
