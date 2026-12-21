@@ -133,6 +133,7 @@ def drain(ctx, rounds: int = 2000) -> None:
 # ---------------------------------------------------------------------------
 HTML = read(ROOT / "index.html")
 GS = read(ROOT / "apps_script.gs")
+BANK_JS = read(ROOT / "jlpt-bank.js")
 m = re.search(r"<script>(.*)</script>", HTML, re.S)
 if not m:
     print("✗ index.html 에서 인라인 스크립트를 찾지 못했습니다")
@@ -167,6 +168,7 @@ all_ok &= syntax_ok(ctx0, GS, "apps_script.gs")
 # ---------------------------------------------------------------------------
 print("\n== 2. Core · DATA 테스트 ==")
 ctx = new_ctx()
+ctx.eval(BANK_JS)
 ctx.eval(DATA_JS)
 ctx.eval(CORE_JS)
 run_js_file(ctx, ROOT / "tests" / "core.test.js")
@@ -187,6 +189,7 @@ all_ok &= report(collect(ctx2), "서버")
 print("== 4. DOM 스모크 테스트 ==")
 ctx3 = new_ctx()
 run_js_file(ctx3, ROOT / "tests" / "dom_env.js")
+ctx3.eval(BANK_JS)
 ctx3.eval(APP_JS)
 drain(ctx3)
 run_js_file(ctx3, ROOT / "tests" / "dom.test.js")
@@ -205,7 +208,7 @@ def check(cond, name, detail=""):
 
 # 공개 코드·문서에 실명이 없어야 한다 (검사 스크립트에 글자가 남지 않도록 유니코드 사용)
 REAL_NAMES = ["\uac00\ud604", "\uad00\ud6c8", "\uae40\uad00\ud6c8"]
-targets = [ROOT / "index.html", ROOT / "apps_script.gs", ROOT / "README.md", ROOT / "manifest.json", ROOT / "sw.js"]
+targets = [ROOT / "index.html", ROOT / "apps_script.gs", ROOT / "README.md", ROOT / "manifest.json", ROOT / "sw.js", ROOT / "jlpt-bank.js"]
 targets += sorted((ROOT / "tests").glob("*.js"))
 targets.append(ROOT / "tests" / "run_tests.py")
 hits = []
@@ -255,7 +258,9 @@ manifest = json.loads(read(ROOT / "manifest.json"))
 check(manifest["name"] == "레츠고!" and manifest["display"] == "standalone", "manifest 기본값")
 check(all("icon" in i["src"] for i in manifest["icons"]), "manifest 아이콘")
 sw = read(ROOT / "sw.js")
-check("letsgo-v1.5.1" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
+check("letsgo-v1.6.0" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
+check("./jlpt-bank.js" in sw, "서비스워커가 jlpt-bank.js 를 프리캐시한다")
+check('<script src="./jlpt-bank.js"></script>' in HTML, "index.html 이 jlpt-bank.js 를 먼저 읽는다")
 check("self.skipWaiting()" in sw and "self.clients.claim()" in sw, "서비스워커 즉시 활성화(skipWaiting·clients.claim)")
 check(all(("./assets/mascots/%s-lv%d.png" % (sp, lv)) in sw for sp in ("chestnut", "cat") for lv in (1, 2, 3, 4)), "서비스워커 마스코트 PNG 프리캐시")
 
@@ -310,8 +315,9 @@ check(HTML.count('innerHTML') == 0 and 'cls: \'hide\', id: \'importFile\'' in HT
 check('v1.5.0' in read(ROOT / "README.md"), "README v1.5.0 안내")
 
 # v1.5.1: JLPT 이름 동적 반영 · 후리가나(읽기)·예문 · ja-JP TTS · 겨울철 실내 운동 팁
-check('v1.5.1' in HTML and 'letsgo-v1.5.1' in sw, "앱·캐시 버전 v1.5.1")
-check('v1.5.1' in read(ROOT / "README.md"), "README v1.5.1 안내")
+check('v1.5.1' in HTML, "앱 이력 v1.5.1 유지")
+check('v1.6.0' in HTML and 'letsgo-v1.6.0' in sw, "앱·캐시 버전 v1.6.0")
+check('v1.5.1' in read(ROOT / "README.md"), "README v1.5.1 안내 유지")
 check("label: 'N2 · ' + nameOf('a')" in HTML and "label: 'N1 · ' + nameOf('b')" in HTML, "JLPT N2·N1 토글이 설정 프로필 이름을 따른다")
 check("'N2 · 파트너 A'" not in HTML and "'N1 · 파트너 B'" not in HTML, "JLPT 토글에 하드코딩 파트너 A/B 없음")
 check("yomi: 'よゆう'" in HTML and "yomi: 'がち'" in HTML and "yomi: 'っぽい'" in HTML and "exYomi:" in HTML, "JLPT 카드 yomi·예문 읽기 데이터")
@@ -392,12 +398,24 @@ check((ROOT / "icon-192.png").exists() and (ROOT / "icon-512.png").exists() and 
 
 # 콘텐츠 수량·시험 정보
 ctx4 = new_ctx()
+ctx4.eval(BANK_JS)
 ctx4.eval(DATA_JS)
-counts = json.loads(ctx4.eval("JSON.stringify({opic: DATA.opic.length, fire: DATA.fireCards.length, acct: DATA.acctCards.length, jlpt: DATA.jlptCards.length, cock: DATA.cock.length, q: DATA.questions.length, exams: DATA.exams.length})"))
+counts = json.loads(ctx4.eval("JSON.stringify({opic: DATA.opic.length, fire: DATA.fireCards.length, acct: DATA.acctCards.length, jlpt: DATA.jlptCards.length, jlptBank: DATA.jlptBank.length, jlptN2: DATA.jlptBank.filter(function(c){return c.level==='N2';}).length, jlptN1: DATA.jlptBank.filter(function(c){return c.level==='N1';}).length, cock: DATA.cock.length, q: DATA.questions.length, exams: DATA.exams.length, listening: DATA.jlptListening.length, checklist: DATA.jlptChecklist.length})"))
 check(counts["opic"] >= 40, "오픽 표현 40개 이상", str(counts["opic"]))
 check(counts["fire"] >= 20, "소방 필답 카드 20개 이상", str(counts["fire"]))
 check(counts["acct"] >= 15, "회계 카드 15개 이상", str(counts["acct"]))
 check(counts["jlpt"] >= 10, "JLPT 카드 10개 이상", str(counts["jlpt"]))
+check(counts["jlpt"] == 16, "기존 JLPT 카드 16장 보존", str(counts["jlpt"]))
+check(counts["jlptBank"] >= 400, "JLPT 문항 은행 400문항 이상(기존 16장 포함)", str(counts["jlptBank"]))
+check(220 <= counts["jlptN2"] <= 250 and 180 <= counts["jlptN1"] <= 220, "JLPT 레벨 분포(N2 220~250 · N1 180~220)", f"N2 {counts['jlptN2']} · N1 {counts['jlptN1']}")
+check(counts["listening"] >= 8 and counts["checklist"] >= 6, "청해 리소스·체크리스트 데이터", f"{counts['listening']} · {counts['checklist']}")
+_bank_ctx = new_ctx()
+_bank_ctx.eval(BANK_JS)
+_bank_info = json.loads(_bank_ctx.eval("JSON.stringify({n: JLPT_BANK.items.length, ids: JLPT_BANK.items.map(function(c){return c.id;}), first: JLPT_BANK.items[0].id, last: JLPT_BANK.items[JLPT_BANK.items.length-1].id, legacy: JLPT_BANK.items.filter(function(c){return /^jl([1-9]|1[0-6])$/.test(c.id);}).length, emptyYomi: JLPT_BANK.items.filter(function(c){return c.cat!=='reading' && !c.yomi;}).length, badYomi: JLPT_BANK.items.filter(function(c){return c.cat!=='reading' && !/^[\u3041-\u3096\u30fc]+$/.test(c.yomi||'');}).length, badEx: JLPT_BANK.items.filter(function(c){return c.cat!=='reading' && !/^[\u3041-\u3096\u30fc\s、]+$/.test(c.exYomi||'');}).length})"))
+check(_bank_info["n"] >= 400 and _bank_info["first"] == "jl17" and _bank_info["legacy"] == 0, "jlpt-bank.js 새 문항 400+ · jl17~ 시작 · jl1~16 미중복", f"{_bank_info['n']} ({_bank_info['first']}~{_bank_info['last']})")
+check(len(set(_bank_info["ids"])) == len(_bank_info["ids"]), "jlpt-bank.js id 중복 없음")
+check(_bank_info["emptyYomi"] == 0 and _bank_info["badYomi"] == 0, "jlpt-bank.js 모든 한자·어휘·문법에 히라가나 yomi", str(_bank_info["badYomi"]))
+check(_bank_info["badEx"] == 0, "jlpt-bank.js 모든 예문 읽기(exYomi)가 히라가나+공백+、", str(_bank_info["badEx"]))
 check(counts["cock"] == 40, "조주기능사 40종", str(counts["cock"]))
 check(counts["q"] >= 15, "스피킹 질문 15개 이상", str(counts["q"]))
 

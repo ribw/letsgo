@@ -1033,7 +1033,8 @@ t('v1.3.3 어학 탭: 오픽(IH)↔JLPT(N2·N1) 세그먼트로 전환된다', f
   click('JLPT (N2·N1)', true);
   yes(viewText().indexOf('JLPT N2') >= 0, 'JLPT N2 카드');
   yes(viewText().indexOf('N2 · 테스트A') >= 0 && viewText().indexOf('N1 · 파트너 B') >= 0, 'N2·N1 토글(설정 이름 반영)');
-  yes(viewText().indexOf('기초 한자·표현') >= 0, 'JLPT 암기장');
+  yes(viewText().indexOf('JLPT N2 실전 문항') >= 0, 'JLPT 실전 문항 카드');
+  yes(viewText().indexOf('오늘 복습') >= 0, '상단 SRS 오늘 복습');
   yes(viewText().indexOf('단원별 진도') >= 0, 'JLPT 단원 체크');
   click('N1 · 파트너 B', true);
   yes(viewText().indexOf('JLPT N1') >= 0, 'N1 전환');
@@ -1045,9 +1046,10 @@ t('v1.3.3 자격증 탭: 3트랙만 보이고 JLPT 는 어학으로 옮겨도 �
   __els['tabOpic'].click();
   if (viewText().indexOf('JLPT N') < 0) click('JLPT (N2·N1)', true);
   yes(viewText().indexOf('JLPT N2') >= 0 || viewText().indexOf('JLPT N1') >= 0, 'JLPT 화면');
-  /* 카드 암기 */
+  /* 카드 암기: 카드를 탭해 뒤집고 「알겠음」 (v1.6.0 SRS) */
   var beforeCards = cardsWithMark('a', 2).length;
-  click('외웠어요');
+  byClass('flash')[0].click(); /* 뒤집기 */
+  click('알겠음', true);
   eq(cardsWithMark('a', 2).length, beforeCards + 1, 'JLPT 카드 암기 저장');
   yes(!!st().cards['jl1'] || Object.keys(st().cards).some(function (k) { return k.indexOf('jl') === 0; }), 'jl 카드 키 유지');
   /* 단원 체크 */
@@ -1474,7 +1476,7 @@ t('v1.5.1 JLPT 토글: 하드코딩 파트너 A/B 대신 설정한 프로필 이
   eq(st().settings.names.b, '파트너 B');
 });
 
-t('v1.5.1 JLPT 카드: 16장 모두 읽기·예문이 뒷면에 보이고 ja-JP 발음 버튼이 동작한다', function () {
+t('v1.5.1 JLPT 카드: 앞뒤 읽기·예문·ja-JP 발음 + v1.6.0 필터/세트', function () {
   __now = kstNoonMs();
   var spoken = [];
   window.SpeechSynthesisUtterance = function (text) { this.text = text; };
@@ -1482,10 +1484,15 @@ t('v1.5.1 JLPT 카드: 16장 모두 읽기·예문이 뒷면에 보이고 ja-JP 
 
   __els['tabOpic'].click();
   click('JLPT (N2·N1)', true);
+  click('N2 · 테스트A', true);
+  click('전체 248', true);
+  click('1세트', true);
   var v = viewText();
-  yes(v.indexOf('기초 한자·표현 16장') >= 0, '16장 카드 제목');
-  yes(v.indexOf('기초 맛보기') >= 0, '기초 맛보기 안내');
-  yes(v.indexOf('N2 8장 · N1 8장') >= 0, 'N2·N1 8장씩');
+  yes(v.indexOf('JLPT N2') >= 0, 'JLPT N2 카드');
+  yes(v.indexOf('JLPT N2 실전 문항') >= 0, '실전 문항 카드 제목');
+  yes(v.indexOf('오늘 복습') >= 0, '상단 SRS 오늘 복습');
+  yes(v.indexOf('후리가나 OFF') >= 0, '후리가나 토글');
+  yes(v.indexOf('한자 읽기 83') >= 0 && v.indexOf('어휘 82') >= 0 && v.indexOf('문법 53') >= 0 && v.indexOf('독해 30') >= 0, '영역별 문항 수');
   yes(v.indexOf('읽기 힌트') >= 0, '읽기 힌트 버튼');
 
   function nodeIn(root, c) { return all(root, function (n) { return cls(n).indexOf(c) >= 0; })[0] || null; }
@@ -1503,11 +1510,17 @@ t('v1.5.1 JLPT 카드: 16장 모두 읽기·예문이 뒷면에 보이고 ja-JP 
   yes(textOf(byClass('flash')[0]).indexOf('읽기 힌트 · ') >= 0, '읽기 힌트 표시');
   click('읽기 숨기기', true);
   yes(textOf(byClass('flash')[0]).indexOf('읽기 힌트 · ') < 0, '읽기 힌트 숨김');
+  /* 상단 후리가나 ON/OFF 토글도 같은 상태를 바꾼다 */
+  click('후리가나 OFF', true);
+  yes(viewText().indexOf('후리가나 ON') >= 0, '후리가나 ON');
+  yes(textOf(byClass('flash')[0]).indexOf('읽기 힌트 · ') >= 0, '후리가나 ON → 앞면 힌트');
+  click('후리가나 ON', true);
+  yes(viewText().indexOf('후리가나 OFF') >= 0, '후리가나 OFF');
 
-  /* 16장을 한 바퀴 돌며 앞면(괄호 읽기 제외)·뒷면(읽기·뜻·예문·예문 읽기·예문 뜻·ja-JP) 확인 */
-  var expected = ['余裕', '断る', '〜がち', '〜っぽい', '取り組む', '通勤', '反省', '〜に限らず', '曖昧', '〜を踏まえて', '甚だしい', '頷く', '〜に至る', '免れる', '巧妙', '〜が早いか'];
+  /* 첫 세트 20장을 한 바퀴 돌며 앞면(괄호 읽기 제외)·뒷면(읽기·뜻·예문·예문 읽기·예문 뜻·ja-JP) 확인 */
+  var expected = ['余裕', '断る', '〜がち', '〜っぽい', '取り組む', '通勤', '反省', '〜に限らず'];
   var seenFront = {}, seenYomi = {};
-  for (var i = 0; i < 16; i++) {
+  for (var i = 0; i < 20; i++) {
     var face = byClass('flash')[0];
     var frontEl = nodeIn(face, 'front');
     yes(!!frontEl, '앞면 요소');
@@ -1540,11 +1553,11 @@ t('v1.5.1 JLPT 카드: 16장 모두 읽기·예문이 뒷면에 보이고 ja-JP 
     yes(!!next, '다음 카드 버튼');
     next.click();
   }
-  eq(Object.keys(seenFront).length, 16, '16장 모두 순환');
-  eq(Object.keys(seenYomi).length, 16, '16장 모두 읽기(요미가나)');
+  eq(Object.keys(seenFront).length, 20, '첫 세트 20장 모두 순환');
+  eq(Object.keys(seenYomi).length, 20, '20장 모두 읽기(요미가나)');
   expected.forEach(function (w) { yes(!!seenFront[w], '앞면 표현: ' + w); });
 
-  /* 키보드: Space 뒤집기 · → 외웠어요 */
+  /* 키보드: Space 뒤집기 · → 알겠음(기존 jl1 카드 호환 암기 키) */
   __els['tabOpic'].click();
   click('JLPT (N2·N1)', true);
   function key(k) { (__docEv['keydown'] || []).forEach(function (f) { f({ key: k, target: {}, preventDefault: function () {} }); }); }
@@ -1554,7 +1567,7 @@ t('v1.5.1 JLPT 카드: 16장 모두 읽기·예문이 뒷면에 보이고 ja-JP 
   yes(textOf(byClass('flash')[0]).indexOf('탭해서 문제로') >= 0, 'Space 뒤집기');
   var before2 = cardsWithMark('a', 2).length;
   key('ArrowRight');
-  eq(cardsWithMark('a', 2).length, before2 + 1, '→ 외웠어요(JLPT)');
+  eq(cardsWithMark('a', 2).length, before2 + 1, '→ 알겠음(JLPT)');
 
   delete window.speechSynthesis;
   delete window.SpeechSynthesisUtterance;
@@ -1569,4 +1582,334 @@ t('v1.5.1 운동: 겨울철 실내 운동 팁 — 직관적인 대체 루틴 이
   no(v.indexOf('겨울 루틴 팁') >= 0, '예전 모호한 제목 제거');
   yes(v.indexOf('하체·코어') >= 0 && v.indexOf('유산소') >= 0 && v.indexOf('가볍게') >= 0, '직관적인 루틴 이름');
   yes(v.indexOf('3~5분') >= 0 && v.indexOf('체온') >= 0, '겨울철 워밍업·체온 유지 팁');
+});
+
+/* ==========================================================================
+ *  15. v1.6.0 추가: JLPT 실전 합격 트레이너
+ *      필터·세트·독해 카드 · SRS(오늘 복습) · 4지선다 4종 · 실전 타이머 ·
+ *      모의고사 기록기 · 청해 허브 · 준비물 체크리스트
+ * ========================================================================== */
+function jlptStore() { return JSON.parse(__ls['letsgo.jlpt.v1'] || '{}'); }
+function dateAddStr(ymd, n) {
+  var p = ymd.split('-');
+  var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]) + n * 86400000);
+  return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
+}
+function jlptOpenStudies() {
+  __els['tabOpic'].click();
+  if (viewText().indexOf('JLPT N') < 0) click('JLPT (N2·N1)', true);
+}
+function jlptQuizModes() { return all(__els['view'], function (n) { return cls(n).indexOf('quiz-mode') >= 0; }); }
+function jlptQuizMode(label) { return jlptQuizModes().filter(function (b) { return textOf(b).trim().indexOf(label) === 0; })[0]; }
+function jlptQuizOpts() { return all(__els['view'], function (n) { return cls(n).indexOf('quiz-opt-btn') >= 0; }); }
+
+t('v1.6.0 JLPT 학습: 레벨·영역 필터 + 20문항 세트 + 독해 카드', function () {
+  __now = kstNoonMs();
+  jlptOpenStudies();
+  click('N2 · 테스트A', true);
+  click('전체 248', true);
+  var v = viewText();
+  yes(v.indexOf('전체 248') >= 0 && v.indexOf('한자 읽기 83') >= 0 && v.indexOf('어휘 82') >= 0 && v.indexOf('문법 53') >= 0 && v.indexOf('독해 30') >= 0, 'N2 영역별 개수');
+  yes(v.indexOf('20문항씩 13세트') >= 0, '20문항 단위 세트');
+  yes(v.indexOf('빈출 순') >= 0, '빈출 순 안내');
+  click('한자 읽기 83', true);
+  var v2 = viewText();
+  yes(v2.indexOf('20문항씩 5세트') >= 0, '한자 읽기 5세트');
+  yes(v2.indexOf('1세트 1/20') >= 0, '한자 읽기 1세트 첫 카드');
+  click('2세트', true);
+  yes(viewText().indexOf('2세트 1/20') >= 0, '2세트로 이동');
+  click('3세트', true);
+  yes(viewText().indexOf('3세트 1/20') >= 0, '3세트로 이동');
+  click('독해 30', true);
+  var v3 = viewText();
+  yes(v3.indexOf('20문항씩 2세트') >= 0, '독해 2세트');
+  yes(v3.indexOf('탭해서 질문·정답 보기') >= 0, '독해 지문 앞면');
+  yes(byClass('passage').length === 1, '지문 표시');
+  byClass('flash')[0].click(); /* 뒤집기 */
+  var back = byClass('flash')[0];
+  eq(all(back, function (n) { return cls(n).indexOf('read-opt') >= 0; }).length, 4, '독해 보기 4개');
+  eq(all(back, function (n) { return cls(n).indexOf('correct') >= 0 && cls(n).indexOf('read-opt') >= 0; }).length, 1, '정답 보기 1개');
+  yes(textOf(back).indexOf('해설 · ') >= 0, '독해 해설');
+  yes(textOf(back).indexOf('해석 · ') >= 0, '독해 지문 해석');
+  byClass('flash')[0].click(); /* 앞면으로 */
+  click('전체 248', true);
+  click('1세트', true);
+  click('N1 · 파트너 B', true);
+  var v4 = viewText();
+  yes(v4.indexOf('JLPT N1') >= 0, 'N1 전환');
+  yes(v4.indexOf('전체 198') >= 0 && v4.indexOf('한자 읽기 65') >= 0 && v4.indexOf('어휘 60') >= 0 && v4.indexOf('문법 48') >= 0 && v4.indexOf('독해 25') >= 0, 'N1 영역별 개수');
+  click('N2 · 테스트A', true);
+});
+
+t('v1.6.0 JLPT SRS: 오늘 복습 20개 → 다시·어려움·알겠음 일정이 로컬(letsgo.jlpt.v1)에 저장된다', function () {
+  __now = kstNoonMs();
+  jlptOpenStudies();
+  click('N2 · 테스트A', true);
+  /* SRS 를 깨끗하게 보기 위해 파트너 B 로 전환(파트너 B 는 아직 JLPT 학습 기록 0) */
+  click('파트너 B');
+  yes(viewText().indexOf('전체 248') >= 0, '파트너 전환 뒤에도 N2');
+  yes(viewText().indexOf('오늘 복습 20개') >= 0, '오늘 복습 20개(하루 새 카드 목표 20)');
+  yes(viewText().indexOf('하루 목표 20개') >= 0, '하루 목표 안내');
+  click('오늘 복습 20개', true);
+  yes(viewText().indexOf('오늘의 간격 반복(SRS)') >= 0, 'SRS 세션 시작');
+  yes(viewText().indexOf('오늘 복습 1/20') >= 0, '세션 1/20');
+  yes(viewText().indexOf('다시=오늘 · 어려움=1일 · 알겠음=3→7→14→30일') >= 0, 'SRS 간격 안내');
+
+  /* 1장: 알겠음 → box 1, due +3일, 새 카드 1 */
+  byClass('flash')[0].click(); /* 뒤집기 */
+  click('알겠음', true);
+  var js1 = jlptStore();
+  yes(!!js1.srs.b.jl1, 'jl1 SRS 저장');
+  eq(js1.srs.b.jl1.box, 1, '알겠음 box 1');
+  eq(js1.srs.b.jl1.due, dateAddStr(todayStr(), 3), '알겠음 due +3일');
+  eq(js1.daily.b.date, todayStr()); eq(js1.daily.b.n, 1, '오늘 새 카드 1');
+  eq(st().cards.jl1.b, 2, '기존 jl1 암기 키 호환(card_mark)');
+  eq(st().srs, undefined, '서버 상태에는 SRS 키를 넣지 않는다');
+
+  /* 2장: 어려움 → box 1, due +1일 */
+  byClass('flash')[0].click();
+  click('어려움', true);
+  var js2 = jlptStore();
+  yes(!!js2.srs.b.jl2, 'jl2 SRS 저장');
+  eq(js2.srs.b.jl2.box, 1, '어려움 box 1');
+  eq(js2.srs.b.jl2.due, dateAddStr(todayStr(), 1), '어려움 due +1일');
+  eq(js2.daily.b.n, 2, '오늘 새 카드 2');
+
+  /* 3장: 다시 → 오늘 due, 세션 뒤로 다시 편입 */
+  byClass('flash')[0].click();
+  click('다시', true);
+  var js3 = jlptStore();
+  yes(!!js3.srs.b.jl3, 'jl3 SRS 저장');
+  eq(js3.srs.b.jl3.box, 0, '다시 box 0');
+  eq(js3.srs.b.jl3.due, todayStr(), '다시 due 오늘');
+  eq(js3.daily.b.n, 3, '오늘 새 카드 3');
+  yes(viewText().indexOf('/21') >= 0, '다시 카드는 세션 끝에 다시 편입(21장)');
+
+  /* 복습 그만두기 → 학습 화면 / 오늘 복습 = 기한 1 + 새 카드 17 = 18개 */
+  click('복습 그만두기', true);
+  yes(viewText().indexOf('오늘 복습 18개') >= 0, '그만두면 오늘 복습 18개(기한 1 + 새 카드 17)');
+  yes(viewText().indexOf('기한 복습 1') >= 0 && viewText().indexOf('새 카드 17') >= 0, '복습·새 카드 분해');
+  yes(viewText().indexOf('오늘 3/20') >= 0, '오늘 새 카드 3/20');
+});
+
+t('v1.6.0 JLPT 4지선다: 한자 읽기·어휘 뜻·문법 빈칸·미니 청해(TTS) + 오답 자동 SRS 「다시」', function () {
+  __now = kstNoonMs();
+  var spoken = [];
+  window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+  window.speechSynthesis = { cancel: function () {}, speak: function (u) { spoken.push({ text: u.text, lang: u.lang, rate: u.rate }); } };
+  jlptOpenStudies();
+  click('N2 · 테스트A', true);
+  click('전체 248', true);
+  click('1세트', true);
+
+  yes(jlptQuizModes().length === 4, '4지선다 모드 4종');
+  ['한자 읽기', '어휘·뜻', '문법 빈칸', '미니 청해 (TTS)'].forEach(function (m) { yes(!!jlptQuizMode(m), '모드 ' + m); });
+
+  /* 1) 한자 읽기 */
+  jlptQuizMode('한자 읽기').click();
+  var opts = jlptQuizOpts();
+  eq(opts.length, 4, '한자 읽기 보기 4개');
+  yes(viewText().indexOf('다음 한자의 읽기는?') >= 0, '한자 읽기 질문');
+  var promptNode = all(__els['view'], function (n) { return cls(n).indexOf('quiz-prompt') >= 0; })[0];
+  yes(!!promptNode && /[一-龯]/.test(textOf(promptNode)), '한자 문제 표시: ' + textOf(promptNode));
+  var beforeSrs = JSON.stringify((jlptStore().srs || {}).b || {});
+  var beforeQ = jlptStore().quiz.b || { n: 0, ok: 0 };
+  opts[0].click();
+  var afterSrs = JSON.stringify((jlptStore().srs || {}).b || {});
+  var afterQ = jlptStore().quiz.b || { n: 0, ok: 0 };
+  var optsAfter = jlptQuizOpts();
+  eq(optsAfter.filter(function (b) { return cls(b).indexOf('correct') >= 0; }).length, 1, '정답 보기 1개 표시');
+  var pickedRight = cls(optsAfter[0]).indexOf('correct') >= 0;
+  eq(afterQ.n, beforeQ.n + 1, '퀴즈 응답 수 +1');
+  if (pickedRight) {
+    eq(afterQ.ok, beforeQ.ok + 1, '정답 수 +1');
+  } else {
+    yes(afterSrs !== beforeSrs, '오답 → SRS 다시 큐 자동 편입');
+    var srsMap = jlptStore().srs.b;
+    var againIds = Object.keys(srsMap).filter(function (id) { return srsMap[id].due === todayStr() && srsMap[id].box === 0; });
+    yes(againIds.length >= 1, '오늘 due·box 0 카드 존재');
+  }
+  yes(viewText().indexOf('정답이에요!') >= 0 || viewText().indexOf('아쉬워요. 정답은') >= 0, '즉시 해설');
+  yes(viewText().indexOf('읽기 ') >= 0 && viewText().indexOf('뜻 ') >= 0, '해설에 읽기·뜻');
+  click('다음 문제', true);
+  eq(jlptQuizOpts().length, 4, '다음 문제도 보기 4개');
+  click('퀴즈 그만두기', true);
+  yes(jlptQuizModes().length === 4, '퀴즈 그만두기 → 모드 선택');
+
+  /* 2) 어휘·뜻 */
+  jlptQuizMode('어휘·뜻').click();
+  yes(viewText().indexOf('다음 단어의 뜻은?') >= 0, '어휘 뜻 질문');
+  var vopts = jlptQuizOpts();
+  eq(vopts.length, 4, '어휘 보기 4개');
+  yes(/[가-힣]/.test(textOf(vopts[0])), '어휘 보기는 한국어 뜻');
+  vopts[0].click();
+  yes(viewText().indexOf('정답이에요!') >= 0 || viewText().indexOf('아쉬워요. 정답은') >= 0, '어휘 해설');
+  click('퀴즈 그만두기', true);
+
+  /* 3) 문법 빈칸 */
+  jlptQuizMode('문법 빈칸').click();
+  yes(viewText().indexOf('빈칸에 알맞은 것은?') >= 0, '문법 빈칸 질문');
+  var gPrompt = all(__els['view'], function (n) { return cls(n).indexOf('quiz-prompt') >= 0; })[0];
+  yes(!!gPrompt && textOf(gPrompt).indexOf('（　）') >= 0, '빈칸 （　） 표시: ' + textOf(gPrompt));
+  eq(jlptQuizOpts().length, 4, '문법 보기 4개');
+  jlptQuizOpts()[0].click();
+  yes(viewText().indexOf('정답이에요!') >= 0 || viewText().indexOf('아쉬워요. 정답은') >= 0, '문법 해설');
+  click('퀴즈 그만두기', true);
+
+  /* 4) 미니 청해 (TTS): 글자 숨김 → 듣기 → 글자 보기 토글 */
+  spoken.length = 0;
+  jlptQuizMode('미니 청해 (TTS)').click();
+  eq(spoken.length, 1, '시작 시 ja-JP 자동 재생');
+  eq(spoken[0].lang, 'ja-JP', 'ja-JP 음성');
+  yes(byClass('quiz-hidden').length === 1, '문제 글자 숨김');
+  yes(viewText().indexOf('••••••') >= 0, '숨김 표시');
+  click('글자 보기', true);
+  yes(byClass('quiz-hidden').length === 0 && all(__els['view'], function (n) { return cls(n).indexOf('quiz-prompt') >= 0; }).length === 1, '글자 보기 토글');
+  click('글자 숨기기', true);
+  yes(byClass('quiz-hidden').length === 1, '글자 숨기기 토글');
+  click('다시 듣기', true);
+  eq(spoken.length, 2, '다시 듣기');
+  var lopts = jlptQuizOpts();
+  eq(lopts.length, 4, '청해 보기 4개');
+  lopts[0].click();
+  yes(viewText().indexOf('정답이에요!') >= 0 || viewText().indexOf('아쉬워요. 정답은') >= 0, '청해 해설');
+  click('퀴즈 그만두기', true);
+
+  eq(jlptStore().quiz.b.n, 4, '퀴즈 4문제 기록');
+  delete window.speechSynthesis;
+  delete window.SpeechSynthesisUtterance;
+});
+
+t('v1.6.0 JLPT 실전 도구: 시간 배분 타이머(N2 105+50 · N1 110+55) · 독해 전략', function () {
+  __now = kstNoonMs();
+  jlptOpenStudies();
+  click('N2 · 테스트A', true);
+  click('실전 도구', true);
+  var v = viewText();
+  yes(v.indexOf('실전 시간 배분 타이머') >= 0, '타이머 카드');
+  yes(v.indexOf('정보검색 → 단문 → 중문 → 장문') >= 0, '독해 전략 순서');
+  yes(v.indexOf('N2 · 105+50분') >= 0, 'N2 시간 배분');
+  eq(__els['jlptTimer'].textContent, '105:00', 'N2 언어지식·독해 105분');
+  var startBtn = btnByText('시작'); yes(!!startBtn, '타이머 시작');
+  startBtn.click();
+  yes(!!btnByText('일시정지'), '일시정지 버튼');
+  __now += 60000; __runIntervals();
+  eq(__els['jlptTimer'].textContent, '104:00', '1분 경과');
+  click('일시정지', true);
+  __now += 60000; __runIntervals();
+  eq(__els['jlptTimer'].textContent, '104:00', '일시정지 중 멈춤');
+  click('이어서', true);
+  __now += 60000; __runIntervals();
+  eq(__els['jlptTimer'].textContent, '103:00', '이어서 재개');
+  click('청해 50분', true);
+  eq(__els['jlptTimer'].textContent, '50:00', 'N2 청해 50분');
+  click('리셋', true);
+  eq(__els['jlptTimer'].textContent, '50:00', '리셋');
+  click('언어지식·독해 105분', true);
+  eq(__els['jlptTimer'].textContent, '105:00', '언어지식·독해로 전환');
+  /* N1 전환 → 110분 */
+  click('N1 · 파트너 B', true);
+  yes(viewText().indexOf('N1 · 110+55분') >= 0, 'N1 시간 배분');
+  click('실전 도구', true);
+  eq(__els['jlptTimer'].textContent, '110:00', 'N1 언어지식·독해 110분');
+  click('청해 55분', true);
+  eq(__els['jlptTimer'].textContent, '55:00', 'N1 청해 55분');
+  click('언어지식·독해 110분', true);
+  /* N2 복귀 후 종료 동작 */
+  click('N2 · 테스트A', true);
+  click('실전 도구', true);
+  eq(__els['jlptTimer'].textContent, '105:00', 'N2 복귀');
+  click('시작', true);
+  __now += 105 * 60 * 1000; __runIntervals();
+  eq(__els['jlptTimer'].textContent, '0:00', '타이머 종료');
+  yes(__els['toast'].textContent.indexOf('JLPT 타이머 종료') >= 0, '종료 토스트');
+  click('리셋', true);
+  eq(__els['jlptTimer'].textContent, '105:00', '리셋 후 초기화');
+});
+
+t('v1.6.0 JLPT 모의고사 기록기: 19점 미만 과락 경고 · 합격선 N2 90/N1 100 · 저장·삭제', function () {
+  __now = kstNoonMs();
+  jlptOpenStudies();
+  click('N2 · 테스트A', true);
+  click('실전 도구', true);
+  function setScore(id, v) { var el = __els[id]; el.value = String(v); __fire(el, 'input', { target: el }); }
+  setScore('jlptMockLang', 30); setScore('jlptMockRead', 30); setScore('jlptMockListen', 30);
+  var pv = __els['jlptMockPreview'];
+  yes(pv.textContent.indexOf('총점 90/180') >= 0 && pv.textContent.indexOf('합격 ✓') >= 0, 'N2 90점 합격선: ' + pv.textContent);
+  yes(cls(pv).indexOf('pass') >= 0, '합격 색');
+  setScore('jlptMockRead', 18);
+  yes(pv.textContent.indexOf('과락: 독해') >= 0 && pv.textContent.indexOf('불합격') >= 0, '19점 미만 과락: ' + pv.textContent);
+  yes(cls(pv).indexOf('fail') >= 0, '불합격 색');
+  setScore('jlptMockRead', 19);
+  yes(pv.textContent.indexOf('과락') < 0, '19점은 과락 아님');
+  setScore('jlptMockRead', 30);
+  var before = ((jlptStore().mocks || {}).b || []).length;
+  click('점수 기록 저장', true);
+  var recs = jlptStore().mocks.b;
+  eq(recs.length, before + 1, '모의 점수 1건 저장');
+  eq(recs[0].level, 'N2'); eq(recs[0].lang, 30); eq(recs[0].read, 30); eq(recs[0].listen, 30);
+  yes(viewText().indexOf('지난 기록 ' + recs.length + '개') >= 0, '기록 목록');
+  yes(viewText().indexOf('총점 90/180') >= 0 && viewText().indexOf('합격') >= 0, '저장된 기록 합격 표시');
+  /* N1: 합격선 100 */
+  click('N1 (합격선 100)', true);
+  setScore('jlptMockLang', 40); setScore('jlptMockRead', 40); setScore('jlptMockListen', 20);
+  yes(__els['jlptMockPreview'].textContent.indexOf('합격선 100') >= 0 && __els['jlptMockPreview'].textContent.indexOf('합격 ✓') >= 0, 'N1 100점 합격선');
+  setScore('jlptMockListen', 18);
+  yes(__els['jlptMockPreview'].textContent.indexOf('과락: 청해') >= 0, 'N1 청해 과락');
+  setScore('jlptMockListen', 20);
+  click('점수 기록 저장', true);
+  recs = jlptStore().mocks.b;
+  eq(recs[0].level, 'N1', '최신 기록이 N1');
+  eq(recs[0].lang + recs[0].read + recs[0].listen, 100, '총점 100');
+  /* 입력 범위 오류 */
+  setScore('jlptMockLang', 70);
+  yes(__els['jlptMockPreview'].textContent.indexOf('0~60') >= 0, '범위 경고');
+  var n0 = jlptStore().mocks.b.length;
+  click('점수 기록 저장', true);
+  eq(jlptStore().mocks.b.length, n0, '범위 밖은 저장하지 않음');
+  yes(__els['toast'].textContent.indexOf('0~60') >= 0, '오류 토스트');
+  /* 삭제 */
+  var delBtns = all(__els['view'], function (n) { return n.tagName === 'BUTTON' && n.getAttribute('aria-label') === '모의 기록 삭제'; });
+  yes(delBtns.length === recs.length, '기록마다 삭제 버튼');
+  delBtns[0].click();
+  eq(jlptStore().mocks.b.length, n0 - 1, '기록 삭제');
+  /* N2 로 복귀 */
+  click('N2 (합격선 90)', true);
+});
+
+t('v1.6.0 JLPT 청해 허브·체크리스트: 확인된 공식·무료 링크 + 로컬 체크 저장', function () {
+  jlptOpenStudies();
+  click('실전 도구', true);
+  var v = viewText();
+  yes(v.indexOf('실제 성우 청해 리소스 허브') >= 0, '청해 허브 카드');
+  yes(v.indexOf('시험 접수·당일 준비물 체크리스트') >= 0, '체크리스트 카드');
+  yes(v.indexOf('모의고사 점수 기록기') >= 0, '모의고사 카드');
+  var links = byClass('link-item');
+  yes(links.length >= 8, '링크 ' + links.length + '곳');
+  var hosts = {};
+  links.forEach(function (a) {
+    var href = a.getAttribute('href') || '';
+    yes(/^https:\/\//.test(href), 'https 링크: ' + href);
+    eq(a.getAttribute('target'), '_blank');
+    yes((a.getAttribute('rel') || '').indexOf('noopener') >= 0, 'rel noopener');
+    var h = href.split('/')[2]; hosts[h] = 1;
+  });
+  yes(!!hosts['www.jlpt.jp'], 'JLPT 공식 사이트(jlpt.jp)');
+  yes(!!hosts['www3.nhk.or.jp'], 'NHK NEWS WEB EASY');
+  yes(!!hosts['www.jlpt.or.kr'], '한국 JLPT 실시위원회');
+  yes(!!hosts['www.youtube.com'], 'YouTube');
+  yes(viewText().indexOf('점검') >= 0, 'jlpt.jp 점검 안내 문구');
+  /* 체크리스트 6항목 · 로컬 저장 */
+  var checks = byClass('check-item');
+  eq(checks.length, 6, '체크리스트 6항목');
+  ['시험 접수', 'HB·2B 연필', '지우개', '아날로그 손목시계', '디지털·스마트워치 불가', '신분증', '수험표', '4월 초', '9월 초'].forEach(function (t) { yes(viewText().indexOf(t) >= 0, t); });
+  byClass('check-item')[0].click();
+  eq((jlptStore().check || {}).reg, 1, '체크리스트 로컬 저장');
+  eq(byClass('check-item')[0].getAttribute('aria-pressed'), 'true', '체크 상태 표시');
+  byClass('check-item')[3].click(); /* 아날로그 손목시계 */
+  eq(jlptStore().check.watch, 1, '손목시계 체크');
+  byClass('check-item')[0].click();
+  eq(jlptStore().check.reg, undefined, '다시 누르면 해제');
+  byClass('check-item')[3].click();
+  eq(jlptStore().check.watch, undefined, '해제');
 });

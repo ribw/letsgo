@@ -874,3 +874,224 @@ t('JLPT 카드 v1.5.1: 16장 순서·id 유지 + 모든 카드에 히라가나 �
   eq(DATA.jlptCards[3].q, '〜っぽい'); eq(DATA.jlptCards[3].yomi, 'っぽい');
   eq(DATA.jlptCards[15].q, '〜が早いか'); eq(DATA.jlptCards[15].yomi, 'がはやいか');
 });
+
+/* ==========================================================================
+ *  15. v1.6.0 추가: JLPT 실전 합격 트레이너 — 446문항 은행 · SRS · 오늘 큐 · 모의 판정 · 4지선다
+ * ========================================================================== */
+t('v1.6.0 JLPT 문항 은행: 446문항 · 레벨 분포 · 기존 jl1~jl16 보존 · 모든 yomi/예문 읽기 검증', function () {
+  var bank = DATA.jlptBank;
+  yes(Array.isArray(bank), 'jlptBank 배열');
+  yes(bank.length >= 400, '400문항 이상: ' + bank.length);
+  eq(bank.length, 446, '전체 446문항(기존 16 + 새 430)');
+  var n2 = bank.filter(function (c) { return c.level === 'N2'; }).length;
+  var n1 = bank.filter(function (c) { return c.level === 'N1'; }).length;
+  yes(n2 >= 220 && n2 <= 250, 'N2 220~250: ' + n2);
+  yes(n1 >= 180 && n1 <= 220, 'N1 180~220: ' + n1);
+  eq(n2 + n1, bank.length);
+  /* 기존 16장(jl1~jl16)이 순서·내용 그대로 앞에 남아 있다 */
+  for (var i = 0; i < 16; i++) {
+    var b = bank[i], l = DATA.jlptCards[i];
+    eq(b.id, 'jl' + (i + 1), '기존 id·순서 유지');
+    eq(b.level, l.level); eq(b.q, l.q); eq(b.yomi, l.yomi); eq(b.a, l.a);
+    eq(b.jp, l.jp); eq(b.exYomi, l.exYomi); eq(b.ko, l.ko); eq(b.ex, l.ex);
+    yes(b.cat === 'kanji' || b.cat === 'vocab' || b.cat === 'grammar', b.id + ' 영역');
+  }
+  var seenId = {}, seenQ = {}, forms = { N2: {}, N1: {} };
+  var hira = /^[ぁ-ゖー]+$/, exHira = /^[ぁ-ゖー\s、]+$/;
+  var catCount = { N2: { kanji: 0, vocab: 0, grammar: 0, reading: 0 }, N1: { kanji: 0, vocab: 0, grammar: 0, reading: 0 } };
+  bank.forEach(function (c, idx) {
+    yes(!seenId[c.id], 'id 중복: ' + c.id); seenId[c.id] = 1;
+    yes(/^jl\d{1,3}$/.test(c.id), 'id 형식: ' + c.id);
+    if (idx >= 16) eq(c.id, 'jl' + (idx + 1), 'jl17~ 연속 번호: ' + c.id);
+    yes(c.level === 'N2' || c.level === 'N1', c.id + ' 레벨');
+    yes(catCount[c.level][c.cat] !== undefined, c.id + ' 영역 ' + c.cat);
+    catCount[c.level][c.cat]++;
+    if (c.cat === 'reading') {
+      yes(typeof c.passage === 'string' && c.passage.length >= 20, c.id + ' 지문');
+      yes(typeof c.q === 'string' && c.q.length > 0, c.id + ' 질문');
+      yes(/[가-힣]/.test(c.qKo || ''), c.id + ' 질문 한국어');
+      yes(Array.isArray(c.opts) && c.opts.length === 4, c.id + ' 보기 4개');
+      var uniq = {}; c.opts.forEach(function (o) { yes(!!o && !uniq[o], c.id + ' 보기 중복'); uniq[o] = 1; });
+      yes(c.ans >= 0 && c.ans <= 3, c.id + ' 정답 index');
+      eq(c.a, c.opts[c.ans], c.id + ' a = 정답 보기');
+      yes(/[가-힣]/.test(c.ko || ''), c.id + ' 지문 해석');
+      yes(typeof c.tip === 'string' && c.tip.length > 0, c.id + ' 해설');
+      return;
+    }
+    eq(c.cat === 'kanji' || c.cat === 'vocab' || c.cat === 'grammar', true);
+    yes(hira.test(c.yomi || ''), c.id + ' yomi 히라가나: ' + c.yomi);
+    if (idx >= 16) yes(c.q && c.q.indexOf('(') < 0 && c.q.indexOf('（') < 0, c.id + ' q 에 괄호 읽기 없음');
+    yes(c.a && /[가-힣]/.test(c.a), c.id + ' 뜻');
+    yes(c.jp && c.jp.length > 0, c.id + ' 예문');
+    yes(exHira.test(c.exYomi || ''), c.id + ' exYomi: ' + c.exYomi);
+    yes(/[가-힣]/.test(c.ko || ''), c.id + ' 예문 뜻');
+    var qk = c.level + '|' + c.cat + '|' + c.q;
+    yes(!seenQ[qk], '같은 레벨·영역 문제 중복: ' + qk); seenQ[qk] = 1;
+    if (c.cat === 'grammar' && idx >= 16) {
+      yes(c.blank.indexOf('（　）') >= 0, c.id + ' 빈칸 표시');
+      yes(c.form.length > 0, c.id + ' form');
+      yes(!forms[c.level][c.form], c.id + ' 문법 form 중복: ' + c.form); forms[c.level][c.form] = 1;
+      eq(c.blank.replace('（　）', c.form), c.jp, c.id + ' 빈칸+form = 예문');
+    }
+  });
+  ['N2', 'N1'].forEach(function (lv) {
+    ['kanji', 'vocab', 'grammar', 'reading'].forEach(function (k) {
+      yes(catCount[lv][k] >= 20, lv + ' ' + k + ' 최소 20개: ' + catCount[lv][k]);
+    });
+  });
+  eq(catCount.N2.reading >= 25, true, 'N2 독해 25개 이상');
+  eq(catCount.N1.reading >= 20, true, 'N1 독해 20개 이상');
+  eq(bank.length - 16, 430, '새 문항 430개');
+  eq(bank[bank.length - 1].id, 'jl446', '마지막 id');
+});
+
+t('v1.6.0 JLPT 청해 허브·체크리스트 데이터: 확인된 공식·무료 링크 + 필수 준비물', function () {
+  var links = DATA.jlptListening;
+  yes(Array.isArray(links) && links.length >= 8, '링크 8곳 이상');
+  var hosts = {};
+  links.forEach(function (it) {
+    yes(/^https:\/\//.test(it.url), 'https: ' + it.url);
+    var h = it.url.split('/')[2];
+    hosts[h] = 1;
+    yes(it.title && it.note, '제목·설명');
+  });
+  ['www.jlpt.jp', 'www3.nhk.or.jp', 'www.jlpt.or.kr', 'www.youtube.com'].forEach(function (h) { yes(!!hosts[h], h + ' 링크'); });
+  var list = DATA.jlptChecklist;
+  yes(Array.isArray(list) && list.length >= 6, '체크리스트 6개');
+  var text = JSON.stringify(list);
+  ['시험 접수', '4월 초', '9월 초', 'HB·2B 연필', '지우개', '아날로그 손목시계', '디지털·스마트워치 불가', '신분증', '수험표'].forEach(function (w) { yes(text.indexOf(w) >= 0, w); });
+  eq(DATA.jlptRule.N2.pass, 90); eq(DATA.jlptRule.N1.pass, 100);
+  eq(DATA.jlptRule.N2.lang, 105); eq(DATA.jlptRule.N2.listen, 50);
+  eq(DATA.jlptRule.N1.lang, 110); eq(DATA.jlptRule.N1.listen, 55);
+});
+
+t('v1.6.0 SRS: 다시=오늘 · 어려움=1일 · 알겠음=3→7→14→30일 · due 판정', function () {
+  var a = Core.srsNext(null, 'again', TODAY);
+  eq(a.box, 0); eq(a.due, TODAY); eq(a.interval, 0);
+  var h = Core.srsNext(null, 'hard', TODAY);
+  eq(h.box, 1); eq(h.due, '2026-12-19'); eq(h.interval, 1);
+  var g1 = Core.srsNext(null, 'good', TODAY);
+  eq(g1.box, 1); eq(g1.due, '2026-12-21'); eq(g1.interval, 3);
+  var g2 = Core.srsNext({ box: 1 }, 'good', TODAY);
+  eq(g2.box, 2); eq(g2.due, '2026-12-25'); eq(g2.interval, 7);
+  var g3 = Core.srsNext({ box: 2 }, 'good', TODAY);
+  eq(g3.box, 3); eq(g3.due, '2027-01-01'); eq(g3.interval, 14);
+  var g4 = Core.srsNext({ box: 3 }, 'good', TODAY);
+  eq(g4.box, 4); eq(g4.due, '2027-01-17'); eq(g4.interval, 30);
+  var g5 = Core.srsNext({ box: 4 }, 'good', TODAY);
+  eq(g5.box, 4); eq(g5.due, '2027-01-17'); eq(g5.interval, 30);
+  var due = Core.srsDueIds({ jl17: { due: TODAY }, jl18: { due: '2026-12-19' }, jl19: { due: '2026-12-17' }, jl20: {} }, TODAY);
+  eq(due.sort().join(','), 'jl17,jl19', '기한 된 복습만');
+});
+
+t('v1.6.0 오늘 큐: 기한 복습 + 하루 새 카드 20개 한도 · 레벨/영역 필터', function () {
+  var bank = DATA.jlptBank;
+  var empty = { srs: { a: {}, b: {} }, daily: { a: { date: '', n: 0 }, b: { date: '', n: 0 } } };
+  var q = Core.jlptQueue(empty, 'a', bank, 'N2', 'all', TODAY, 20);
+  eq(q.due.length, 0); eq(q.fresh.length, 20); eq(q.quota, 20); eq(q.total, 20);
+  eq(q.freshTotal, 248, 'N2 전체 248개');
+  eq(q.fresh[0], 'jl1', '기존 jl1 부터');
+  var half = { srs: { a: {}, b: {} }, daily: { a: { date: TODAY, n: 15 }, b: { date: '', n: 0 } } };
+  var q2 = Core.jlptQueue(half, 'a', bank, 'N2', 'all', TODAY, 20);
+  eq(q2.quota, 5); eq(q2.fresh.length, 5); eq(q2.total, 5); eq(q2.doneNew, 15);
+  var full = { srs: { a: {}, b: {} }, daily: { a: { date: TODAY, n: 20 }, b: { date: '', n: 0 } } };
+  var q3 = Core.jlptQueue(full, 'a', bank, 'N2', 'all', TODAY, 20);
+  eq(q3.quota, 0); eq(q3.fresh.length, 0); eq(q3.total, 0);
+  var yday = { srs: { a: {}, b: {} }, daily: { a: { date: '2026-12-17', n: 20 }, b: { date: '', n: 0 } } };
+  var q4 = Core.jlptQueue(yday, 'a', bank, 'N2', 'all', TODAY, 20);
+  eq(q4.quota, 20); eq(q4.fresh.length, 20);
+  var withDue = { srs: { a: { jl17: { box: 1, due: TODAY }, jl18: { box: 1, due: '2026-12-19' } }, b: {} }, daily: { a: { date: '', n: 0 }, b: { date: '', n: 0 } } };
+  var q5 = Core.jlptQueue(withDue, 'a', bank, 'N2', 'all', TODAY, 20);
+  eq(q5.due.join(','), 'jl17', '기한 복습 due');
+  yes(q5.fresh.indexOf('jl17') < 0, '이미 본 카드는 새 카드에 없음');
+  eq(q5.fresh.length, 20, '새 카드는 하루 목표만큼');
+  eq(q5.total, 21, '복습 1 + 새 카드 20');
+  var q6 = Core.jlptQueue(empty, 'a', bank, 'N2', 'reading', TODAY, 20);
+  eq(q6.freshTotal, 30, 'N2 독해 30개');
+  eq(q6.fresh.length, 20, '독해도 하루 20개 한도');
+  q6.fresh.forEach(function (id) {
+    var c = bank.filter(function (x) { return x.id === id; })[0];
+    eq(c.cat, 'reading'); eq(c.level, 'N2');
+  });
+  var q7 = Core.jlptQueue(empty, 'a', bank, 'N1', 'all', TODAY, 20);
+  eq(q7.freshTotal, 198, 'N1 전체 198개');
+});
+
+t('v1.6.0 모의고사 판정: 19점 미만 과락 · 합격선 N2 90 / N1 100', function () {
+  var r = Core.jlptMockResult('N2', 30, 30, 30);
+  eq(r.total, 90); eq(r.passLine, 90); eq(r.pass, true); eq(r.fail19.length, 0);
+  var r2 = Core.jlptMockResult('N2', 29, 30, 30);
+  eq(r2.total, 89); eq(r2.pass, false);
+  var r3 = Core.jlptMockResult('N2', 60, 60, 18);
+  eq(r3.total, 138); eq(r3.pass, false); eq(r3.fail19.join(','), '청해');
+  var r4 = Core.jlptMockResult('N2', 60, 60, 19);
+  eq(r4.pass, true); eq(r4.fail19.length, 0, '19점은 과락 아님');
+  var r5 = Core.jlptMockResult('N2', 18, 19, 60);
+  eq(r5.fail19.join(','), '언어지식'); eq(r5.pass, false);
+  var n1a = Core.jlptMockResult('N1', 33, 33, 34);
+  eq(n1a.total, 100); eq(n1a.passLine, 100); eq(n1a.pass, true);
+  var n1b = Core.jlptMockResult('N1', 33, 33, 33);
+  eq(n1b.total, 99); eq(n1b.pass, false);
+  var n1c = Core.jlptMockResult('N1', 60, 60, 18);
+  eq(n1c.total, 138); eq(n1c.pass, false); eq(n1c.fail19.join(','), '청해');
+  eq(Core.jlptMockResult('N2', 70, -5, 30).total, 90, '범위 clamp');
+  eq(Core.jlptMockResult('N2', 70, -5, 30).sections[0].score, 60);
+});
+
+t('v1.6.0 4지선다: 한자 읽기 · 어휘 뜻 · 문법 빈칸 · 미니 청해(TTS) — 보기 4개 고유·정답 포함', function () {
+  function seeded(seed) {
+    var s = seed;
+    return function () { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+  }
+  ['N2', 'N1'].forEach(function (lv) {
+    ['kanji', 'vocab', 'grammar', 'listen'].forEach(function (kind) {
+      for (var i = 0; i < 12; i++) {
+        var q = Core.jlptQuizQuestion(DATA.jlptBank, kind, lv, seeded(i * 97 + 13));
+        yes(!!q, lv + ' ' + kind + ' 문제');
+        eq(q.kind, kind); eq(q.level, lv);
+        eq(q.options.length, 4, lv + ' ' + kind + ' 보기 4개');
+        var labels = {}, hit = 0;
+        q.options.forEach(function (o) {
+          yes(!!o.label && !labels[o.label], lv + ' ' + kind + ' 보기 고유: ' + o.label);
+          labels[o.label] = 1;
+          if (o.id === q.answerId) { hit++; eq(o.label, q.answerLabel); }
+        });
+        eq(hit, 1, '정답 보기 정확히 1개');
+        yes(q.card.id.indexOf('jl') === 0, '문항 id');
+        no(/^jl([1-9]|1[0-6])$/.test(q.card.id), lv + ' ' + kind + ' 퀴즈에는 기존 괄호 카드 미출제');
+        if (kind === 'kanji') {
+          eq(q.card.cat, 'kanji');
+          eq(q.prompt, q.card.q);
+          eq(q.answerLabel, q.card.yomi);
+          yes(q.prompt !== q.answerLabel, '한자 문제 ≠ 읽기');
+          yes(/[\u4e00-\u9fff]/.test(q.prompt), '한자 문제에 한자 포함');
+        } else if (kind === 'vocab') {
+          eq(q.card.cat, 'vocab'); eq(q.prompt, q.card.q); eq(q.answerLabel, q.card.a);
+        } else if (kind === 'grammar') {
+          eq(q.card.cat, 'grammar');
+          yes(q.prompt.indexOf('（　）') >= 0, '문법 빈칸');
+          eq(q.prompt.replace('（　）', q.answerLabel), q.card.jp, '빈칸 + 정답 form = 예문');
+        } else {
+          yes(q.card.cat === 'kanji' || q.card.cat === 'vocab');
+          eq(q.prompt, q.card.q);
+          eq(q.answerLabel, q.card.cat === 'kanji' ? q.card.yomi : q.card.a);
+          var allKana = q.options.every(function (o) { return /^[ぁ-ゖー]+$/.test(o.label); });
+          var allKo = q.options.every(function (o) { return /[가-힣]/.test(o.label); });
+          if (q.card.cat === 'kanji') eq(allKana, true, '청해(한자) 보기 4개는 읽기');
+          else eq(allKo, true, '청해(어휘) 보기 4개는 한국어 뜻');
+        }
+      }
+    });
+  });
+  eq(Core.jlptQuizQuestion([], 'kanji', 'N2'), null, '문항 없으면 null');
+});
+
+t('v1.6.0 JLPT 로컬 상태는 서버 스키마를 바꾸지 않는다', function () {
+  var st = Core.emptyState();
+  no(Object.prototype.hasOwnProperty.call(st, 'jlpt'), 'emptyState 에 jlpt 키 없음');
+  no(Object.prototype.hasOwnProperty.call(st, 'srs'), 'emptyState 에 srs 키 없음');
+  var n = Core.normalize({ jlpt: { x: 1 }, srs: {} });
+  no(Object.prototype.hasOwnProperty.call(n, 'jlpt'));
+  no(Object.prototype.hasOwnProperty.call(n, 'srs'));
+  eq(DATA.jlptListening.every(function (x) { return x.url.indexOf('https://') === 0; }), true);
+});
