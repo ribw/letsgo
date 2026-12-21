@@ -3,7 +3,7 @@
  * - 정적 자산은 캐시 우선, 백그라운드에서 새 버전을 받아 둡니다.
  * - Apps Script 등 외부 도메인 요청은 절대 가로채지 않습니다. (동기화는 network)
  */
-var CACHE = 'letsgo-v1.3.3';
+var CACHE = 'letsgo-v1.4.0';
 var ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png',
   './assets/mascots/chestnut-lv1.png', './assets/mascots/chestnut-lv2.png', './assets/mascots/chestnut-lv3.png', './assets/mascots/chestnut-lv4.png',
   './assets/mascots/cat-lv1.png', './assets/mascots/cat-lv2.png', './assets/mascots/cat-lv3.png', './assets/mascots/cat-lv4.png'];

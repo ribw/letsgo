@@ -253,7 +253,7 @@ manifest = json.loads(read(ROOT / "manifest.json"))
 check(manifest["name"] == "레츠고!" and manifest["display"] == "standalone", "manifest 기본값")
 check(all("icon" in i["src"] for i in manifest["icons"]), "manifest 아이콘")
 sw = read(ROOT / "sw.js")
-check("letsgo-v1.3.3" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
+check("letsgo-v1.4.0" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
 check("self.skipWaiting()" in sw and "self.clients.claim()" in sw, "서비스워커 즉시 활성화(skipWaiting·clients.claim)")
 check(all(("./assets/mascots/%s-lv%d.png" % (sp, lv)) in sw for sp in ("chestnut", "cat") for lv in (1, 2, 3, 4)), "서비스워커 마스코트 PNG 프리캐시")
 
@@ -292,7 +292,20 @@ check("S.opTimer.running" in HTML and "S.opTimer.hit" in HTML, "60초 타이머�
 check("icons: { a: '🔥', b: '✨' }" in HTML and "icons: { a: '🔥', b: '✨' }" in GS and "function cleanIcon" in HTML and "function cleanIcon_" in GS, "파트너 아이콘 기본값·검증(앱·서버)")
 check("ICON_CHOICES" in HTML and "function iconField" in HTML and "id: 'icon' + (w === 'a' ? 'A' : 'B')" in HTML, "설정 프로필 아이콘 추천 칩·직접 입력")
 check("function whoIcon(w) { return (S.state.settings.icons && S.state.settings.icons[w])" in HTML, "whoIcon 이 settings.icons 를 따른다")
-check('v1.3.3' in HTML and 'v1.3.3' in sw, "앱·캐시 버전 v1.3.3")
+check('v1.3.3' in HTML, "앱 이력 v1.3.3 유지")
+
+# v1.4.0: 벤치마킹·다이어트·시인성 개편
+check('v1.4.0' in HTML and 'v1.4.0' in sw, "앱·캐시 버전 v1.4.0")
+check('--muted: #635d50' in HTML and '--muted: #a9b5cf' in HTML, "본문·보조 대비 WCAG AA 토큰(라이트·다크)")
+check('--emBtn: #0b7d59' in HTML and '--emBtn: #2fd3a0' in HTML, "주요 버튼 대비 토큰(라이트·다크)")
+check(':focus-visible' in HTML and 'prefers-reduced-motion' in HTML, "키보드 포커스 링·모션 최소화 배려")
+check('min-height: 44px' in HTML and '.hm-step button { width: 44px; height: 44px;' in HTML and '.hm-check {' in HTML, "터치 타겟 44px 기준")
+check("cls: 'ring'" in HTML and "cls: 'ring-in'" in HTML, "오늘 탭 진행 링(hero) 구조")
+check("cls: 'icon-grid'" in HTML and 'grid-template-columns: repeat(4, 1fr)' in HTML, "프로필 아이콘 4×2 그리드(가로 넘침 차단)")
+check("id: 'homeRoutineSel'" in HTML and "cls: 'goal-strip'" in HTML, "홈트 루틴 셀렉트·D-day 목표 띠")
+check("el('div', { cls: 'flash-foot' }" in HTML and 'id="demoConnect"' in HTML, "플래시카드 발음 버튼 위치·체험 배너 한탭 연결")
+check(HTML.count('innerHTML') == 0 and 'cls: \'hide\', id: \'importFile\'' in HTML, "가져오기 파일 입력은 숨김 처리(네이티브 파일칸 노출 제거)")
+check('v1.4.0' in read(ROOT / "README.md"), "README v1.4.0 안내")
 
 # IH 만능 스크립트는 공개 저장소용 공용 템플릿 — 빈칸 표시는 남고 개인정보는 0건
 IH_BLOCK = block(HTML, "var IH_EPISODES = [", "var EXAMS = [")

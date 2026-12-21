@@ -1171,3 +1171,77 @@ t('v1.3.3 프로필 아이콘: 추천 칩·직접 입력이 저장되고 상단 
   eq(st().settings.icons.a, '🔥');
   eq(st().settings.icons.b, '✨');
 });
+
+/* ==========================================================================
+ *  13. v1.4.0 추가: 원형 진행 링 · 아이콘 4×2 그리드 · 홈트 루틴 셀렉트 ·
+ *      주제 칩 wrap/세그먼트 필터 · 조주 메타 한 줄 · 체험 배너 연결하기
+ * ========================================================================== */
+t('v1.4.0 오늘: 진행 링이 체크에 따라 차고 3/3이면 완료로 바뀐다', function () {
+  __els['tabToday'].click();
+  ['오늘의 어학', '오늘의 자격증', '오늘의 운동'].forEach(function (l) { clickTodayCheck(l, false); });
+  var ring = byClass('ring')[0];
+  yes(!!ring, '진행 링');
+  eq(cls(ring).indexOf('done') < 0, true, '0/3은 완료 아님');
+  yes(textOf(ring).indexOf('0/3') >= 0, '링 숫자: ' + textOf(ring));
+  ['오늘의 어학', '오늘의 자격증', '오늘의 운동'].forEach(function (l) { clickTodayCheck(l, true); });
+  ring = byClass('ring')[0];
+  eq(cls(ring).indexOf('done') >= 0, true, '3/3 완료 링');
+  yes(textOf(ring).indexOf('3/3') >= 0, '링 숫자 3/3');
+  yes(viewText().indexOf('3/3 완료') >= 0, '완료 문구');
+  ['오늘의 어학', '오늘의 자격증', '오늘의 운동'].forEach(function (l) { clickTodayCheck(l, false); });
+});
+
+t('v1.4.0 설정: 프로필 아이콘 칩이 4×2 그리드로 8개씩 모두 보인다', function () {
+  __els['tabSet'].click();
+  var grids = byClass('icon-grid');
+  eq(grids.length, 2, 'A·B 두 그리드');
+  grids.forEach(function (g) {
+    eq(g.children.length, 8, '추천 8개');
+    eq(cls(g.children[0]).indexOf('icon-chip') >= 0, true, '그리드 칩');
+  });
+  yes(!!__els['iconA'] && !!__els['iconB'], '직접 입력칸 유지');
+});
+
+t('v1.4.0 홈트: 루틴 셀렉트로 다른 루틴을 고른다', function () {
+  __els['tabWork'].click();
+  var sel = __els['homeRoutineSel'];
+  yes(!!sel, '루틴 셀렉트');
+  var before = textOf(homeList());
+  var changed = false;
+  for (var v = 0; v < 5 && !changed; v++) {
+    sel.value = String(v);
+    __fire(sel, 'change', { target: sel });
+    if (textOf(homeList()) !== before) changed = true;
+  }
+  yes(changed, '루틴이 바뀐다');
+  eq(homeMoves().length, 5, '동작 수 유지');
+});
+
+t('v1.4.0 어학: 주제 칩은 줄바꿈(wrap), 표현 필터는 세그먼트로 한눈에', function () {
+  __els['tabOpic'].click();
+  click('🗣️ 오픽 (IH)', true);
+  var wraps = byClass('chips').filter(function (c) { return textOf(c).indexOf('일상·취미') >= 0; });
+  yes(wraps.length === 1 && cls(wraps[0]).indexOf('wrap') >= 0, '주제 칩 wrap');
+  var segs = byClass('seg').filter(function (s) { return textOf(s).indexOf('새 표현') >= 0; });
+  yes(segs.length >= 1, '표현 필터 세그먼트');
+});
+
+t('v1.4.0 조주: 카드 메타가 한 줄로 합쳐지고 가리기 모드는 유지된다', function () {
+  __els['tabCert'].click();
+  click('조주기능사 실기');
+  if (btnContaining('가리기 모드')) click('가리기 모드');
+  else if (btnContaining('전체 보기')) click('전체 보기');
+  var ck = byClass('ck')[0];
+  var no = all(ck, function (n) { return cls(n).indexOf('no') >= 0; })[0];
+  yes(!!no && textOf(no).split('·').length >= 3, '메타 한 줄: ' + textOf(no));
+  eq(all(ck, function (n) { return cls(n).indexOf('tags') >= 0; }).length, 0, '중복 배지 제거');
+  eq(byClass('masked').length, 40, '가리기 유지');
+});
+
+t('v1.4.0 체험 배너: 연결하기를 누르면 설정 탭으로 간다', function () {
+  __els['tabToday'].click();
+  yes(!!__els['demoConnect'], '연결하기 버튼');
+  __els['demoConnect'].click();
+  yes(viewText().indexOf('프로필') >= 0, '설정 탭 이동');
+  __els['tabToday'].click();
+});
