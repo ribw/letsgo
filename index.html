@@ -279,8 +279,6 @@
     background-color: var(--card); border: 1px solid var(--line); border-radius: var(--r);
     padding: 16px 15px; box-shadow: var(--shadowSoft);
   }
-  .card.tight { padding: 12px; }
-  .card.flat { box-shadow: none; }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; min-height: 26px; }
   .card-head h3 { font-size: 15.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; letter-spacing: -.03em; min-width: 0; }
   .card-head h3 .ci {
@@ -302,7 +300,6 @@
   .grid2 > * { min-width: 0; }
   .desk-grid { display: flex; flex-direction: column; gap: 11px; }
   .hide { display: none !important; }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   /* ===================== 버튼·칩 ===================== */
   .btn {
@@ -373,11 +370,6 @@
   .pill.em { background: var(--emSoft); color: var(--emInk); }
   .pill.coral { background: var(--coralSoft); color: var(--coralInk); }
   .pill.gold { background: var(--goldSoft); color: var(--goldInk); }
-  .badge {
-    min-width: 24px; height: 24px; padding: 0 6px; border-radius: 8px; background: var(--soft);
-    color: var(--muted); font-size: 11.5px; font-weight: 800; display: inline-grid; place-items: center;
-  }
-  .badge.em { background: var(--emSoft); color: var(--emInk); }
 
   /* ===================== 입력 ===================== */
   .input, .select, .area {
@@ -430,19 +422,21 @@
   .hero-msg .m2 { font-size: 12px; color: var(--muted); font-weight: 650; margin-top: 3px; }
   .fire { display: inline-flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 750; color: var(--coralInk); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .fire svg { width: 14px; height: 14px; }
-  .who-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-  .who-card { border: 1px solid var(--line); border-radius: 14px; padding: 11px; background-color: var(--card); }
-  .who-card.me { border-color: var(--emLine); background-color: var(--soft2); }
-  .who-card .nm { font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 5px; }
-  .who-card .pct { font-size: 22px; font-weight: 800; letter-spacing: -.04em; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .who-card .sub { font-size: 11px; color: var(--muted); font-weight: 650; }
+  /* v1.9.0 · 오늘의 복습 — 지금 바로 할 다음 복습 하나를 원탭으로 */
+  .tn-row {
+    display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 7px 7px 7px 13px;
+    border: 1px solid var(--line); border-radius: 16px; background-color: var(--soft);
+  }
+  .tn-body { flex: 1; min-width: 0; }
+  .tn-k { font-size: 11px; font-weight: 750; color: var(--emInk); letter-spacing: .01em; }
+  .tn-t { font-size: 13.5px; font-weight: 750; letter-spacing: -.02em; margin-top: 1px; overflow-wrap: anywhere; }
+  .tn-row .btn { flex: 0 0 auto; background-color: var(--card); box-shadow: 0 1px 2px rgba(15, 23, 42, .06); }
   .bar { height: 7px; border-radius: 99px; background: var(--soft); overflow: hidden; margin-top: 8px; }
   .bar > i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--em), #46D6A3); transition: width .5s cubic-bezier(.2, .8, .2, 1); }
   .bar.coral > i { background: linear-gradient(90deg, var(--coral), #FB9A8B); }
   .bar.gold > i { background: linear-gradient(90deg, var(--gold), #EBC772); }
 
   /* 오늘: 둘 다 한눈에 비교 — 에디토리얼 스코어보드 */
-  .cmp { display: flex; flex-direction: column; }
   .cmp-head, .cmp-row { display: grid; grid-template-columns: 62px 1fr 1fr; gap: 6px; align-items: center; }
   .cmp-head { padding-bottom: 2px; }
   .cmp-head .k { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .01em; }
@@ -479,7 +473,6 @@
     transition: background-color .18s, border-color .18s, transform .18s;
   }
   .check .box svg { width: 14px; height: 14px; stroke-width: 2.6; }
-  .bar-wrap { margin: 0 0 10px; }
   .check .t { display: flex; align-items: center; gap: 6px; font-size: 14.5px; font-weight: 750; line-height: 1.3; letter-spacing: -.02em; }
   .check .t svg { width: 16px; height: 16px; color: var(--em2); flex: 0 0 auto; }
   .check .d { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.35; font-weight: 600; }
@@ -590,7 +583,6 @@
   .jlpt-ex-head .speak { width: 44px; height: 44px; }
   .jlpt-ex-head .speak svg { width: 17px; height: 17px; }
   /* ---------- v1.6.0 · JLPT 실전 합격 트레이너 ---------- */
-  .jlpt-filters { display: flex; flex-direction: column; gap: 8px; }
   .jlpt-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .jlpt-srs-num { font-size: 22px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
   .jlpt-srs-sub { font-size: 12px; color: var(--muted); font-weight: 650; }
@@ -652,9 +644,6 @@
   }
   .speak svg { width: 19px; height: 19px; }
   .speak:active { transform: scale(.92); }
-  .progress-line { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); font-weight: 700; }
-  .deck-nav { display: flex; gap: 6px; margin-left: auto; }
-  .deck-nav .btn { padding: 0; width: 44px; }
   .card-foot { display: flex; gap: 7px; margin-top: 11px; align-items: center; }
   .card-foot .btn { flex: 1; }
   .card-foot .btn.sm { flex: 0 0 auto; width: 44px; padding: 0; }
@@ -677,10 +666,6 @@
   .item > .check.on, .item .check.flat.on { background-color: transparent; }
   .item > .check .t { font-size: 14px; font-weight: 650; }
   .item > .check.on .t { color: var(--emInk); }
-
-  .kv { display: grid; grid-template-columns: 84px 1fr; gap: 6px 10px; font-size: 13px; }
-  .kv dt { color: var(--muted); font-weight: 700; }
-  .kv dd { margin: 0; font-weight: 600; }
 
   /* ===================== 마스코트 · 상점 ===================== */
   .mascot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -804,7 +789,6 @@
     margin-top: 6px; border-top: 1px dashed var(--line); padding-top: 7px;
     font-size: 12px; color: var(--muted); font-weight: 650;
   }
-  .ck .tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
   .ck-grid { display: flex; flex-direction: column; gap: 9px; }
   .flag-btn { padding: 0; width: 44px; min-height: 44px; color: var(--muted); }
   .flag-btn svg { width: 17px; height: 17px; }
@@ -931,7 +915,6 @@
   .prog-row .prog-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
   .prog-row .prog-label { font-size: 14px; font-weight: 750; letter-spacing: -.02em; color: var(--ink); }
   .prog-row .prog-count { font-size: 12.5px; font-weight: 700; color: var(--emInk); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .prog-row .bar-wrap { margin: 6px 0 0; }
   .prog-row > svg { width: 16px; height: 16px; color: var(--muted); flex: 0 0 auto; }
   .prog-foot { margin-top: 6px; }
   .card-foot .nav { flex: 0 0 44px; width: 44px; padding: 0; }
@@ -2867,7 +2850,6 @@
    * 기본 OS 이모지 남발을 걷어내고 앱 전체가 한 벌의 선 아이콘을 쓴다.
    * (사용자가 정한 파트너 아이콘 settings.icons · 3/3 축하 토스트 같은 감성 포인트는 그대로 둔다) */
   var ICONS = {
-    'today': ['M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z', 'M12 2.5v2', 'M12 19.5v2', 'M4.6 4.6l1.4 1.4', 'M18 18l1.4 1.4', 'M2.5 12h2', 'M19.5 12h2', 'M4.6 19.4L6 18', 'M18 6l1.4-1.4'],
     'chat': ['M20.5 11.5a8.2 8.2 0 0 1-8.5 8.2 8.6 8.6 0 0 1-3.6-.8L4 20l1.1-4A8.2 8.2 0 1 1 20.5 11.5Z', 'M8.5 11.5h.01', 'M12 11.5h.01', 'M15.5 11.5h.01'],
     'award': ['M12 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z', 'M8.6 13.5L7.5 20.5l4.5-2.4 4.5 2.4-1.1-7'],
     'dumbbell': ['M6.5 8.5v7', 'M17.5 8.5v7', 'M3 10.5v3', 'M21 10.5v3', 'M6.5 12h11'],
@@ -2880,8 +2862,6 @@
     'check': ['M5 12.5l4.2 4.2L19 7'],
     'chevron-right': ['M9 6l6 6-6 6'],
     'chevron-left': ['M15 6l-6 6 6 6'],
-    'chevron-down': ['M6 9l6 6 6-6'],
-    'arrow-right': ['M5 12h14', 'M13 6l6 6-6 6'],
     'speaker': ['M4 9.5v5h3.5l4.5 4V5.5L7.5 9.5H4Z', 'M15.5 9a4.5 4.5 0 0 1 0 6', 'M18 6.5a8 8 0 0 1 0 11'],
     'mic': ['M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z', 'M5 11a7 7 0 0 0 14 0', 'M12 18v3', 'M8.5 21h7'],
     'timer': ['M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z', 'M12 9v4l2.5 2', 'M9 2h6', 'M12 2v3'],
@@ -2891,14 +2871,8 @@
     'bag': ['M6.2 8h11.6l1 11.2a1.5 1.5 0 0 1-1.5 1.8H6.7a1.5 1.5 0 0 1-1.5-1.8L6.2 8Z', 'M9 8V6a3 3 0 0 1 6 0v2'],
     'home': ['M4 11l8-7 8 7', 'M6 10v9.5h12V10'],
     'smile': ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'M8.5 14a4.5 4.5 0 0 0 7 0', 'M9 9.5h.01', 'M15 9.5h.01'],
-    'wave': ['M2.5 15.5c2.2 0 2.6-1.6 4.8-1.6s2.6 1.6 4.7 1.6 2.6-1.6 4.8-1.6 2.5 1.6 4.7 1.6', 'M2.5 19.5c2.2 0 2.6-1.6 4.8-1.6s2.6 1.6 4.7 1.6 2.6-1.6 4.8-1.6 2.5 1.6 4.7 1.6', 'M7 10.5l2.4-4 3 2.6 2.6-5 2.6 3.2'],
     'clipboard': ['M9 4.5h6a1 1 0 0 1 1 1V7H8V5.5a1 1 0 0 1 1-1Z', 'M8 6.5H6.5A1.5 1.5 0 0 0 5 8v11a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V8a1.5 1.5 0 0 0-1.5-1.5H16', 'M9 12h6', 'M9 16h4'],
     'book': ['M3.5 5.5c2.8-.9 5.6-.8 8.5.6 2.9-1.4 5.7-1.5 8.5-.6V19c-2.8-.9-5.6-.8-8.5.6-2.9-1.4-5.7-1.5-8.5-.6V5.5Z', 'M12 6.1v13.5'],
-    'flask': ['M9.5 3h5', 'M10.5 3v6L5.2 18.6A1.6 1.6 0 0 0 6.6 21h10.8a1.6 1.6 0 0 0 1.4-2.4L13.5 9V3', 'M8 15h8'],
-    'cloud-off': ['M3 3l18 18', 'M8.5 16.5a5 5 0 0 1 7 0', 'M5 12.8a10 10 0 0 1 3.2-2.2', 'M19 12.8a10 10 0 0 0-9.7-2.6', 'M12 20h.01'],
-    'x': ['M6 6l12 12', 'M18 6L6 18'],
-    'plus': ['M12 5v14', 'M5 12h14'],
-    'minus': ['M5 12h14'],
     'play': ['M8 5l11 7-11 7V5Z'],
     'pause': ['M8 5v14', 'M16 5v14'],
     'shuffle': ['M3 7h3.2c4.2 0 7.4 10 11.6 10H21', 'M18 14l3 3-3 3', 'M3 17h3.2c1.5 0 2.6-1.2 3.6-2.8', 'M14 9.7C15 8.1 16.2 7 17.8 7H21', 'M18 4l3 3-3 3'],
@@ -2907,7 +2881,6 @@
     'flag': ['M5.5 21V4', 'M5.5 5c3.8-1.9 6.7 1.9 11.5 0v9c-4.8 1.9-7.7-1.9-11.5 0'],
     'cap': ['M2.5 9L12 4.5 21.5 9 12 13.5 2.5 9Z', 'M6.5 11.4V16c3 1.9 8 1.9 11 0v-4.6', 'M21.5 9v4.5'],
     'target': ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z', 'M12 12h.01'],
-    'trophy': ['M7 4h10v5a5 5 0 0 1-10 0V4Z', 'M7 6H4a3 3 0 0 0 3 3', 'M17 6h3a3 3 0 0 1-3 3', 'M12 14v4', 'M8.5 21h7', 'M9.5 18h5v3h-5z'],
     'user': ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M4.5 21a7.5 7.5 0 0 1 15 0'],
     'list': ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3.5 6h.01', 'M3.5 12h.01', 'M3.5 18h.01'],
     'link': ['M10 14a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1', 'M14 10a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1'],
@@ -2948,7 +2921,7 @@
   function segRow(options, current, onPick) {
     return el('div', { cls: 'seg' }, options.map(function (o) {
       return el('button', {
-        cls: o.v === current ? 'on' : '', attrs: { type: 'button' },
+        cls: o.v === current ? 'on' : '', attrs: { type: 'button', 'aria-pressed': o.v === current ? 'true' : 'false' },
         on: { click: function () { onPick(o.v); } }
       }, o.ic ? [icon(o.ic, 16), o.label] : [o.label]);
     }));
@@ -2957,7 +2930,7 @@
     return el('div', { cls: 'chips' + (extraCls ? ' ' + extraCls : '') }, items.map(function (it) {
       var on = it.on !== undefined ? !!it.on : it.v === current;
       return el('button', {
-        cls: 'chip' + (on ? ' on' : ''), attrs: { type: 'button' },
+        cls: 'chip' + (on ? ' on' : ''), attrs: { type: 'button', 'aria-pressed': on ? 'true' : 'false' },
         on: { click: function () { onPick(it.v); } }
       }, it.ic ? [icon(it.ic, 15), it.label] : [it.label]);
     }));
@@ -3032,6 +3005,12 @@
     var o = safeJson(localStorage.getItem(LS_UI) || '{}', {});
     var u = S.ui;
     if (!o || typeof o !== 'object' || Array.isArray(o)) return;
+    /* v1.9.0: 마지막 파트너 · JLPT 레벨 · 후리가나 표시를 기기에 기억한다 (매번 파트너를 다시 고르지 않도록) */
+    if (o.who === 'a' || o.who === 'b') S.who = o.who;
+    var lv0 = (o.jlptLevel === 'N1' || o.jlptLevel === 'N2') ? o.jlptLevel : jlptDefaultLevel(S.who);
+    S.jlptLevel = lv0; S.jlptMockLevel = lv0;
+    if (S.jlptTimer) { S.jlptTimer.level = lv0; S.jlptTimer.remain = jlptTotalSec(lv0, S.jlptTimer.part); }
+    if (typeof o.jlptShowYomi === 'boolean') S.jlptShowYomi = o.jlptShowYomi;
     if (o.langTrack === 'opic' || o.langTrack === 'jlpt') { u.langTrack = o.langTrack; S.langTrack = o.langTrack; }
     if (o.opFilter === 'all' || o.opFilter === 'review' || o.opFilter === 'new') { u.opFilter = o.opFilter; S.opFilter = o.opFilter; }
     if (typeof o.opTopic === 'string' && o.opTopic) { u.opTopic = o.opTopic; S.opTopic = o.opTopic; }
@@ -3063,7 +3042,8 @@
       Object.keys(S.decks || {}).forEach(function (k) { if (S.decks[k] && typeof S.decks[k].idx === 'number') idx[k] = S.decks[k].idx; });
       S.ui.langTrack = S.langTrack; S.ui.opFilter = S.opFilter; S.ui.opTopic = S.opTopic; S.ui.deckIdx = idx;
       localStorage.setItem(LS_UI, JSON.stringify({
-        v: 1, langTrack: S.langTrack, opFilter: S.opFilter, opTopic: S.opTopic,
+        v: 1, who: S.who, jlptLevel: S.jlptLevel, jlptShowYomi: !!S.jlptShowYomi,
+        langTrack: S.langTrack, opFilter: S.opFilter, opTopic: S.opTopic,
         deckIdx: idx, lastHome: S.ui.lastHome, cockFlags: S.ui.cockFlags
       }));
     } catch (e) {}
@@ -3860,7 +3840,18 @@
       checkRow('c', '오늘의 자격증', trackLabel(todayCertTrack()) + ' 공부 한 조각', 'award', false, 'cert', '자격증'),
       checkRow('e', '오늘의 운동', exLine, 'dumbbell', true, 'work', '운동')
     ]);
-    box.appendChild(cardEl(nameOf(S.who) + '의 오늘', null, [hero, checks], 'hero-card', 'sun'));
+    var heroKids = [hero, checks];
+    var nxt = todayReviewNext(today);
+    if (nxt) {
+      heroKids.push(el('div', { cls: 'tn-row' }, [
+        el('div', { cls: 'tn-body' }, [
+          el('div', { cls: 'tn-k', text: '오늘의 복습' }),
+          el('div', { cls: 'tn-t', text: nxt.text })
+        ]),
+        btn('바로가기', 'soft sm tn-go', nxt.go)
+      ]));
+    }
+    box.appendChild(cardEl(nameOf(S.who) + '의 오늘', null, heroKids, 'hero-card', 'sun'));
 
     box.appendChild(compareCard(today));
 
@@ -3967,6 +3958,60 @@
       cmpCell(a.week.count + '/' + a.week.goal, ['목표 ' + a.week.goal + '회'], a.week.pct, a.week.pct > b.week.pct),
       cmpCell(b.week.count + '/' + b.week.goal, ['목표 ' + b.week.goal + '회'], b.week.pct, b.week.pct > a.week.pct));
     return cardEl('우리 진행 현황판', null, kids, null, 'eye');
+  }
+
+  /* v1.9.0 · 오늘의 복습: 지금 바로 할 다음 복습 하나만 골라 오늘 히어로에서 원탭으로 시작한다.
+   * 우선순위 = JLPT 오늘 복습(주력에 JLPT 가 있거나 시작한 사람) → 오픽 다시 볼 → 주력 자격증(조주 헷갈림 · 소방·회계 다시 볼 카드).
+   * 할 복습이 없으면 줄 자체를 그리지 않는다. */
+  function todayReviewNext(today) {
+    var who = S.who;
+    var focus = S.state.settings.focus[who] || [];
+    var top = function () { try { if (typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0); } catch (e) {} };
+    var srs = jlptStoreNow().srs[who] || {};
+    if (Core.inList('jlpt', focus) || Object.keys(srs).length > 0) {
+      var q = Core.jlptQueue(jlptStoreNow(), who, jlptBank(), S.jlptLevel, 'all', today, Core.JLPT_DAILY_NEW);
+      if (q.total > 0) {
+        return {
+          text: 'JLPT ' + S.jlptLevel + ' 오늘 복습 ' + q.total + '개',
+          go: function () {
+            S.tab = 'opic'; S.langTrack = 'jlpt'; S.jlptSub = 'study'; S.jlptQuiz = null;
+            jlptStartSession(); top();
+          }
+        };
+      }
+    }
+    var opicAgain = DATA.opic.filter(function (c) { return markOf(who, c.id) === 1; }).length;
+    if (opicAgain > 0) {
+      return {
+        text: '오픽 다시 볼 ' + opicAgain + '개',
+        go: function () {
+          S.tab = 'opic'; S.langTrack = 'opic'; S.opFilter = 'review'; S.opTopic = 'all'; S.opSess = null;
+          var st = S.decks['opic']; if (st) { st.idx = 0; st.open = false; }
+          render(); top();
+        }
+      };
+    }
+    for (var i = 0; i < focus.length; i++) {
+      var t = focus[i];
+      if (t === 'joju') {
+        var fl = cockFlags(who);
+        var n = Object.keys(fl).filter(function (k) { return fl[k]; }).length;
+        if (n > 0) return { text: '조주 헷갈림 ' + n + '잔', go: function () {
+          S.tab = 'cert'; S.track = 'joju'; S.cockFlagOnly = true; S.cockOpen = {}; render(); top();
+        } };
+      } else if (t === 'fire' || t === 'acct') {
+        var cards = t === 'fire' ? DATA.fireCards : DATA.acctCards;
+        var again = cards.filter(function (c) { return markOf(who, c.id) === 1; }).length;
+        if (again > 0) return { text: trackLabel(t) + ' 다시 볼 ' + again + '장', go: function () {
+          S.tab = 'cert'; S.track = t;
+          var st = S.decks[t] || (S.decks[t] = { idx: 0, open: false });
+          for (var j = 0; j < cards.length; j++) if (markOf(who, cards[j].id) === 1) { st.idx = j; break; }
+          st.open = false;
+          render(); top();
+        } };
+      }
+    }
+    return null;
   }
 
   /* ---------- 성장 마스코트 (순수 인라인 SVG) ---------- */
@@ -4845,7 +4890,6 @@
     }
     return S.opSess;
   }
-  function opSessReset() { S.opSess = null; }
   function opicMark(who, card, mark, st, list) {
     var sess = opSessFor(who);
     if (!sess.seen[card.id]) {
@@ -5052,7 +5096,7 @@
     var q0 = S.state.quiz[who] || { n: 0, ok: 0 };
     if (!S.opQuiz) {
       return cardEl('4지선다 퀴즈', q0.n ? el('span', { cls: 'right', text: '정답 ' + q0.ok + '/' + q0.n }) : null, [
-        el('p', { cls: 'small muted', text: '영어 표현을 보고 알맞은 뜻을 고르는 짧은 확인 퀴즈예요.' }),
+        el('p', { cls: 'small muted', text: '영어 표현을 보고 알맞은 뜻을 고르는 짧은 확인 퀴즈예요. 틀린 표현은 다시 볼에 담아 복습할 수 있어요.' }),
         el('div', { attrs: { style: 'margin-top:10px' } }, [btn('퀴즈 시작', 'primary block', function () {
           S.opQuiz = Core.quizQuestion(DATA.opic, function (c) { return c.ko; });
           render();
@@ -5082,7 +5126,18 @@
       })]));
     });
     if (q.pick) {
-      kids.push(el('div', { cls: 'tip', attrs: { style: 'margin-top:8px' }, text: (q.pick === q.answerId ? '정답이에요! ' : '아쉬워요. ') + q.card.ko + ' — ' + q.card.ex }));
+      var quizOk = q.pick === q.answerId;
+      kids.push(el('div', { cls: 'tip', attrs: { style: 'margin-top:8px' }, text: (quizOk ? '정답이에요! ' : '아쉬워요. ') + q.card.ko + ' — ' + q.card.ex }));
+      if (!quizOk) {
+        /* v1.9.0: 틀린 표현을 원탭으로 《다시 볼》에 담아 복습 큐로 보낸다 */
+        kids.push(el('div', { cls: 'row wrap', attrs: { style: 'margin-top:8px' } }, [
+          markOf(who, q.card.id) === 1
+            ? el('span', { cls: 'pill coral', text: '다시 볼에 담김 ✓' })
+            : btn('이 표현 다시 볼에 담기', 'soft sm', function () {
+                if (mutate('card_mark', { who: who, id: q.card.id, mark: 1, today: today })) toast('다시 볼에 담았어요');
+              })
+        ]));
+      }
       kids.push(el('div', { attrs: { style: 'margin-top:8px' } }, [btn('다음 문제', 'primary block', function () {
         S.opQuiz = Core.quizQuestion(DATA.opic, function (c) { return c.ko; });
         render();
@@ -5427,7 +5482,7 @@
         bar(pcTotal)
       ]),
       el('div', { cls: 'list prog-list' }, rows),
-      el('p', { cls: 'tiny muted prog-foot', attrs: { style: 'margin-top:6px' }, text: '영역 행을 누르면 그 영역 학습으로 바로 이동해요. 카드를 알겠음(또는 어려움)으로 평가하면 숙련도 1단계가 되어 자동으로 올라갑니다.' }),
+      el('p', { cls: 'tiny muted prog-foot', attrs: { style: 'margin-top:6px' }, text: '영역 행을 누르면 그 영역 학습으로 이동해요. 알겠음(또는 어려움)으로 평가하면 숙련도 1단계↑로 자동 집계됩니다.' }),
       acc('외부 학습·실전 목표 체크 (수동 체크 ' + done.length + '/' + manual.length + ')', [
         el('div', { cls: 'list' }, manualRows),
         el('p', { cls: 'tiny muted', attrs: { style: 'margin-top:6px' }, text: '앱 밖 학습·청해 목표를 직접 체크하던 기존 기록은 지워지지 않고 여기에 그대로 보존돼요.' })
@@ -5538,25 +5593,16 @@
       render();
     }));
     var ruleNow = (DATA.jlptRule && DATA.jlptRule[S.jlptLevel]) || { pass: 90, lang: 105, listen: 50 };
-    wrap.appendChild(cardEl('JLPT ' + S.jlptLevel, el('span', { cls: 'right', text: '연 2회 · 7월·12월' }), [
-      el('div', { cls: 'row wrap', attrs: { style: 'gap:6px' } }, [
-        el('span', { cls: 'pill em', text: '합격 ' + ruleNow.pass + '점↑ · 각 19점↑' }),
-        el('span', { cls: 'pill', text: '언어지식 ' + ruleNow.lang + '+청해 ' + ruleNow.listen + '분' })
+    /* v1.9.0: 대형 시험 정보 카드를 자격증 탭과 같은 컴팩트 목표 띠(goal-strip)로 바꾸고,
+     * 상세 시험 정보·접수·일정 아코디언은 '실전 도구' 탭 끝으로 옮겼다. */
+    wrap.appendChild(el('div', { cls: 'goal-strip' }, [
+      el('div', { cls: 'gs-ic', attrs: { 'aria-hidden': 'true' } }, [icon('cap', 19)]),
+      el('div', { cls: 'grow' }, [
+        el('div', { cls: 'gd', attrs: { style: 'color:var(--ink);font-weight:750;font-size:13.5px' }, text: 'JLPT ' + S.jlptLevel + ' · 합격 ' + ruleNow.pass + '점↑' }),
+        el('div', { cls: 'gd', text: '각 19점↑ · ' + ruleNow.lang + '+' + ruleNow.listen + '분' })
       ]),
-      acc('시험 정보 · 접수 · 2027 일정 자세히 (' + ddayText('2027-07-04') + ')', [
-        el('div', { cls: 'tbody' }, [
-          trow('시험일', '2027 미발표 · 예상 7.4(일) / 12.5(일) — 7월·12월 첫째 일요일 규정'),
-          trow('접수', '예년 4월 초(1회) · 9월 초(2회), jlpt.or.kr / bsjlpt.or.kr'),
-          trow('합격', S.jlptLevel === 'N1' ? '180점 만점 100점 이상 + 각 19점 이상' : '180점 만점 90점 이상 + 각 19점 이상'),
-          trow('시간', 'N1 110분+청해 55분 · N2 105분+청해 50분 (오전)')
-        ]),
-        el('div', { cls: 'row wrap', attrs: { style: 'margin-top:8px' } }, [
-          el('span', { cls: 'pill gold', text: '1회 7.4 예상 · ' + ddayText('2027-07-04') }),
-          el('span', { cls: 'pill', text: '2회 12.5 예상 · ' + ddayText('2027-12-05') })
-        ]),
-        el('p', { cls: 'tiny muted', attrs: { style: 'margin-top:6px' }, text: '2027 일정은 시행위원회 공고 전이라 확정값이 아니에요. 공고가 나오면 앱의 D-day 를 바꿔 주세요.' })
-      ])
-    ], null, 'cap'));
+      el('span', { cls: 'dday', text: ddayText('2027-07-04') })
+    ]));
     wrap.appendChild(segRow([
       { v: 'study', label: '학습', ic: 'cards' },
       { v: 'tools', label: '실전 도구', ic: 'timer' }
@@ -5564,6 +5610,23 @@
     if (S.jlptSub === 'tools') wrap.appendChild(jlptToolsView(today));
     else wrap.appendChild(jlptStudyView(today));
     return wrap;
+  }
+
+  /* 상세 시험 정보·접수·2027 일정 — 옛 JLPT 상단 카드에서 '실전 도구' 탭 끝으로 이동 (v1.9.0) */
+  function jlptExamAcc() {
+    return acc('시험 정보 · 접수 · 2027 일정 (' + ddayText('2027-07-04') + ')', [
+      el('div', { cls: 'tbody' }, [
+        trow('시험일', '2027 미발표 · 예상 7.4(일) / 12.5(일) — 7월·12월 첫째 일요일 규정'),
+        trow('접수', '예년 4월 초(1회) · 9월 초(2회), jlpt.or.kr / bsjlpt.or.kr'),
+        trow('합격', S.jlptLevel === 'N1' ? '180점 만점 100점 이상 + 각 19점 이상' : '180점 만점 90점 이상 + 각 19점 이상'),
+        trow('시간', 'N1 110분+청해 55분 · N2 105분+청해 50분 (오전)')
+      ]),
+      el('div', { cls: 'row wrap', attrs: { style: 'margin-top:8px' } }, [
+        el('span', { cls: 'pill gold', text: '1회 7.4 예상 · ' + ddayText('2027-07-04') }),
+        el('span', { cls: 'pill', text: '2회 12.5 예상 · ' + ddayText('2027-12-05') })
+      ]),
+      el('p', { cls: 'tiny muted', attrs: { style: 'margin-top:6px' }, text: '2027 일정은 시행위원회 공고 전이라 확정값이 아니에요. 공고가 나오면 앱의 D-day 를 바꿔 주세요.' })
+    ]);
   }
 
   /* ---------- v1.6.0 · JLPT 실전 합격 트레이너 (SRS·필터·세트·4지선다·실전 도구) ---------- */
@@ -5646,7 +5709,7 @@
     var q = Core.jlptQueue(jlptStoreNow(), who, jlptBank(), S.jlptLevel, 'all', today, Core.JLPT_DAILY_NEW);
     var ids = q.due.concat(q.fresh);
     if (!ids.length) { toast('오늘 복습은 다 했어요 ✨'); return; }
-    S.jlptSess = { ids: ids, idx: 0, total: ids.length, good: 0, again: 0, hard: 0, done: false, open: false };
+    S.jlptSess = { ids: ids, idx: 0, good: 0, again: 0, hard: 0, done: false, open: false };
     S.jlptSub = 'study';
     S.jlptQuiz = null;
     render();
@@ -5845,7 +5908,6 @@
       ? jlptFaceBack(card, sub, function () { st.open = false; render(); })
       : jlptFaceFront(card, sub, function () { st.open = true; render(); });
     var kids = [
-      el('p', { cls: 'tiny muted', attrs: { style: 'margin-top:8px' }, text: '앞면에서 답을 떠올린 뒤 탭해 뒤집고, 다시·어려움·알겠음으로 간격 반복 일정을 정해요.' }),
       bar(Core.pct(doneCount, setList.length)),
       el('div', { attrs: { style: 'margin-top:10px' } }, [face])
     ];
@@ -5990,8 +6052,7 @@
       bar(Core.pct(q.doneNew + q.due.length, q.goal + q.due.length)),
       el('div', { cls: 'jlpt-srs-do' }, [
         btn('오늘 복습 ' + q.total + '개', q.total ? 'primary block' : 'soft block', function () { jlptStartSession(); }, { icon: 'play' })
-      ]),
-      el('p', { cls: 'tiny muted', attrs: { style: 'margin-top:6px' }, text: '간격 반복(SRS): 다시=오늘 · 어려움=1일 · 알겠음=3→7→14→30일. 복습은 현재 레벨(' + S.jlptLevel + ') 기준이에요.' })
+      ])
     ];
     if (S.jlptSess) {
       /* 복습 세션 중에는 상단 SRS 요약 카드를 숨겨 세션 카드에 집중시킨다 */
@@ -6000,50 +6061,53 @@
     }
     wrap.appendChild(cardEl('오늘의 JLPT · 간격 반복', el('span', { cls: 'right', text: S.jlptLevel }), srsKids, null, 'sparkles'));
 
-    if (!S.jlptSess) {
-      var counts = { all: 0, kanji: 0, vocab: 0, grammar: 0, reading: 0 };
-      bank.forEach(function (c) {
-        if (c.level !== S.jlptLevel) return;
-        counts.all++;
-        var cat = jlptCatOf(c);
-        if (counts[cat] !== undefined) counts[cat]++;
-      });
-      var catItems = [
-        { v: 'all', label: '전체 ' + counts.all },
-        { v: 'kanji', label: '한자 읽기 ' + counts.kanji },
-        { v: 'vocab', label: '어휘 ' + counts.vocab },
-        { v: 'grammar', label: '문법 ' + counts.grammar },
-        { v: 'reading', label: '독해 ' + counts.reading }
-      ];
-      var info = jlptStudyInfo();
-      var filterKids = [];
-      filterKids.push(chipRow(catItems, S.jlptCat, function (v) {
-        S.jlptCat = v; S.jlptSet = 0;
-        var st = S.decks['jlpt']; if (st) { st.idx = 0; st.open = false; }
-        render();
-      }, 'wrap'));
-      filterKids.push(el('div', { cls: 'jlpt-meta-row' }, [
-        el('span', { cls: 'jlpt-set-line', text: '빈출 순 · ' + Core.JLPT_SET_SIZE + '문항씩 ' + info.sets + '세트 · 지금 ' + (info.list.length ? (S.jlptSet * Core.JLPT_SET_SIZE + 1) + '–' + Math.min(info.list.length, (S.jlptSet + 1) * Core.JLPT_SET_SIZE) + ' / ' + info.list.length : '0') }),
-        el('button', {
-          cls: 'chip' + (S.jlptShowYomi ? ' on' : ''), attrs: { type: 'button', 'aria-pressed': S.jlptShowYomi ? 'true' : 'false' },
-          on: { click: function () { S.jlptShowYomi = !S.jlptShowYomi; render(); } }
-        }, [S.jlptShowYomi ? '후리가나 ON' : '후리가나 OFF'])
-      ]));
-      var setChips = [];
-      for (var si = 0; si < info.sets; si++) setChips.push({ v: si, label: (si + 1) + '세트' });
-      filterKids.push(el('div', { attrs: { style: 'margin-top:4px' } }, [chipRow(setChips, S.jlptSet, function (v) {
-        S.jlptSet = v;
-        var st = S.decks['jlpt']; if (st) { st.idx = 0; st.open = false; }
-        render();
-      }, 'wrap')]));
-      wrap.appendChild(cardEl('탐색 · 영역과 세트', el('span', { cls: 'right', text: info.list.length + '문항' }), filterKids, null, 'sliders'));
-      wrap.appendChild(jlptDeckCard());
-      wrap.appendChild(jlptQuizCard(today));
-      wrap.appendChild(jlptProgressCard());
-      wrap.appendChild(noteCard('jlpt'));
-    } else {
-      wrap.appendChild(jlptSessionCard());
+    var counts = { all: 0, kanji: 0, vocab: 0, grammar: 0, reading: 0 };
+    bank.forEach(function (c) {
+      if (c.level !== S.jlptLevel) return;
+      counts.all++;
+      var cat = jlptCatOf(c);
+      if (counts[cat] !== undefined) counts[cat]++;
+    });
+    var catItems = [
+      { v: 'all', label: '전체 ' + counts.all },
+      { v: 'kanji', label: '한자 읽기 ' + counts.kanji },
+      { v: 'vocab', label: '어휘 ' + counts.vocab },
+      { v: 'grammar', label: '문법 ' + counts.grammar },
+      { v: 'reading', label: '독해 ' + counts.reading }
+    ];
+    var info = jlptStudyInfo();
+    var filterKids = [];
+    filterKids.push(chipRow(catItems, S.jlptCat, function (v) {
+      S.jlptCat = v; S.jlptSet = 0;
+      var st = S.decks['jlpt']; if (st) { st.idx = 0; st.open = false; }
+      render();
+    }, 'wrap'));
+    /* v1.9.0: 40세트 칩을 쏟아 놓던 자리를 셀렉트 하나로 바꿔 탐색 카드를 짧게 — 고른 세트만 카드 아래에 펼쳐진다 */
+    var setOpts = [];
+    for (var si = 0; si < info.sets; si++) {
+      var from = si * Core.JLPT_SET_SIZE + 1, to = Math.min(info.list.length, (si + 1) * Core.JLPT_SET_SIZE);
+      setOpts.push(el('option', { text: (si + 1) + '세트 (' + from + '–' + to + ')', attrs: { value: String(si) }, props: { selected: si === S.jlptSet } }));
     }
+    filterKids.push(el('div', { cls: 'row wrap', attrs: { style: 'margin-top:8px' } }, [
+      el('select', {
+        cls: 'select compact', id: 'jlptSetSel', attrs: { 'aria-label': '문항 세트' },
+        on: { change: function (e) {
+          S.jlptSet = Math.max(0, Math.min(info.sets - 1, Number(e && e.target ? e.target.value : 0) || 0));
+          var st = S.decks['jlpt']; if (st) { st.idx = 0; st.open = false; }
+          render();
+        } }
+      }, setOpts),
+      el('button', {
+        cls: 'chip' + (S.jlptShowYomi ? ' on' : ''), attrs: { type: 'button', 'aria-pressed': S.jlptShowYomi ? 'true' : 'false' },
+        on: { click: function () { S.jlptShowYomi = !S.jlptShowYomi; render(); } }
+      }, [S.jlptShowYomi ? '후리가나 ON' : '후리가나 OFF'])
+    ]));
+    filterKids.push(el('p', { cls: 'jlpt-set-line', attrs: { style: 'margin-top:6px' }, text: '빈출 순 · ' + Core.JLPT_SET_SIZE + '문항씩 ' + info.sets + '세트 · 지금 ' + (info.list.length ? (S.jlptSet * Core.JLPT_SET_SIZE + 1) + '–' + Math.min(info.list.length, (S.jlptSet + 1) * Core.JLPT_SET_SIZE) + ' / ' + info.list.length : '0') }));
+    wrap.appendChild(cardEl('탐색 · 영역과 세트', el('span', { cls: 'right', text: info.list.length + '문항' }), filterKids, null, 'sliders'));
+    wrap.appendChild(jlptDeckCard());
+    wrap.appendChild(jlptQuizCard(today));
+    wrap.appendChild(jlptProgressCard());
+    wrap.appendChild(noteCard('jlpt'));
     return wrap;
   }
 
@@ -6216,6 +6280,7 @@
     wrap.appendChild(jlptMockCard(today));
     wrap.appendChild(jlptListeningCard());
     wrap.appendChild(jlptChecklistCard());
+    wrap.appendChild(jlptExamAcc());
     return wrap;
   }
 
@@ -6810,14 +6875,14 @@
     ], null, 'moon'));
 
     /* 정보 */
-    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.8.0' }), [
+    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.9.0' }), [
       el('div', { cls: 'tbody' }, [
         trow('시험 정보', '2026-12-18 확인 · 응시 전 시행처 공고 재확인'),
         trow('개인정보', '코드에 실명·PIN·주소 없음 · 기본 이름 파트너 A/B'),
         trow('보안', 'PIN·토큰은 POST 본문으로만 · 첫 PIN은 관리자 코드 필요'),
         trow('저장', '이 기기(localStorage) + 연결 시 내 Apps Script'),
         trow('JLPT 학습', 'SRS·모의점수·체크리스트는 기기 로컬(letsgo.jlpt.v1) · 문항 1,500개 · 오픽 표현 150개'),
-        trow('버전', 'v1.8.0 · 2026-12-22')
+        trow('버전', 'v1.9.0 · 2026-12-22')
       ])
     ], null, 'info'));
 
@@ -7038,9 +7103,19 @@
       S.lastErr = '';
     }
     S.pinSet = !!S.cfg.pinSet || !!S.cfg.pinHash;
-    /* PWA 오프라인 캐시 등록 (지원 브라우저에서만, 실패해도 앱은 그대로 동작) */
+    /* PWA 오프라인 캐시 등록 (지원 브라우저에서만, 실패해도 앱은 그대로 동작)
+     * v1.9.0: 새 서비스워커가 배포를 받아 제어권을 이어받으면 한 번 알려 준다 */
     try {
       if (navigator.serviceWorker && navigator.serviceWorker.register) {
+        var swHad = !!navigator.serviceWorker.controller;
+        var swNotified = false;
+        if (navigator.serviceWorker.addEventListener) {
+          navigator.serviceWorker.addEventListener('controllerchange', function () {
+            if (!swHad || swNotified) return;
+            swNotified = true;
+            toast('새 버전이 준비됐어요 · 앱을 다시 열면 적용돼요', 4200);
+          });
+        }
         navigator.serviceWorker.register('./sw.js').catch(function () {});
       }
     } catch (e) {}

@@ -1488,7 +1488,7 @@ t('v1.5.1 JLPT 카드: 앞뒤 읽기·예문·ja-JP 발음 + v1.6.0 필터/세�
   click('JLPT (N2·N1)', true);
   click('N2 · 파트너 B', true);
   click('전체 798', true);
-  click('1세트', true);
+  pickJlptSet(1);
   var v = viewText();
   yes(v.indexOf('JLPT N2') >= 0, 'JLPT N2 카드');
   yes(v.indexOf('JLPT N2 실전 문항') >= 0, '실전 문항 카드 제목');
@@ -1608,6 +1608,13 @@ function jlptOpenStudies() {
   __els['tabOpic'].click();
   if (viewText().indexOf('JLPT N') < 0) click('JLPT (N2·N1)', true);
 }
+function pickJlptSet(n) {
+  /* v1.9.0: 세트 칩 40개 → 셀렉트 하나 */
+  var s = __els['jlptSetSel'];
+  yes(!!s, '세트 선택 셀렉트');
+  s.value = String(n - 1);
+  __fire(s, 'change', { target: s });
+}
 function jlptQuizModes() { return all(__els['view'], function (n) { return cls(n).indexOf('quiz-mode') >= 0; }); }
 function jlptQuizMode(label) { return jlptQuizModes().filter(function (b) { return textOf(b).trim().indexOf(label) === 0; })[0]; }
 function jlptQuizOpts() { return all(__els['view'], function (n) { return cls(n).indexOf('quiz-opt-btn') >= 0; }); }
@@ -1625,9 +1632,9 @@ t('v1.6.0 JLPT 학습: 레벨·영역 필터 + 20문항 세트 + 독해 카드',
   var v2 = viewText();
   yes(v2.indexOf('20문항씩 15세트') >= 0, '한자 읽기 10세트');
   yes(v2.indexOf('1세트 1/20') >= 0, '한자 읽기 1세트 첫 카드');
-  click('2세트', true);
+  pickJlptSet(2);
   yes(viewText().indexOf('2세트 1/20') >= 0, '2세트로 이동');
-  click('3세트', true);
+  pickJlptSet(3);
   yes(viewText().indexOf('3세트 1/20') >= 0, '3세트로 이동');
   click('독해 80', true);
   var v3 = viewText();
@@ -1642,7 +1649,7 @@ t('v1.6.0 JLPT 학습: 레벨·영역 필터 + 20문항 세트 + 독해 카드',
   yes(textOf(back).indexOf('해석 · ') >= 0, '독해 지문 해석');
   byClass('flash')[0].click(); /* 앞면으로 */
   click('전체 798', true);
-  click('1세트', true);
+  pickJlptSet(1);
   click('N1 · 테스트A', true);
   var v4 = viewText();
   yes(v4.indexOf('JLPT N1') >= 0, 'N1 전환');
@@ -1709,7 +1716,7 @@ t('v1.6.0 JLPT 4지선다: 한자 읽기·어휘 뜻·문법 빈칸·미니 청�
   jlptOpenStudies();
   click('N2 · 파트너 B', true);
   click('전체 798', true);
-  click('1세트', true);
+  pickJlptSet(1);
 
   yes(jlptQuizModes().length === 4, '4지선다 모드 4종');
   ['한자 읽기', '어휘·뜻', '문법 빈칸', '미니 청해 (TTS)'].forEach(function (m) { yes(!!jlptQuizMode(m), '모드 ' + m); });
@@ -1932,7 +1939,7 @@ t('v1.7.0 JLPT 읽기 힌트: 한자 없는 순수 가나 카드(〜がち)에�
   if (viewText().indexOf('실전 시간 배분 타이머') >= 0) click('학습', true);
   click('N2 · 파트너 B', true);
   click('전체 798', true);
-  click('1세트', true);
+  pickJlptSet(1);
   var face = byClass('flash')[0];
   yes(textOf(face).indexOf('余裕') >= 0, '첫 카드 余裕(한자)');
   yes(textOf(face).indexOf('읽기 힌트') >= 0, '한자 카드 앞면 읽기 힌트 버튼');
@@ -2007,7 +2014,7 @@ t('v1.8.0 JLPT 단원별 진도: SRS 자동 4칸 진행바 — 알겠음 기록 
   if (viewText().indexOf('실전 시간 배분 타이머') >= 0) click('학습', true);
   click('N1 · 테스트A', true);
   click('전체 702', true);
-  click('1세트', true);
+  pickJlptSet(1);
 
   var v = viewText();
   yes(v.indexOf('단원별 진도') >= 0, '단원별 진도 카드 유지');
@@ -2100,7 +2107,7 @@ t('v1.8.0 오늘 탭 현황판: JLPT 주력이면 SRS 알겠음 진행률로 자
 
   /* 새 카드 하나에 알겠음 → 오늘 탭 진행률 +1 */
   click('전체 798', true);
-  click('1세트', true);
+  pickJlptSet(1);
   var inc = false;
   for (var i = 0; i < 6 && !inc; i++) {
     var b = progStat(__els['jlptProgTotalNum'].textContent).known;
@@ -2121,4 +2128,132 @@ t('v1.8.0 오늘 탭 현황판: JLPT 주력이면 SRS 알겠음 진행률로 자
   var chip2 = all(__els['view'], function (n) { return n.tagName === 'BUTTON' && textOf(n).trim() === '회계 자격증'; })[0];
   if (chip2) chip2.click();
   __els['tabToday'].click();
+});
+
+/* ==========================================================================
+ *  16. v1.9.0 추가: 오늘의 복습 원탭 · 기기 기억(파트너·레벨·후리가나) ·
+ *      오픽 퀴즈 오답 담기 · JLPT 헤더 컴팩트/세트 셀렉트
+ * ========================================================================== */
+function tnBtn() {
+  return all(__els['view'], function (n) { return n.tagName === 'BUTTON' && cls(n).indexOf('tn-go') >= 0; })[0] || null;
+}
+function finishJlptSession() {
+  for (var k = 0; k < 500; k++) {
+    if (viewText().indexOf('오늘 복습 한 바퀴 끝') >= 0) break;
+    if (btnByText('뒤집어 답 보기')) click('뒤집어 답 보기', true);
+    if (btnByText('알겠음')) click('알겠음', true);
+  }
+  yes(viewText().indexOf('오늘 복습 한 바퀴 끝') >= 0, 'SRS 세션 한 바퀴 완료');
+  click('학습 화면으로', true);
+}
+
+t('v1.9.0 오늘의 복습: JLPT 주력 파트너는 오늘 탭에서 1탭으로 SRS 복습을 시작한다', function () {
+  __now = kstNoonMs();
+  __els['tabToday'].click();
+  click('파트너 B');
+  var v = viewText();
+  yes(v.indexOf('오늘의 복습') >= 0, '오늘의 복습 줄 표시');
+  yes(v.indexOf('JLPT N2 오늘 복습 ') >= 0, 'JLPT N2 복습 안내: ' + v.slice(0, 300));
+  var go = tnBtn();
+  yes(!!go, '오늘의 복습 바로가기 버튼');
+  go.click();
+  yes(viewText().indexOf('오늘의 간격 반복(SRS)') >= 0, 'JLPT SRS 세션 바로 시작');
+  yes(viewText().indexOf('오늘 복습 1/') >= 0, '세션 첫 카드');
+  click('복습 그만두기', true);
+  yes(viewText().indexOf('오늘의 JLPT · 간격 반복') >= 0, '학습 화면으로 복귀');
+});
+
+t('v1.9.0 기기 기억: 파트너·JLPT 레벨·후리가나 상태가 letsgo.ui.v1 에 저장된다', function () {
+  __els['tabToday'].click();
+  var ui = JSON.parse(__ls['letsgo.ui.v1'] || '{}');
+  eq(ui.who, 'b', '파트너 B 기억');
+  eq(ui.jlptLevel, 'N2', 'B 기본 레벨 N2 기억');
+  click('테스트A');
+  ui = JSON.parse(__ls['letsgo.ui.v1'] || '{}');
+  eq(ui.who, 'a', '파트너 A 로 바뀌면 저장');
+  eq(ui.jlptLevel, 'N1', 'A 기본 레벨 N1');
+  __els['tabOpic'].click();
+  if (viewText().indexOf('후리가나 OFF') >= 0) click('후리가나 OFF', true);
+  ui = JSON.parse(__ls['letsgo.ui.v1'] || '{}');
+  eq(ui.jlptShowYomi, true, '후리가나 ON 기억');
+  click('후리가나 ON', true);
+  ui = JSON.parse(__ls['letsgo.ui.v1'] || '{}');
+  eq(ui.jlptShowYomi, false, '후리가나 OFF 기억');
+  eq(all(__els['view'], function (n) { return cls(n).indexOf('jlptSetSel') >= 0 || n.id === 'jlptSetSel'; }).length, 1, '세트 셀렉트 하나');
+  yes(viewText().indexOf('문항씩') >= 0 && viewText().indexOf('세트') >= 0, '세트 수 안내 유지');
+  /* 파트너 B 로 되돌린다 */
+  __els['tabToday'].click();
+  click('파트너 B');
+  click('테스트A');
+});
+
+t('v1.9.0 오픽 퀴즈 오답: 《다시 볼》에 담기 원탭 버튼으로 복습 큐에 넣는다', function () {
+  __els['tabOpic'].click();
+  click('오픽 (IH)', true);
+  if (btnByText('그만두기')) click('그만두기', true);
+  if (!btnByText('퀴즈 시작') && btnByText('다음 문제')) { click('다음 문제', true); if (btnByText('그만두기')) click('그만두기', true); }
+  click('퀴즈 시작', true);
+  var wrongSeen = false;
+  for (var i = 0; i < 16 && !wrongSeen; i++) {
+    var opts = buttons().filter(function (b) { return cls(b).indexOf('block') >= 0 && textOf(b).trim().length > 1; });
+    yes(opts.length >= 4, '퀴즈 보기 4개');
+    opts[0].click();
+    if (viewText().indexOf('아쉬워요') >= 0) { wrongSeen = true; break; }
+    yes(viewText().indexOf('정답이에요') >= 0, '정답 피드백');
+    click('다음 문제', true);
+  }
+  yes(wrongSeen, '오답 문제 확보');
+  if (btnByText('이 표현 다시 볼에 담기')) {
+    click('이 표현 다시 볼에 담기', true);
+    yes(__els['toast'].textContent.indexOf('다시 볼에 담았어요') >= 0, '담기 토스트');
+  }
+  yes(viewText().indexOf('다시 볼에 담김 ✓') >= 0, '다시 볼에 담김 표시');
+  /* 정리: 다음 문제 → 그만두기 */
+  click('다음 문제', true);
+  click('그만두기', true);
+});
+
+t('v1.9.0 오늘의 복습: JLPT 를 다 하면 오픽 다시 볼 → 주력 자격증(조주 헷갈림) 순으로 바뀐다', function () {
+  __now = kstNoonMs();
+  /* A: 오픽 다시 볼 카드 2장 확보 */
+  __els['tabOpic'].click();
+  click('오픽 (IH)', true);
+  if (btnByText('전체 150')) click('전체 150', true);
+  click('다시 볼래요', true);
+  click('다시 볼래요', true);
+  /* A: JLPT 오늘 새 카드를 모두 소진할 때까지 세션 완주 */
+  __els['tabToday'].click();
+  click('테스트A');
+  for (var rr = 0; rr < 5; rr++) {
+    __els['tabToday'].click();
+    var go = tnBtn();
+    if (!go) break;
+    if (viewText().indexOf('JLPT N1 오늘 복습 ') < 0) break;
+    go.click();
+    finishJlptSession();
+  }
+  __els['tabToday'].click();
+  var v = viewText();
+  var om = v.match(/오픽 다시 볼 (\d+)개/);
+  yes(!!om, 'JLPT 소진 후 오픽 다시 볼로 전환: ' + v.slice(0, 300));
+  yes(v.indexOf('오늘의 복습') >= 0, '오늘의 복습 줄');
+  tnBtn().click();
+  yes(viewText().indexOf('표현 암기장') >= 0, '오픽 표현 암기장 이동');
+  var fseg = byClass('seg').filter(function (s) { return textOf(s).indexOf('150') >= 0; })[0];
+  var onBtn = fseg ? all(fseg, function (n) { return n.tagName === 'BUTTON' && cls(n).indexOf('on') >= 0; })[0] : null;
+  yes(!!onBtn && textOf(onBtn).trim().indexOf('다시 볼') === 0, '다시 볼 필터 활성');
+  /* 오픽 다시 볼 카드가 빌 때까지 외웠어요 */
+  for (var k2 = 0; k2 < 300; k2++) {
+    if (btnByText('외웠어요 ✓')) click('외웠어요 ✓', true); else break;
+  }
+  eq(cardsWithMark('a', 1).length, 0, 'A 다시 볼 카드 0');
+  /* 이제 주력 자격증 = 조주 헷갈림 */
+  __els['tabToday'].click();
+  var v2 = viewText();
+  var fm = v2.match(/조주 헷갈림 (\d+)잔/);
+  yes(!!fm, '조주 헷갈림으로 전환: ' + v2.slice(0, 300));
+  tnBtn().click();
+  yes(viewText().indexOf('레시피 40종') >= 0, '조주 트랙으로 이동');
+  yes(viewText().indexOf('헷갈림만') >= 0, '헷갈림만 필터 활성');
+  eq(byClass('ck').length, Number(fm[1]), '헷갈림만 표시 잔 수');
 });
