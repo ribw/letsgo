@@ -1,11 +1,12 @@
-/* 레츠고! 서비스워커 · 오프라인 캐시 (v1.9.1 — jlpt-bank.js·opic-bank.js 프리캐시 포함)
+/* 레츠고! 서비스워커 · 오프라인 캐시 (v1.9.2 — jlpt-bank.js·opic-bank.js 프리캐시 포함)
  * - 앱 화면은 네트워크에서 먼저 받고, 실패하면 캐시로 엽니다(오프라인 대비).
  * - 정적 자산은 캐시 우선(캐시 이름을 올릴 때 새 버전으로 갱신).
  * - Apps Script 등 외부 도메인 요청은 절대 가로채지 않습니다. (동기화는 network)
  * - v1.9.1: 같은 출처의 다른 앱 캐시를 지우지 않도록 'letsgo-' 접두어 캐시만 정리하고,
  *   핵심 자산 프리캐시가 하나라도 실패하면 install 을 거부해 이전에 잘 동작하던 SW·캐시를 지킵니다.
+ * - v1.9.2: 오픽 실전 질문 50개 추가(총 73개) — index.html 만 바뀌어 프리캐시 구성은 그대로입니다.
  */
-var CACHE = 'letsgo-v1.9.1';
+var CACHE = 'letsgo-v1.9.2';
 var ASSETS = ['./', './index.html', './jlpt-bank.js', './opic-bank.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png',
   './assets/mascots/chestnut-lv1.png', './assets/mascots/chestnut-lv2.png', './assets/mascots/chestnut-lv3.png', './assets/mascots/chestnut-lv4.png',
   './assets/mascots/cat-lv1.png', './assets/mascots/cat-lv2.png', './assets/mascots/cat-lv3.png', './assets/mascots/cat-lv4.png'];

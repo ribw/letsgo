@@ -165,6 +165,35 @@ t('오픽 스피킹: 질문 뽑기와 2분 타이머', function () {
   eq(__els['spTimer'].textContent, '0:00');
 });
 
+t('v1.9.2 오픽 스피킹: 질문 73개 · 유형 칩 개수와 필터(콤보 36 · 돌발 20 · 롤플레이 17)', function () {
+  var chipNames = ['전체 73', '콤보 36', '돌발 20', '롤플레이 11~13 (17)'];
+  function speakChips() { return buttons().filter(function (b) { return chipNames.indexOf(textOf(b).trim()) >= 0; }); }
+  function speakPills() {
+    return all(__els['view'], function (n) { return (n.className || '').split(/\s+/).indexOf('pill') >= 0 && n.children.length === 0 && ['콤보', '돌발', '롤플레이'].indexOf(n.textContent) >= 0; }).map(function (n) { return n.textContent; });
+  }
+  eq(speakChips().length, 4, '스피킹 유형 칩 4개');
+  yes(viewText().indexOf('질문 73 · TTS · 타이머 · 녹음') >= 0, '카드 머리 질문 수 73');
+  btnByText('전체 73').click();
+  yes(viewText().indexOf('질문 73개 중에서 뽑아요') >= 0, '전체 설명 문구');
+  [['콤보 36', '콤보'], ['돌발 20', '돌발'], ['롤플레이 11~13 (17)', '롤플레이'], ['전체 73', 'ALL']].forEach(function (p) {
+    var chip = btnByText(p[0]);
+    yes(!!chip, '칩 ' + p[0]);
+    chip.click();
+    var on = speakChips().filter(function (b) { return (b.className || '').split(/\s+/).indexOf('on') >= 0; });
+    eq(on.length, 1, '선택된 칩 1개');
+    eq(textOf(on[0]).trim(), p[0], '선택된 칩 라벨');
+    for (var i = 0; i < 6; i++) {
+      click(i === 0 ? '질문 뽑기' : '다른 질문');
+      var ps = speakPills();
+      eq(ps.length, 1, '질문 유형 배지 1개: ' + ps.join(','));
+      if (p[1] === 'ALL') yes(['콤보', '돌발', '롤플레이'].indexOf(ps[0]) >= 0, '전체 뽑기 유형: ' + ps[0]);
+      else eq(ps[0], p[1], p[0] + ' 뽑힌 유형');
+    }
+  });
+  btnByText('전체 73').click();
+  yes(viewText().indexOf('질문 73개 중에서 뽑아요') >= 0, '다음 테스트를 위해 전체로 원복');
+});
+
 /* ==========================================================================
  *  4. 자격증 · 조주
  * ========================================================================== */

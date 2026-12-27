@@ -1169,7 +1169,60 @@
       ['rp', 'Tell me about a similar situation you had in the past.', '비슷한 상황을 겪었던 과거 경험을 말해 주세요.', '과거 사건 + 해결.'],
       ['rp', 'You bought something online and it arrived damaged. Call the store.', '온라인 구매 물건이 파손되어 왔습니다. 매장에 전화하세요.', '환불·교환·매장 크레딧 순서로.'],
       ['rp', 'Ask a friend about a trip you are planning together.', '함께 계획 중인 여행에 대해 친구에게 물어보세요.', '날짜·숙소·교통 3질문.'],
-      ['rp', 'Describe a time you lost something important while traveling.', '여행 중 중요한 물건을 잃어버린 경험을 말해 주세요.', '상황 + 찾은/못 찾은 결과.']
+      ['rp', 'Describe a time you lost something important while traveling.', '여행 중 중요한 물건을 잃어버린 경험을 말해 주세요.', '상황 + 찾은/못 찾은 결과.'],
+      /* v1.9.2: 오픽 IH 기출 빈출 실전 질문 +50개(q24~q73) — 파트너 공용·개인정보 0건.
+       * 기존 q1~q23 은 ID·순서·문구를 그대로 보존한다.
+       * 콤보 +24(8주제 × 묘사→습관→경험) · 돌발 +15 · 롤플레이 +11(11~13번 + 과거 유사 경험) */
+      ['combo', 'Describe the kind of music you usually listen to.', '보통 어떤 종류의 음악을 듣는지 묘사해 주세요.', '묘사: 장르 2개 + 언제·어디서 듣는지.'],
+      ['combo', 'When and how do you usually listen to music? Tell me about your routine.', '언제, 어떻게 음악을 듣는지 습관을 말해 주세요.', '습관: 시간 + 기기 + 이유.'],
+      ['combo', 'Tell me about a concert or live music event you remember.', '기억에 남는 콘서트나 공연을 말해 주세요.', '경험: 장소·함께 간 사람·가장 좋았던 순간.'],
+      ['combo', 'Describe the movies or shows you enjoy watching.', '즐겨 보는 영화나 드라마를 묘사해 주세요.', '묘사: 장르 + 최근에 본 작품 1개.'],
+      ['combo', 'How do you usually watch movies or shows at home?', '집에서 영화나 드라마를 보통 어떻게 보는지 말해 주세요.', '습관: 스트리밍·시간·함께 보는 사람.'],
+      ['combo', 'Tell me about a movie or show that left a strong impression on you.', '강한 인상을 남긴 영화나 드라마를 말해 주세요.', '경험: 줄거리 1줄 + 느낀 점.'],
+      ['combo', 'Describe the kind of shopping you usually do.', '보통 어떤 쇼핑을 하는지 묘사해 주세요.', '묘사: 매장·온라인 + 무엇을 사는지.'],
+      ['combo', 'How do you usually shop online? Tell me about your habits.', '온라인 쇼핑은 보통 어떻게 하는지 습관을 말해 주세요.', '습관: 비교·결제·배송 확인 순서.'],
+      ['combo', 'Tell me about a memorable shopping experience, good or bad.', '좋았든 아쉬웠든 기억에 남는 쇼핑 경험을 말해 주세요.', '경험: 산 물건 + 문제·해결.'],
+      ['combo', 'Describe a place you like to visit on a short trip.', '짧은 여행으로 즐겨 가는 곳을 묘사해 주세요.', '묘사: 위치·분위기·하는 일.'],
+      ['combo', 'What do you usually do on a day at the beach or a lake?', '바닷가나 호숫가에서 보통 무엇을 하는지 말해 주세요.', '습관: 준비물 + 활동 순서.'],
+      ['combo', 'Tell me about a memorable trip you took within your country.', '국내에서 다녀온 기억에 남는 여행을 말해 주세요.', '경험: 함께 간 사람·교통·좋았던 순간.'],
+      ['combo', 'Describe the food you usually cook at home.', '집에서 보통 요리하는 음식을 묘사해 주세요.', '묘사: 메뉴 1개 + 필요한 재료.'],
+      ['combo', 'How do you usually plan and do your grocery shopping?', '장은 보통 어떻게 보고 사는지 말해 주세요.', '습관: 어디서·얼마나 자주·무엇을.'],
+      ['combo', 'Tell me about a time you cooked for someone or a dish that went wrong.', '누군가를 위해 요리했던 일이나 실패한 요리를 말해 주세요.', '경험: 계기 + 결과·느낌.'],
+      ['combo', 'Describe a park or walking path near your home.', '집 근처 공원이나 산책로를 묘사해 주세요.', '묘사: 거리·풍경·사람들.'],
+      ['combo', 'How often do you go for a walk, and what do you do on your walks?', '얼마나 자주 산책하는지, 산책할 때 무엇을 하는지 말해 주세요.', '습관: 시간·거리·함께 걷는 사람.'],
+      ['combo', 'Tell me about a memorable walk or a day at the park.', '기억에 남는 산책이나 공원에서의 하루를 말해 주세요.', '경험: 날씨 + 사건 + 기분.'],
+      ['combo', 'Describe a gadget or app you use every day.', '매일 쓰는 기기나 앱을 묘사해 주세요.', '묘사: 기능 + 쓰는 장면.'],
+      ['combo', 'How do you use your phone or apps in your daily routine?', '일상에서 휴대폰이나 앱을 어떻게 쓰는지 말해 주세요.', '습관: 아침·저녁에 쓰는 앱.'],
+      ['combo', 'Tell me about a time a device or app helped you or caused a problem.', '기기나 앱이 도움이 되었거나 문제를 일으킨 일을 말해 주세요.', '경험: 상황 + 해결·배운 점.'],
+      ['combo', 'Describe a restaurant you like to go to.', '즐겨 가는 식당을 묘사해 주세요.', '묘사: 위치·분위기·대표 메뉴.'],
+      ['combo', 'What do you usually order there, and who do you go with?', '그곳에서 보통 무엇을 주문하고 누구와 가는지 말해 주세요.', '습관: 메뉴 + 동행 + 가는 빈도.'],
+      ['combo', 'Tell me about a memorable meal at a restaurant.', '식당에서 기억에 남는 식사를 말해 주세요.', '경험: 자리·음식·대화.'],
+      ['surprise', 'Tell me about the last time you used a bank or post office and what the process was like.', '최근에 은행이나 우체국을 이용했던 일과 그 과정을 말해 주세요.', '절차: 번호표·대기·용무 + 걸린 시간.'],
+      ['surprise', 'Talk about how technology has changed the way you live compared to the past.', '기술이 예전과 비교해 생활을 어떻게 바꿨는지 말해 주세요.', '과거↔현재: 예전 방식 vs 지금 방식.'],
+      ['surprise', 'How do you think new technology will change our daily lives in the future?', '새 기술이 앞으로 우리 일상을 어떻게 바꿀지 말해 주세요.', '전망: 좋은 점 1 + 걱정되는 점 1.'],
+      ['surprise', 'Describe the clothes you wear most often and why.', '가장 자주 입는 옷과 그 이유를 묘사해 주세요.', '묘사: 색·소재·입는 계절.'],
+      ['surprise', 'How has your clothing style changed since you were younger?', '어렸을 때와 비교해 옷 스타일이 어떻게 바뀌었나요?', '과거↔현재: 예전 스타일 + 바뀐 이유.'],
+      ['surprise', 'Describe how you usually organize your appointments and schedule.', '약속과 일정을 보통 어떻게 정리하는지 묘사해 주세요.', '방법: 앱·메모·알림 + 이유.'],
+      ['surprise', 'Tell me about a time your schedule got messed up.', '일정이 꼬였던 경험을 말해 주세요.', '돌발: 겹친 일 + 어떻게 풀었는지.'],
+      ['surprise', 'Describe how the furniture is arranged in your room.', '방 안 가구 배치를 묘사해 주세요.', '위치: 벽·창문·문 기준으로 말하기.'],
+      ['surprise', 'Tell me about a time you changed your room or furniture.', '방이나 가구를 바꾼 경험을 말해 주세요.', '변화: 무엇을·왜·바꾼 뒤 느낌.'],
+      ['surprise', 'Describe your neighborhood and how it has changed over the years.', '사는 동네와 세월에 따라 바뀐 점을 묘사해 주세요.', '과거↔현재: 새 건물·편의시설·분위기.'],
+      ['surprise', 'What kind of home would you like to live in someday?', '언젠가 살고 싶은 집은 어떤 곳인지 말해 주세요.', '바람: 위치·구조·이유.'],
+      ['surprise', 'Describe the last time you had a health checkup or visited a clinic.', '최근 건강검진이나 병원 방문을 묘사해 주세요.', '절차: 접수·검사·결과 + 느낌.'],
+      ['surprise', 'Tell me about a gathering or celebration you went to recently.', '최근 참석한 모임이나 기념 행사를 말해 주세요.', '장면: 장소·음식·사람·대화.'],
+      ['surprise', 'Talk about how you use the internet and social media.', '인터넷과 소셜 미디어를 어떻게 쓰는지 말해 주세요.', '용도: 정보·연락·취미 + 쓰는 시간.'],
+      ['surprise', 'Compare how you spend your free time now with how you did in the past.', '여가 시간을 보내는 방식이 예전과 어떻게 다른지 비교해 주세요.', '대조: 예전 vs 요즘 + 달라진 이유.'],
+      ['rp', 'Call a movie theater to book two tickets and ask about showtimes, seats, and the refund policy.', '영화관에 전화해 두 장을 예매하고 상영 시간, 좌석, 환불 규정을 물어보세요.', '질문 3개: 상영 시간·좌석·환불 규정.'],
+      ['rp', 'You cannot make it to the movie you booked. Call the theater and ask for a refund or a different showtime.', '예매한 영화에 못 가게 되었습니다. 영화관에 전화해 환불이나 다른 상영 시간을 요청하세요.', '사과 + 사정 + 대안(환불·시간 변경).'],
+      ['rp', 'Call a gym and ask about membership fees, facilities, and class schedules.', '헬스장에 전화해 회원권 가격, 시설, 수업 시간표를 물어보세요.', '질문 3개: 가격·시설·수업 시간.'],
+      ['rp', 'Call a restaurant to change the time and number of people in your reservation.', '식당에 전화해 예약 시간과 인원을 변경해 달라고 하세요.', '기존 예약 확인 + 변경 사항 + 감사 인사.'],
+      ['rp', 'You received the wrong item from an online order. Call customer service and ask for a solution.', '온라인 주문에서 다른 물건이 왔습니다. 고객센터에 전화해 해결 방법을 요청하세요.', '주문번호·사진·원하는 해결(교환·환불).'],
+      ['rp', 'Call a friend to cancel or change the plans you made for this weekend.', '이번 주말에 잡은 약속을 취소하거나 바꾸려고 친구에게 전화하세요.', '사과 + 이유 + 새 날짜 제안.'],
+      ['rp', 'Call the front desk of your hotel because your room has a problem, and ask for a solution.', '방에 문제가 있어 호텔 프런트에 전화해 해결을 요청하세요.', '문제 설명 + 원하는 조치 + 감사 인사.'],
+      ['rp', 'Call a clinic to make an appointment and ask what to bring and how long the visit will take.', '병원에 전화해 예약을 잡고 준비물과 걸리는 시간을 물어보세요.', '증상·날짜·준비물 3질문.'],
+      ['rp', 'Tell me about a similar situation in the past when a reservation or booking did not go as planned.', '예약이나 부킹이 계획대로 되지 않았던 비슷한 과거 경험을 말해 주세요.', '과거: 상황 + 해결 + 배운 점.'],
+      ['rp', 'Tell me about a similar situation in the past when you received a wrong or damaged item.', '잘못 오거나 파손된 물건을 받았던 비슷한 과거 경험을 말해 주세요.', '과거: 주문·문제 + 해결 결과.'],
+      ['rp', 'Tell me about a similar situation in the past when you had to cancel plans with someone.', '누군가와의 약속을 취소해야 했던 비슷한 과거 경험을 말해 주세요.', '과거: 이유 + 상대 반응 + 결과.']
     ].map(function (r, i) { return { id: 'q' + (i + 1), type: r[0], en: r[1], ko: r[2], tip: r[3] }; });
 
     /* ---------- 소방설비기사 실기 ---------- */
@@ -5294,17 +5347,21 @@
   function speakingCard(today) {
     var who = S.who;
     var kids = [];
+    /* v1.9.2: 실전 질문 73개(콤보 36 · 돌발 20 · 롤플레이 17) — 유형 칩에 개수를 함께 보여 주고
+     * 카드 머리에도 전체 개수를 표시한다(DATA.questions.length 를 그대로 따라간다). */
+    var qAll = DATA.questions;
+    function qCount(t) { return t === 'all' ? qAll.length : qAll.filter(function (q) { return q.type === t; }).length; }
     var types = [
-      { v: 'all', label: '전체' },
-      { v: 'combo', label: '콤보' },
-      { v: 'surprise', label: '돌발' },
-      { v: 'rp', label: '롤플레이 11~13' }
+      { v: 'all', label: '전체 ' + qCount('all') },
+      { v: 'combo', label: '콤보 ' + qCount('combo') },
+      { v: 'surprise', label: '돌발 ' + qCount('surprise') },
+      { v: 'rp', label: '롤플레이 11~13 (' + qCount('rp') + ')' }
     ];
     kids.push(chipRow(types, S.spType, function (v) {
       S.spType = v; S.spQ = null; S.spTimer = { remain: 120, running: false, endAt: 0, done: false }; render();
     }, 'wrap'));
     if (!S.spQ) {
-      kids.push(el('p', { cls: 'small muted', style: 'margin-top:10px', text: '질문을 뽑고 2분 동안 실제 시험처럼 말해 보세요. 녹음해서 바로 들어 보면 가장 효과가 좋아요.' }));
+      kids.push(el('p', { cls: 'small muted', style: 'margin-top:10px', text: '질문 ' + qAll.length + '개 중에서 뽑아요. 2분 동안 실제 시험처럼 말해 보세요. 녹음해서 바로 들어 보면 가장 효과가 좋아요.' }));
       kids.push(el('div', { style: 'margin-top:10px' }, [btn('질문 뽑기', 'primary block', function () {
         var pool = S.spType === 'all' ? DATA.questions : DATA.questions.filter(function (q) { return q.type === S.spType; });
         S.spQ = Core.pickRandom(pool, 1)[0] || null;
@@ -5369,7 +5426,7 @@
         ])
       ]));
     }
-    return cardEl('실전 스피킹 연습', el('span', { cls: 'right', text: 'TTS · 타이머 · 녹음' }), kids, null, 'mic');
+    return cardEl('실전 스피킹 연습', el('span', { cls: 'right', text: '질문 ' + qAll.length + ' · TTS · 타이머 · 녹음' }), kids, null, 'mic');
   }
 
   function toggleRec() {
@@ -7042,14 +7099,14 @@
     ], null, 'moon'));
 
     /* 정보 */
-    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.9.1' }), [
+    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.9.2' }), [
       el('div', { cls: 'tbody' }, [
         trow('시험 정보', '2026-12-28 확인 · 응시 전 시행처 공고 재확인'),
         trow('개인정보', '코드에 실명·PIN·주소 없음 · 기본 이름 파트너 A/B'),
         trow('보안', 'PIN·토큰은 POST 본문으로만 · 첫 PIN은 관리자 코드 필요'),
         trow('저장', '이 기기(localStorage) + 연결 시 내 Apps Script'),
-        trow('JLPT 학습', 'SRS·모의점수·체크리스트는 기기 로컬(letsgo.jlpt.v1) · JSON 내보내기/가져오기에 포함 · 문항 1,500개 · 오픽 표현 150개'),
-        trow('버전', 'v1.9.1 · 2026-12-28')
+        trow('JLPT 학습', 'SRS·모의점수·체크리스트는 기기 로컬(letsgo.jlpt.v1) · JSON 내보내기/가져오기에 포함 · 문항 1,500개 · 오픽 표현 150개 · 오픽 질문 73개'),
+        trow('버전', 'v1.9.2 · 2026-12-28')
       ])
     ], null, 'info'));
 

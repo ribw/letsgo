@@ -308,7 +308,7 @@ manifest = json.loads(read(ROOT / "manifest.json"))
 check(manifest["name"] == "레츠고!" and manifest["display"] == "standalone", "manifest 기본값")
 check(all("icon" in i["src"] for i in manifest["icons"]), "manifest 아이콘")
 sw = read(ROOT / "sw.js")
-check("letsgo-v1.9.1" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
+check("letsgo-v1.9.2" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
 check("./jlpt-bank.js" in sw, "서비스워커가 jlpt-bank.js 를 프리캐시한다")
 check("./opic-bank.js" in sw, "서비스워커가 opic-bank.js 를 프리캐시한다")
 check('<script src="./jlpt-bank.js"></script>' in HTML, "index.html 이 jlpt-bank.js 를 먼저 읽는다")
@@ -369,7 +369,7 @@ check('v1.5.0' in read(ROOT / "README.md"), "README v1.5.0 안내")
 # v1.5.1: JLPT 이름 동적 반영 · 후리가나(읽기)·예문 · ja-JP TTS · 겨울철 실내 운동 팁
 check('v1.5.1' in HTML, "앱 이력 v1.5.1 유지")
 check('v1.8.0' in HTML, "앱 이력 v1.8.0 유지")
-check('v1.9.0' in HTML and 'letsgo-v1.9.1' in sw, "앱 이력 v1.9.0 유지 · 캐시 버전 v1.9.1")
+check('v1.9.0' in HTML and 'letsgo-v1.9.2' in sw, "앱 이력 v1.9.0 유지 · 캐시 버전 v1.9.2")
 # v1.9.0: 오늘의 복습 원탭 · 파트너·레벨 기기 기억 · 퀴즈 오답 다시 볼 담기 · JLPT 헤더 컴팩트 + 세트 셀렉트 · 죽은 코드/CSS 정리
 check("function todayReviewNext" in HTML and "cls: 'tn-row'" in HTML and "text: '오늘의 복습'" in HTML and "btn('바로가기', 'soft sm tn-go'" in HTML, "v1.9.0 오늘의 복습 원탭 줄(다음 복습 하나)")
 check("Core.inList('jlpt', focus) || Object.keys(srs).length > 0" in HTML and "S.opFilter = 'review'" in HTML and "S.cockFlagOnly = true" in HTML, "v1.9.0 오늘의 복습 항목별 이동(JLPT SRS 세션·오픽 다시 볼·조주 헷갈림·소방/회계 다시 볼 카드)")
@@ -380,7 +380,7 @@ check("setChips" not in HTML and "bar-wrap" not in HTML and ".who-card" not in H
 check("'aria-pressed': o.v === current ? 'true' : 'false'" in HTML and "'aria-pressed': on ? 'true' : 'false'" in HTML, "v1.9.0 세그먼트·칩 aria-pressed")
 check("controllerchange" in HTML and "새 버전이 준비됐어요" in HTML, "v1.9.0 새 서비스워커 준비 안내")
 # v1.9.1: 오픈 전 QA 패치 (R1~R4·G1·M1·S1·S2·H1 + 🟡 보강)
-check('v1.9.1' in HTML and "v1.9.1 · 2026-12-28" in HTML, "앱 버전 v1.9.1")
+check('v1.9.1' in HTML and 'v1.9.2' in HTML and "v1.9.2 · 2026-12-28" in HTML, "앱 버전 v1.9.2 (v1.9.1 이력 유지)")
 check("CORE_ASSETS = ['./', './index.html', './jlpt-bank.js', './opic-bank.js', './manifest.json']" in sw and "k.indexOf('letsgo-') === 0" in sw and "if (core) throw err" in sw, "SW v1.9.1: 핵심 자산 프리캐시 실패 시 install 거부 · letsgo- 캐시만 정리")
 check("function normalizeJlptStore(raw)" in HTML and "/^jl\\d{1,4}$/.test(id)" in HTML and "Core.normalizeJlptStore(safeJson(localStorage.getItem(LS_JLPT)" in HTML, "R1: JLPT 로컬 저장이 4자리 문항 id(jl1000~jl1500) 보존")
 check("function jlptDdayYmd()" in HTML and "ddayText(jlptDdayYmd())" in HTML and "jlpt: '2027-12-05'" in HTML and "jlpt: '2027-12-05'" in GS, "R2: JLPT D-day 설정값 연동 · B 기본 2027-12-05")
@@ -410,6 +410,10 @@ check("1,484문항(jl17~jl1500)" in HTML and "1,484문항**을 담습니다" in 
 check("bad_host" in HTML and "checkWebAppUrl('https://evil.example.com/macros/s/ABC/exec').ok, false" in read(ROOT / "tests" / "core.test.js"), "S1 테스트: 임의 호스트 거부")
 check("'000-0000'" in read(ROOT / "tests" / "core.test.js") and "sampleuser" in read(ROOT / "tests" / "core.test.js") and ("kimg" + "wanhun") not in read(ROOT / "tests" / "core.test.js") and ("95" + "98") not in read(ROOT / "tests" / "run_tests.py"), "Y4: 테스트 금지어 배열 개인 식별 문자열 제거")
 check('v1.9.1' in read(ROOT / "README.md"), "README v1.9.1 안내")
+# v1.9.2: 오픽 IH 실전 질문 +50개 (총 73개 · 기존 q1~q23 보존 · 파트너 공용 개인정보 0건)
+check('letsgo-v1.9.2' in sw and "v1.9.2: 오픽 IH 기출 빈출 실전 질문 +50개(q24~q73)" in HTML, "v1.9.2 SW 캐시·질문 50개 추가 주석")
+check("label: '콤보 ' + qCount('combo')" in HTML and "text: '질문 ' + qAll.length + ' · TTS · 타이머 · 녹음'" in HTML and "text: '질문 ' + qAll.length + '개 중에서 뽑아요." in HTML, "v1.9.2 스피킹 유형 칩 개수·카드 머리 질문 수(DATA.questions.length)")
+check('v1.9.2' in read(ROOT / "README.md"), "README v1.9.2 안내")
 check('v1.9.0' in read(ROOT / "README.md"), "README v1.9.0 안내")
 check('v1.7.0' in read(ROOT / "README.md"), "README v1.7.0 안내 유지")
 check('v1.6.0' in HTML, "v1.6.0 이력 유지")
@@ -555,7 +559,21 @@ check(_bank_info["badReading"] == 0, "jlpt-bank.js 독해 보기 4개 고유 · 
 check(_bank_info["emptyYomi"] == 0 and _bank_info["badYomi"] == 0, "jlpt-bank.js 모든 한자·어휘·문법에 히라가나 yomi", str(_bank_info["badYomi"]))
 check(_bank_info["badEx"] == 0, "jlpt-bank.js 모든 예문 읽기(exYomi)가 히라가나+공백+、", str(_bank_info["badEx"]))
 check(counts["cock"] == 40, "조주기능사 40종", str(counts["cock"]))
-check(counts["q"] >= 15, "스피킹 질문 15개 이상", str(counts["q"]))
+check(counts["q"] == 73, "스피킹 질문 73개(q1~q23 + v1.9.2 50개)", str(counts["q"]))
+_q_info = json.loads(ctx4.eval("""JSON.stringify({
+  ids: DATA.questions.map(function(q){return q.id;}),
+  combo: DATA.questions.filter(function(q){return q.type==='combo';}).length,
+  surprise: DATA.questions.filter(function(q){return q.type==='surprise';}).length,
+  rp: DATA.questions.filter(function(q){return q.type==='rp';}).length,
+  dup: (function(){var s={},d=0;DATA.questions.forEach(function(q){if(s[q.en])d++;s[q.en]=1;});return d;})(),
+  bad: DATA.questions.filter(function(q){return !q.en || !q.ko || !q.tip || !/^q\\d+$/.test(q.id);}).length
+})"""))
+check(_q_info["combo"] == 36 and _q_info["surprise"] == 20 and _q_info["rp"] == 17 and _q_info["dup"] == 0 and _q_info["bad"] == 0, "v1.9.2 오픽 질문 유형 분포(콤보 36 · 돌발 20 · 롤플레이 17) · 문장 중복 0", f"{_q_info['combo']}/{_q_info['surprise']}/{_q_info['rp']} · dup {_q_info['dup']}")
+check(_q_info["ids"] == ["q%d" % i for i in range(1, 74)], "v1.9.2 오픽 질문 id q1~q73 순서")
+_QB = block(HTML, "var QUESTIONS = [", "].map(function (r, i) { return { id: 'q' + (i + 1), type: r[0], en: r[1], ko: r[2], tip: r[3] }; });")
+_q_banned = _ih_banned + ["Pohang", "\ud3ec\ud5a5", "Seoul", "\uc11c\uc6b8", "Busan", "\ubd80\uc0b0", "Daegu", "\ub300\uad6c", "Incheon", "\uc778\ucc9c", "Jeju", "\uc81c\uc8fc"]
+_q_hits = [w for w in _q_banned if w in _QB]
+check(not _q_hits, "v1.9.2 오픽 실전 질문 73개 개인정보 0건(이름·도시·연락처 없음)", ", ".join(_q_hits))
 
 check("2027" in HTML and "4.18" in HTML and "11.14" in HTML, "2027 소방 필답 일정 반영")
 check("미발표" in HTML, "JLAP 2027 미발표 표기".replace("JLAP", "JLPT"))

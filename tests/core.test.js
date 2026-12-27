@@ -1331,3 +1331,33 @@ t('v1.9.1 M1: JLPT 독해 150문항 보기 순서가 섞여 정답이 늘 1번�
   yes(dist[0] < 100, '정답 0번이 전부가 아님: ' + dist.join(','));
   [1, 2, 3].forEach(function (i) { yes(dist[i] > 20, i + '번 정답 고르게 존재: ' + dist.join(',')); });
 });
+
+t('v1.9.2 오픽 실전 질문 73개: 기존 q1~q23 보존 + 콤보 36 · 돌발 20 · 롤플레이 17 · 개인정보 0건', function () {
+  eq(DATA.questions.length, 73, '총 73개');
+  DATA.questions.forEach(function (q, i) {
+    eq(q.id, 'q' + (i + 1), 'id 순서');
+    yes(q.en && q.ko && q.tip, q.id + ' 필수 필드');
+    yes(q.type === 'combo' || q.type === 'surprise' || q.type === 'rp', q.id + ' 유형');
+  });
+  eq(DATA.questions.filter(function (q) { return q.type === 'combo'; }).length, 36, '콤보 36');
+  eq(DATA.questions.filter(function (q) { return q.type === 'surprise'; }).length, 20, '돌발 20');
+  eq(DATA.questions.filter(function (q) { return q.type === 'rp'; }).length, 17, '롤플레이 17');
+  /* 기존 q1~q23: 유형 순서·문구 그대로 보존 */
+  eq(DATA.questions.slice(0, 12).every(function (q) { return q.type === 'combo'; }), true, 'q1~q12 콤보');
+  eq(DATA.questions.slice(12, 17).every(function (q) { return q.type === 'surprise'; }), true, 'q13~q17 돌발');
+  eq(DATA.questions.slice(17, 23).every(function (q) { return q.type === 'rp'; }), true, 'q18~q23 롤플레이');
+  eq(DATA.questions[0].en, 'Describe the place where you usually spend your free time.');
+  eq(DATA.questions[11].en, 'Tell me about a day your exercise did not go as planned.');
+  eq(DATA.questions[12].en, 'Describe the weather in your city. How does it affect you?');
+  eq(DATA.questions[17].en, 'Call a hotel and ask three or four questions about your reservation.');
+  eq(DATA.questions[22].en, 'Describe a time you lost something important while traveling.');
+  eq(DATA.questions[23].id, 'q24', 'q24부터 새 질문');
+  /* 새 질문 문장 중복 0 */
+  var seen = {};
+  DATA.questions.forEach(function (q) { yes(!seen[q.en], '중복 문장 ' + q.id); seen[q.en] = 1; });
+  /* 파트너 공용 — 개인정보·도시명·연락처 0건 */
+  var blob = DATA.questions.map(function (q) { return q.en + ' ' + q.ko + ' ' + q.tip; }).join(' ');
+  ['\uac00\ud604', '\uad00\ud6c8', 'Pohang', '\ud3ec\ud5a5', 'Seoul', '\uc11c\uc6b8', 'Busan', '\ubd80\uc0b0', '010-', '000-0000', '@'].forEach(function (w) {
+    yes(blob.indexOf(w) < 0, '개인정보 금지어: ' + w);
+  });
+});
