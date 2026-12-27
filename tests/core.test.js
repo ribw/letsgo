@@ -63,10 +63,14 @@ t('normalize: 빈 값이면 기본 상태', function () {
   eq(s.settings.names.a, '파트너 A');
   eq(s.settings.names.b, '파트너 B');
   eq(s.settings.weekGoal.a, 3);
-  eq(s.settings.focus.a[0], 'joju', 'A 기본 트랙은 조주기능사');
-  eq(s.settings.focus.b.indexOf('acct') >= 0, true);
+  eq(s.settings.focus.a[0], 'acct', 'A 기본 주력은 회계 자격증 (v1.9.1 확정 매핑)');
+  eq(s.settings.focus.a.indexOf('jlpt') >= 0, true, 'A 는 JLPT N1');
+  eq(s.settings.focus.b.indexOf('joju') >= 0, true, 'B 는 조주기능사');
+  eq(s.settings.focus.b.indexOf('fire') >= 0, true, 'B 는 소방설비기사');
   eq(s.settings.dd.a.joju, '2027-03-13');
   eq(s.settings.dd.a.fire, '2027-04-18');
+  eq(s.settings.dd.a.jlpt, '2027-07-04', 'A JLPT 는 7월');
+  eq(s.settings.dd.b.jlpt, '2027-12-05', 'B JLPT 기본값은 하반기 12.5');
   eq(s.rev, 0);
 });
 
@@ -1254,5 +1258,76 @@ t('v1.7.0 IH 만능 에피소드 8틀 · 롤플레이 6패턴: 공용 템플릿 
   });
   /* 공개 저장소용 공용 템플릿 — 실명·개인정보 없음 */
   var text = JSON.stringify(DATA.ihEpisodes.concat(DATA.ihRoleplay));
-  ['@', 'http', '010-', '9598', 'kimgwanhun'].forEach(function (w) { eq(text.indexOf(w), -1, '개인정보 없음: ' + w); });
+  ['@', 'http', '010-', '000-0000', 'sampleuser'].forEach(function (w) { eq(text.indexOf(w), -1, '개인정보 없음: ' + w); });
+});
+
+t('v1.9.1 checkWebAppUrl: 공식 Google Apps Script 호스트(/macros/s/.../exec)만 허용', function () {
+  eq(Core.checkWebAppUrl('https://script.google.com/macros/s/AKfyTEST_123/exec').ok, true);
+  eq(Core.checkWebAppUrl('https://script.googleusercontent.com/macros/echo/exec').ok, true, 'googleusercontent 허용');
+  eq(Core.checkWebAppUrl('https://evil.example.com/macros/s/ABC/exec').ok, false, '임의 호스트 거부');
+  eq(Core.checkWebAppUrl('https://script.google.com.evil.com/macros/s/ABC/exec').ok, false, '접두사 유사 호스트 거부');
+  eq(Core.checkWebAppUrl('https://evil.example.com/macros/s/ABC/exec').error, 'bad_host');
+  eq(Core.checkWebAppUrl('https://script.google.com.evil.com/macros/s/ABC/exec').error, 'bad_host');
+  eq(Core.checkWebAppUrl('https://script.google.com/other/exec').error, 'not_exec', '/macros/s/.../exec 경로만');
+  eq(Core.checkWebAppUrl('https://script.google.com/macros/d/ABC/exec').error, 'not_exec', '배포 id 경로 형식');
+  eq(Core.checkWebAppUrl('https://script.google.com/macros/s/ABC/dev').error, 'dev');
+});
+
+t('v1.9.1 kstYmd: UTC ISO 응원 시각을 KST 날짜로 (00:00~08:59 KST 가 전날로 보이지 않는다)', function () {
+  eq(Core.kstYmd('2027-01-01T00:30:00.000Z'), '2027-01-01', '09:30 KST');
+  eq(Core.kstYmd('2026-12-31T15:30:00.000Z'), '2027-01-01', '00:30 KST → 새해 첫날');
+  eq(Core.kstYmd('2026-12-31T14:59:00.000Z'), '2026-12-31', '23:59 KST');
+  eq(Core.kstYmd('2027-01-01T08:59:00.000Z'), '2027-01-01', '17:59 KST');
+  eq(Core.kstYmd(''), '');
+  eq(Core.kstYmd(null), '');
+});
+
+t('v1.9.1 normalizeJlptStore: 4자리 문항 id(jl1000~jl1500) SRS 기록 보존 + 잘못된 값 정리', function () {
+  var raw = {
+    v: 1,
+    srs: { a: { jl746: { box: 2, due: '2026-12-30', seen: 3, ok: 3, ng: 0, last: '2026-12-27' }, jl1022: { box: 1, due: '2026-12-28', seen: 1, ok: 1, ng: 0, last: '2026-12-27' }, jl1500: { box: 3, due: '2027-01-20', seen: 5, ok: 4, ng: 1, last: '2026-12-27' }, jl99999: { box: 1 }, bad: { box: 1 } }, b: {} },
+    check: { reg: 1, 'BAD KEY': 1 },
+    mocks: { a: [{ id: 'm1', d: '2026-12-27', level: 'N2', lang: 40, read: 30, listen: 35 }], b: [] }
+  };
+  var st = Core.normalizeJlptStore(raw);
+  eq(Object.keys(st.srs.a).length, 3, 'jl746·jl1022·jl1500 만 보존');
+  eq(st.srs.a.jl1022.box, 1);
+  eq(st.srs.a.jl1500.seen, 5);
+  eq(st.srs.a.jl99999, undefined, '5자리 거부');
+  eq(st.srs.a.bad, undefined, '형식 밖 id 거부');
+  eq(st.check['BAD KEY'], undefined, '소문자 id 만 체크 키');
+  eq(st.check.reg, 1);
+  eq(st.mocks.a.length, 1);
+  var empty = Core.normalizeJlptStore(null);
+  eq(empty.v, 1); eq(Object.keys(empty.srs.a).length, 0); eq(empty.daily.a.n, 0);
+  eq(Core.normalizeJlptStore('garbage').srs.b !== undefined, true);
+});
+
+t('v1.9.1 mergeJlptStore: JSON 가져오기 병합 — 4자리 문항 포함, 더 많이 본 쪽 유지', function () {
+  var base = { srs: { a: { jl1022: { box: 1, due: '2026-12-28', seen: 1, ok: 1, ng: 0, last: '2026-12-26' } } }, quiz: { a: { n: 4, ok: 3 } }, mocks: { a: [{ id: 'm1', d: '2026-12-26', level: 'N1', lang: 50, read: 40, listen: 45 }] }, check: { reg: 1 } };
+  var inc = { srs: { a: { jl1022: { box: 3, due: '2027-01-20', seen: 4, ok: 4, ng: 0, last: '2026-12-27' }, jl1488: { box: 1, due: '2026-12-28', seen: 1, ok: 1, ng: 0, last: '2026-12-27' } } }, quiz: { a: { n: 2, ok: 2 } }, mocks: { a: [{ id: 'm2', d: '2026-12-27', level: 'N2', lang: 30, read: 20, listen: 25 }] }, check: { watch: 1 } };
+  var m = Core.mergeJlptStore(base, inc);
+  eq(m.srs.a.jl1022.seen, 4, '더 많이 본 쪽 유지');
+  eq(m.srs.a.jl1488.box, 1, '4자리 신규 기록도 합쳐짐');
+  eq(m.quiz.a.n, 4, '퀴즈 n 최대'); eq(m.quiz.a.ok, 3, 'ok 최대');
+  eq(m.mocks.a.length, 2, '모의고사 합집합'); eq(m.mocks.a[0].id, 'm2', '최신 날짜 먼저');
+  eq(m.check.reg, 1); eq(m.check.watch, 1);
+  var m2 = Core.mergeJlptStore(base, undefined);
+  eq(m2.srs.a.jl1022.box, 1, '빈 백업이면 현재 기록 유지');
+  var m3 = Core.mergeJlptStore(base, {});
+  eq(m3.srs.a.jl1022.box, 1, '예전 백업(jlptStore 없음)도 안전');
+});
+
+t('v1.9.1 M1: JLPT 독해 150문항 보기 순서가 섞여 정답이 늘 1번이 아니다', function () {
+  var rd = DATA.jlptBank.filter(function (c) { return c.cat === 'reading'; });
+  eq(rd.length, 150);
+  var dist = [0, 0, 0, 0];
+  rd.forEach(function (c) {
+    yes(c.ans >= 0 && c.ans <= 3, c.id + ' ans');
+    eq(c.a, c.opts[c.ans], c.id + ' a 일치');
+    eq(new Set(c.opts).size, 4, c.id + ' 보기 4개 고유');
+    dist[c.ans]++;
+  });
+  yes(dist[0] < 100, '정답 0번이 전부가 아님: ' + dist.join(','));
+  [1, 2, 3].forEach(function (i) { yes(dist[i] > 20, i + '번 정답 고르게 존재: ' + dist.join(',')); });
 });

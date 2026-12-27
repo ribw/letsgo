@@ -374,7 +374,7 @@ t('normalizeState_: 이름·목표·트랙·카드키 정리', function () {
   eq(s.settings.names.b, '파트너 B');
   eq(s.settings.weekGoal.a, 1);
   eq(s.settings.weekGoal.b, 7);
-  eq(s.settings.focus.a[0], 'joju');
+  eq(s.settings.focus.a[0], 'acct', 'A 기본 주력은 회계 자격증 (v1.9.1 확정 매핑)');
   eq(s.cards.op1.a, undefined);
   eq(s.cards.op1.b, 2);
   eq(s.cards['BAD KEY'], undefined);
@@ -518,4 +518,32 @@ t('normalizeState_: icons 가 없으면 기본값, 있으면 1~2글자만 남긴
   var s3 = normalizeState_({ settings: { icons: { a: '', b: null } } });
   eq(s3.settings.icons.a, '🔥');
   eq(s3.settings.icons.b, '✨');
+});
+
+/* v1.9.1(Y1·R2): 기본 트랙·D-day 매핑 (앱 Core 와 같은 값) */
+t('normalizeState_: 기본 트랙 매핑 — A 회계·JLPT, B 조주·소방 · B JLPT 기본값 12.5', function () {
+  var s = emptyState_();
+  eq(s.settings.focus.a.join(','), 'acct,jlpt');
+  eq(s.settings.focus.b.join(','), 'joju,fire');
+  eq(s.settings.dd.a.jlpt, '2027-07-04');
+  eq(s.settings.dd.b.jlpt, '2027-12-05');
+});
+
+/* v1.9.1(S2): 인증 payload 는 POST 본문으로만 — URL 파라미터(data) 폴백 제거 */
+t('doPost: 본문이 없으면 URL 파라미터(data)가 있어도 거부 · 깨진 JSON 은 bad_json', function () {
+  resetAll();
+  initPin();
+  var r = JSON.parse(doPost({ parameter: { data: JSON.stringify({ action: 'get_state', pin: '1234' }) } }).getContent());
+  eq(r.ok, false);
+  eq(r.error, 'bad_request');
+  eq(r.state, undefined, '파라미터 경로로 상태를 내보내지 않는다');
+  var r2 = JSON.parse(doPost({ postData: { contents: '{not json' } }).getContent());
+  eq(r2.ok, false);
+  eq(r2.error, 'bad_json');
+  var r3 = JSON.parse(doPost({ postData: { contents: '[]' } }).getContent());
+  eq(r3.error, 'bad_request');
+  var r4 = JSON.parse(doPost({}).getContent());
+  eq(r4.error, 'bad_request');
+  var ok = post(withPin({ action: 'get_state' }));
+  eq(ok.ok, true, 'POST 본문으로 오면 정상');
 });

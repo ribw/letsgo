@@ -72,7 +72,7 @@ t('탭 이동: 오픽 · 자격증 · 운동 · 설정', function () {
   __els['tabOpic'].click();
   yes(viewText().indexOf('표현 암기장') >= 0, '오픽 탭');
   __els['tabCert'].click();
-  yes(viewText().indexOf('레시피 40종') >= 0, '자격증 탭 기본 트랙 = 조주기능사');
+  yes(viewText().indexOf('전산회계 1급') >= 0, '자격증 탭 기본 트랙 = 회계 자격증 (v1.9.1 확정 매핑 A=회계)');
   __els['tabWork'].click();
   yes(viewText().indexOf('주간 운동 목표') >= 0, '운동 탭');
   __els['tabSet'].click();
@@ -502,7 +502,7 @@ t('홈트: +/- 카운터와 동작 체크, 원탭 기록 저장', function () {
 
   all(first, function (n) { return n.getAttribute && n.getAttribute('aria-label') === nm + ' 완료 체크'; })[0].click();
   yes(cls(homeMoves()[0]).indexOf('on') >= 0, '동작 체크 표시');
-  yes(viewText().indexOf('완료 1/5동작') >= 0, '진행 요약');
+  yes(viewText().indexOf('완료 1/5 동작') >= 0, '진행 요약');
 
   click('오늘 홈트 기록하기');
   var w = st().workouts[0];
@@ -1071,7 +1071,7 @@ t('v1.3.3 자격증 탭: 3트랙만 보이고 JLPT 는 어학으로 옮겨도 �
   ['소방설비기사 실기', '회계 자격증', '조주기능사 실기'].forEach(function (name) {
     yes(chips.some(function (b) { return textOf(b).indexOf(name) >= 0; }), '칩 ' + name);
   });
-  yes(viewText().indexOf('레시피 40종') >= 0, '기본 비-JLPT 트랙(조주기능사)으로 대체');
+  yes(viewText().indexOf('전산회계 1급') >= 0, '기본 비-JLPT 트랙(회계 자격증)으로 대체');
   yes(viewText().indexOf('JLPT N2') < 0 && viewText().indexOf('JLPT N1') < 0, '자격증 탭에 JLPT 학습 화면 없음');
 
   /* 어학 탭으로 돌아오면 JLPT 기록 그대로 */
@@ -1090,7 +1090,7 @@ t('v1.3.3 오늘 탭: 데이터 키 o·c 그대로, 라벨은 오늘의 어학·
   yes(v.indexOf('오늘의 어학') >= 0, '오늘의 어학');
   yes(v.indexOf('오픽 표현 또는 JLPT 공부 한 조각') >= 0, '어학 설명');
   yes(v.indexOf('오늘의 자격증') >= 0, '오늘의 자격증');
-  yes(v.indexOf('조주기능사 실기 공부 한 조각') >= 0, '기본 자격증 트랙명(' + v.indexOf('공부 한 조각') + ')');
+  yes(v.indexOf('회계 자격증 공부 한 조각') >= 0, '기본 자격증 트랙명(' + v.indexOf('공부 한 조각') + ')');
   clickTodayCheck('오늘의 어학', false);
   eq((st().days[todayStr()] && st().days[todayStr()].a.o) || 0, 0, 'o 키 해제');
   clickTodayCheck('오늘의 어학', true);
@@ -1134,7 +1134,7 @@ t('v1.3.3 어학→오픽: IH 만능 스크립트·롤플레이 8틀 6패턴 + T
   yes(viewText().indexOf('IH 권장 분량 도달!') >= 0, '40초 권장 분량 배지');
   __now += 21000;
   __runIntervals();
-  eq(__els['opTimer'].textContent, '00:60', '60초에서 멈춤');
+  eq(__els['opTimer'].textContent, '01:00', '60초에서 멈춤 (01:00)');
   yes(!!opTimerBtn('다시'), '다시 버튼');
   yes(viewText().indexOf('일시정지') < 0, '자동 종료');
   opTimerBtn('리셋').click();
@@ -1419,7 +1419,7 @@ t('v1.5.0 운동: 지난 기록 불러오기·그대로 저장·홈트 전체 �
   click('그대로 저장');
   eq(st().workouts.length, before + 1, '한 번으로 저장');
   click('모든 동작 완료 체크');
-  yes(viewText().indexOf('완료 5/5동작') >= 0, '모든 동작 완료 체크');
+  yes(viewText().indexOf('완료 5/5 동작') >= 0, '모든 동작 완료 체크');
   click('오늘 홈트 기록하기');
   var saved = JSON.parse(__ls['letsgo.ui.v1'] || '{}');
   yes(!!saved.lastHome && saved.lastHome.moves.length === 5, '마지막 홈트 세트·횟수 기억');
@@ -1639,14 +1639,23 @@ t('v1.6.0 JLPT 학습: 레벨·영역 필터 + 20문항 세트 + 독해 카드',
   click('독해 80', true);
   var v3 = viewText();
   yes(v3.indexOf('20문항씩 4세트') >= 0, '독해 3세트');
-  yes(v3.indexOf('탭해서 질문·정답 보기') >= 0, '독해 지문 앞면');
+  /* v1.9.1(M1): 독해 앞면 — 지문 + 질문 + 고를 수 있는 보기 4개 */
+  yes(v3.indexOf('보기를 고르면 정답·해설이 열려요') >= 0, '독해 지문 앞면');
   yes(byClass('passage').length === 1, '지문 표시');
-  byClass('flash')[0].click(); /* 뒤집기 */
+  var frontOpts = all(byClass('flash')[0], function (n) { return n.tagName === 'BUTTON' && cls(n).indexOf('read-opt') >= 0; });
+  eq(frontOpts.length, 4, '앞면 보기 버튼 4개');
+  eq(frontOpts[0].getAttribute('data-opt'), '0', '보기 data-opt');
+  frontOpts[1].click(); /* 보기 선택 → 정답·해설 공개 */
   var back = byClass('flash')[0];
   eq(all(back, function (n) { return cls(n).indexOf('read-opt') >= 0; }).length, 4, '독해 보기 4개');
   eq(all(back, function (n) { return cls(n).indexOf('correct') >= 0 && cls(n).indexOf('read-opt') >= 0; }).length, 1, '정답 보기 1개');
+  yes(textOf(back).indexOf('내 선택 2번') >= 0, '내 선택 표시: ' + textOf(back).slice(0, 120));
   yes(textOf(back).indexOf('해설 · ') >= 0, '독해 해설');
   yes(textOf(back).indexOf('해석 · ') >= 0, '독해 지문 해석');
+  byClass('flash')[0].click(); /* 앞면으로 */
+  byClass('flash')[0].click(); /* 뒤집기(뒤집어 답 보기와 같음) */
+  eq(all(byClass('flash')[0], function (n) { return cls(n).indexOf('correct') >= 0 && cls(n).indexOf('read-opt') >= 0; }).length, 1, '선택 없이 뒤집어도 정답 보기 1개');
+  yes(textOf(byClass('flash')[0]).indexOf('내 선택') < 0, '선택 없으면 내 선택 표시 없음');
   byClass('flash')[0].click(); /* 앞면으로 */
   click('전체 798', true);
   pickJlptSet(1);
@@ -2081,12 +2090,23 @@ t('v1.8.0 오늘 탭 현황판: JLPT 주력이면 SRS 알겠음 진행률로 자
   __now = kstNoonMs();
   __els['tabToday'].click();
   click('파트너 B');
-  /* 설정 → 내 트랙에서 파트너 B 의 회계 자격증을 끄면 주력이 JLPT(N2)가 된다 */
+  /* v1.9.1 확정 매핑: 파트너 B 기본 주력은 조주·소방 — 설정 '내 트랙'에서 JLPT만 남기면 주력이 JLPT(N2)가 된다 */
   __els['tabSet'].click();
-  var chip = all(__els['view'], function (n) { return n.tagName === 'BUTTON' && textOf(n).trim() === '회계 자격증'; })[0];
-  yes(!!chip, '설정 내 트랙 회계 자격증 칩');
-  chip.click();
-  yes(st().settings.focus.b.length === 1 && st().settings.focus.b[0] === 'jlpt', '파트너 B 주력 = jlpt');
+  function focusChip(label) {
+    return all(__els['view'], function (n) { return n.tagName === 'BUTTON' && textOf(n).trim() === label; })[0];
+  }
+  var chipJ = focusChip('조주기능사 실기');
+  yes(!!chipJ, '설정 내 트랙 조주기능사 실기 칩');
+  chipJ.click();
+  var chipF = focusChip('소방설비기사 실기');
+  yes(!!chipF, '설정 내 트랙 소방설비기사 실기 칩');
+  chipF.click();
+  var chipL = focusChip('JLPT');
+  yes(!!chipL, '설정 내 트랙 JLPT 칩');
+  chipL.click();
+  chipF = focusChip('소방설비기사 실기');
+  if (chipF) chipF.click();
+  eq(st().settings.focus.b.join(','), 'jlpt', '파트너 B 주력 = jlpt');
   __els['tabToday'].click();
   var tv = viewText();
   yes(tv.indexOf('주력 자격증') >= 0, '주력 자격증 행');
@@ -2123,10 +2143,12 @@ t('v1.8.0 오늘 탭 현황판: JLPT 주력이면 SRS 알겠음 진행률로 자
   mat2.forEach(function (x) { var mm = x.match(new RegExp('알겠음 (\\d+)\\/(\\d+)')); if (mm && Number(mm[2]) === 798) m2 = mm; });
   yes(!!m2, '오늘 탭 재방문 진행률 표시');
   eq(Number(m2[1]), after, '오늘 탭 진행률도 +1 반영');
-  /* 원래 주력 설정 복원 */
+  /* 원래 주력 설정(조주·소방) 복원 */
   __els['tabSet'].click();
-  var chip2 = all(__els['view'], function (n) { return n.tagName === 'BUTTON' && textOf(n).trim() === '회계 자격증'; })[0];
-  if (chip2) chip2.click();
+  var rj = focusChip('조주기능사 실기'); if (rj) rj.click();
+  var rf = focusChip('소방설비기사 실기'); if (rf) rf.click();
+  var rl = focusChip('JLPT'); if (rl && rl.getAttribute('aria-pressed') === 'true') rl.click();
+  eq(st().settings.focus.b.join(','), 'joju,fire', '파트너 B 주력 원복');
   __els['tabToday'].click();
 });
 
@@ -2247,13 +2269,114 @@ t('v1.9.0 오늘의 복습: JLPT 를 다 하면 오픽 다시 볼 → 주력 자
     if (btnByText('외웠어요 ✓')) click('외웠어요 ✓', true); else break;
   }
   eq(cardsWithMark('a', 1).length, 0, 'A 다시 볼 카드 0');
-  /* 이제 주력 자격증 = 조주 헷갈림 */
+  /* 이제 주력 자격증 = 회계 자격증 (v1.9.1 확정 매핑 A=회계) — '다시' 표시 카드 하나를 만든다 */
+  __els['tabCert'].click();
+  var acctChip = trackChips().filter(function (b) { return textOf(b).indexOf('회계 자격증') >= 0; })[0];
+  yes(!!acctChip, '회계 자격증 트랙 칩');
+  acctChip.click();
+  yes(viewText().indexOf('전산회계 1급') >= 0, '회계 자격증 화면');
+  click('다시', true);
   __els['tabToday'].click();
   var v2 = viewText();
-  var fm = v2.match(/조주 헷갈림 (\d+)잔/);
-  yes(!!fm, '조주 헷갈림으로 전환: ' + v2.slice(0, 300));
+  var fm = v2.match(/회계 자격증 다시 볼 (\d+)장/);
+  yes(!!fm, '회계 자격증 다시 볼로 전환: ' + v2.slice(0, 300));
   tnBtn().click();
-  yes(viewText().indexOf('레시피 40종') >= 0, '조주 트랙으로 이동');
-  yes(viewText().indexOf('헷갈림만') >= 0, '헷갈림만 필터 활성');
-  eq(byClass('ck').length, Number(fm[1]), '헷갈림만 표시 잔 수');
+  yes(viewText().indexOf('전산회계 1급') >= 0, '회계 트랙으로 이동');
+  yes(viewText().indexOf('회계 자격증') >= 0, '회계 자격증 트랙 활성');
+  eq(cardsWithMark('a', 1).length >= 1, true, 'A 다시 표시 카드 존재');
+});
+
+/* ==========================================================================
+ *  17. v1.9.1 추가: 오픈 전 QA 패치
+ *      R3 기기 기억 기본 ON · H1 접수 기간 배너 · Y3 KST 응원 날짜 ·
+ *      R4 JSON 내보내기/가져오기(JLPT 기록 포함) · Y2/H4 자정·복귀 자동 렌더
+ * ========================================================================== */
+t('v1.9.1 R3: "이 기기에서 기억" 기본 ON + 오프라인 학습 안내 문구', function () {
+  __els['tabSet'].click();
+  yes(!!__els['remember'] && __els['remember'].checked === true, '새 설정은 기본 체크됨');
+  yes(!!__els['rememberNote'] && textOf(__els['rememberNote']).indexOf('오프라인') >= 0, '오프라인 필요 안내');
+  yes(viewText().indexOf('오프라인 학습에도 필요') >= 0, '라벨 안내 문구');
+  /* 끄면 저장값도 꺼진다 (기존 동작 유지) */
+  __els['remember'].checked = false;
+  __fire(__els['remember'], 'change', { target: __els['remember'] });
+  eq(cfg().remember, false, '끄면 false 저장');
+  __els['remember'].checked = true;
+  __fire(__els['remember'], 'change', { target: __els['remember'] });
+  eq(cfg().remember, true, '다시 켜면 true 저장');
+  __els['tabToday'].click();
+});
+
+t('v1.9.1 H1: 전산회계 1급 130회 접수 기간(1.1~1.8)에만 오늘 탭 상단 알림 띠', function () {
+  var saved = __now;
+  function hasBanner() { return all(__els['view'], function (n) { return n.id === 'acctRegBanner'; }).length; }
+  __now = Date.parse('2027-01-03T03:00:00Z'); /* 2027-01-03 12:00 KST */
+  __els['tabToday'].click();
+  eq(hasBanner(), 1, '접수 기간 배너 표시(파트너 A)');
+  yes(viewText().indexOf('전산회계 1급 130회 접수') >= 0 && viewText().indexOf('01.08(금) 18:00 마감') >= 0 && viewText().indexOf('접수 2027.01.01~01.08') >= 0, '배너 문구');
+  click('파트너 B');
+  eq(hasBanner(), 0, '파트너 B(조주·소방)에는 배너 없음');
+  click('테스트A');
+  __now = saved;
+  __els['tabToday'].click();
+  eq(hasBanner(), 0, '접수 기간 밖에는 배너 없음');
+});
+
+t('v1.9.1 Y3·R4: JSON 내보내기에 jlptStore 포함 · 가져오기로 응원 KST 날짜(00:30 KST=당일) 및 4자리 JLPT 기록 병합', function () {
+  __els['tabSet'].click();
+  /* 1) 내보내기: Blob 가로채기 */
+  var savedBlob = Blob, captured = '';
+  Blob = function (parts, opts) { captured = String((parts && parts[0]) || ''); return new savedBlob(parts, opts); };
+  try {
+    click('JSON 내보내기', true);
+  } finally { Blob = savedBlob; }
+  var exp = JSON.parse(captured);
+  yes(exp.state && typeof exp.state === 'object', '내보내기에 state');
+  yes(exp.jlptStore && typeof exp.jlptStore === 'object', '내보내기에 jlptStore 포함');
+  yes(!!exp.jlptStore.srs && !!exp.jlptStore.srs.a && typeof exp.jlptStore.srs.a === 'object', 'jlptStore.srs 포함');
+  /* 2) 가져오기: 응원 UTC 15:30 = KST 다음 날 00:30, JLPT 4자리 기록 */
+  var imp = {
+    app: 'letsgo', version: 1,
+    state: { cheers: [{ id: 'ch_v191', from: 'a', text: '새해 첫 응원', created_at: '2026-12-31T15:30:00.000Z' }] },
+    jlptStore: { v: 1, srs: { a: { jl1022: { box: 1, due: '2026-12-29', seen: 2, ok: 2, ng: 0, last: '2026-12-27' } }, b: {} }, daily: { a: { date: '', n: 0 }, b: { date: '', n: 0 } }, quiz: { a: { n: 0, ok: 0 }, b: { n: 0, ok: 0 } }, mocks: { a: [], b: [] }, check: { reg: 1 } }
+  };
+  __fire(__els['importFile'], 'change', { target: { files: [{ __text: JSON.stringify(imp) }] } });
+  yes(__els['toast'].textContent.indexOf('JLPT 학습 데이터를 가져왔어요') >= 0, '가져오기 토스트: ' + __els['toast'].textContent);
+  eq(jlptStore().srs.a.jl1022.box, 1, '4자리 문항 기록 가져오기');
+  eq(jlptStore().check.reg, 1, '체크리스트 병합');
+  __els['tabToday'].click();
+  yes(viewText().indexOf('새해 첫 응원') >= 0, '응원 표시');
+  yes(viewText().indexOf('01/01') >= 0, 'KST 날짜 01/01 로 표시: ' + viewText().slice(-260));
+  yes(viewText().indexOf('12/31') < 0, 'UTC 날짜 12/31 로 표시하지 않음');
+  /* 3) 예전 백업 JSON(jlptStore 없음) 호환 */
+  __els['tabSet'].click();
+  __fire(__els['importFile'], 'change', { target: { files: [{ __text: JSON.stringify({ app: 'letsgo', version: 1, state: { cheers: [{ id: 'ch_old', from: 'b', text: '예전 백업', created_at: '2026-12-27T01:00:00.000Z' }] } }) }] } });
+  yes(__els['toast'].textContent.indexOf('기록을 가져왔어요') >= 0 && __els['toast'].textContent.indexOf('JLPT') < 0, '예전 백업 토스트');
+  eq(jlptStore().srs.a.jl1022.box, 1, 'jlptStore 없는 백업이어도 기존 JLPT 기록 유지');
+});
+
+t('v1.9.1 Y2·H4: 자정이 지나거나 화면 복귀 시 날짜가 바뀌면 자동으로 다시 그린다', function () {
+  var base = kstNoonMs();
+  __now = base;
+  __els['tabCert'].click();
+  function goalDday() {
+    var hits = all(__els['view'], function (n) { return n.textContent && cls(n).indexOf('dday') >= 0 && n.children.length === 0; });
+    return hits.length ? hits[0].textContent : '';
+  }
+  var d0 = goalDday();
+  yes(!!d0 && d0.indexOf('D-') === 0, '자격증 D-day 표시: ' + d0);
+  /* 자정 통과(체험 모드) — tick 한 번에 다시 그려 D-day 가 하루 줄어든다 */
+  __now = base + 86400000;
+  __runIntervals();
+  var d1 = goalDday();
+  yes(d1 !== d0, 'tick 후 D-day 갱신 ' + d0 + ' → ' + d1);
+  /* 복귀(visibilitychange) — 다시 하루 뒤 */
+  __now = base + 2 * 86400000;
+  __docEv['visibilitychange'].forEach(function (f) { f({}); });
+  var d2 = goalDday();
+  yes(d2 !== d1, 'visibilitychange 후 D-day 갱신 ' + d1 + ' → ' + d2);
+  /* 원복 */
+  __now = base;
+  __runIntervals();
+  eq(goalDday(), d0, '원래 날짜 D-day 복귀');
+  __els['tabToday'].click();
 });

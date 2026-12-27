@@ -200,6 +200,52 @@ run_js_file(ctx3, ROOT / "tests" / "dom.test.js")
 all_ok &= report(collect(ctx3), "DOM")
 
 # ---------------------------------------------------------------------------
+# 4b. v1.9.1 재부팅·복구 회귀 (미리 심어 둔 localStorage 로 새로 부팅)
+# ---------------------------------------------------------------------------
+print("== 4b. v1.9.1 재부팅 회귀 테스트 ==")
+
+_TODAY_JS = "(function(){function p2(n){return n<10?'0'+n:''+n;}var d=new Date(Date.now()+9*3600*1000);return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate());})()"
+
+RELOAD_SEEDS = {
+    "r1": """(function(){
+  var td = %s;
+  localStorage.setItem('letsgo.ui.v1', JSON.stringify({v:1, who:'b', jlptLevel:'N2', jlptShowYomi:false, langTrack:'jlpt', opFilter:'all', opTopic:'all', deckIdx:{}, lastHome:null, cockFlags:{a:{},b:{}}}));
+  localStorage.setItem('letsgo.jlpt.v1', JSON.stringify({v:1,
+    srs:{a:{}, b:{jl1022:{box:1,due:td,seen:2,ok:2,ng:0,last:td}, jl1500:{box:1,due:td,seen:1,ok:1,ng:0,last:td}}},
+    daily:{a:{date:'',n:0}, b:{date:td,n:2}},
+    quiz:{a:{n:0,ok:0}, b:{n:0,ok:0}}, mocks:{a:[], b:[]}, check:{}}));
+})();""" % _TODAY_JS,
+    "r2": """(function(){
+  localStorage.setItem('letsgo.ui.v1', JSON.stringify({v:1, who:'b', jlptLevel:'N2', jlptShowYomi:false, langTrack:'jlpt', opFilter:'all', opTopic:'all', deckIdx:{}, lastHome:null, cockFlags:{a:{},b:{}}}));
+})();""",
+    "r3": "",
+    "g1": """(function(){
+  var td = %s;
+  localStorage.setItem('letsgo.cfg.v1', JSON.stringify({url:'https://script.google.com/macros/s/FAKE123/exec', token:'', pinHash:'', salt:'s1', remember:false, theme:'auto', pinSet:true}));
+  var days = {}; days[td] = {a:{o:1,c:1}};
+  localStorage.setItem('letsgo.state.v1', JSON.stringify({rev:3, days:days}));
+  localStorage.setItem('letsgo.pending.v1', JSON.stringify([{action:'check', payload:{who:'a', date:td, item:'c', value:true, today:td}}]));
+})();""" % _TODAY_JS,
+    "pending": """(function(){
+  localStorage.setItem('letsgo.cfg.v1', JSON.stringify({url:'https://script.google.com/macros/s/FAKE123/exec', token:'tok1', pinHash:'abc', salt:'s1', remember:true, theme:'auto', pinSet:true}));
+  localStorage.setItem('letsgo.state.v1', JSON.stringify({rev:1}));
+})();""",
+}
+
+for case, seed in RELOAD_SEEDS.items():
+    cr = new_ctx()
+    run_js_file(cr, ROOT / "tests" / "dom_env.js")
+    if seed:
+        cr.eval(seed)
+    cr.eval(BANK_JS)
+    cr.eval(OPIC_BANK_JS)
+    cr.eval(APP_JS)
+    drain(cr)
+    cr.eval("var __CASE = %s;" % json.dumps(case))
+    run_js_file(cr, ROOT / "tests" / "reload.test.js")
+    all_ok &= report(collect(cr), "재부팅 " + case)
+
+# ---------------------------------------------------------------------------
 # 5. 정적 검사
 # ---------------------------------------------------------------------------
 print("== 5. 정적 검사 ==")
@@ -262,7 +308,7 @@ manifest = json.loads(read(ROOT / "manifest.json"))
 check(manifest["name"] == "레츠고!" and manifest["display"] == "standalone", "manifest 기본값")
 check(all("icon" in i["src"] for i in manifest["icons"]), "manifest 아이콘")
 sw = read(ROOT / "sw.js")
-check("letsgo-v1.9.0" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
+check("letsgo-v1.9.1" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
 check("./jlpt-bank.js" in sw, "서비스워커가 jlpt-bank.js 를 프리캐시한다")
 check("./opic-bank.js" in sw, "서비스워커가 opic-bank.js 를 프리캐시한다")
 check('<script src="./jlpt-bank.js"></script>' in HTML, "index.html 이 jlpt-bank.js 를 먼저 읽는다")
@@ -323,7 +369,7 @@ check('v1.5.0' in read(ROOT / "README.md"), "README v1.5.0 안내")
 # v1.5.1: JLPT 이름 동적 반영 · 후리가나(읽기)·예문 · ja-JP TTS · 겨울철 실내 운동 팁
 check('v1.5.1' in HTML, "앱 이력 v1.5.1 유지")
 check('v1.8.0' in HTML, "앱 이력 v1.8.0 유지")
-check('v1.9.0' in HTML and 'letsgo-v1.9.0' in sw, "앱·캐시 버전 v1.9.0")
+check('v1.9.0' in HTML and 'letsgo-v1.9.1' in sw, "앱 이력 v1.9.0 유지 · 캐시 버전 v1.9.1")
 # v1.9.0: 오늘의 복습 원탭 · 파트너·레벨 기기 기억 · 퀴즈 오답 다시 볼 담기 · JLPT 헤더 컴팩트 + 세트 셀렉트 · 죽은 코드/CSS 정리
 check("function todayReviewNext" in HTML and "cls: 'tn-row'" in HTML and "text: '오늘의 복습'" in HTML and "btn('바로가기', 'soft sm tn-go'" in HTML, "v1.9.0 오늘의 복습 원탭 줄(다음 복습 하나)")
 check("Core.inList('jlpt', focus) || Object.keys(srs).length > 0" in HTML and "S.opFilter = 'review'" in HTML and "S.cockFlagOnly = true" in HTML, "v1.9.0 오늘의 복습 항목별 이동(JLPT SRS 세션·오픽 다시 볼·조주 헷갈림·소방/회계 다시 볼 카드)")
@@ -333,6 +379,37 @@ check("function jlptExamAcc" in HTML and "wrap.appendChild(jlptExamAcc())" in HT
 check("setChips" not in HTML and "bar-wrap" not in HTML and ".who-card" not in HTML and ".kv {" not in HTML and "opSessReset" not in HTML and ".badge {" not in HTML, "v1.9.0 죽은 CSS·JS·세트 칩 정리")
 check("'aria-pressed': o.v === current ? 'true' : 'false'" in HTML and "'aria-pressed': on ? 'true' : 'false'" in HTML, "v1.9.0 세그먼트·칩 aria-pressed")
 check("controllerchange" in HTML and "새 버전이 준비됐어요" in HTML, "v1.9.0 새 서비스워커 준비 안내")
+# v1.9.1: 오픈 전 QA 패치 (R1~R4·G1·M1·S1·S2·H1 + 🟡 보강)
+check('v1.9.1' in HTML and "v1.9.1 · 2026-12-28" in HTML, "앱 버전 v1.9.1")
+check("CORE_ASSETS = ['./', './index.html', './jlpt-bank.js', './opic-bank.js', './manifest.json']" in sw and "k.indexOf('letsgo-') === 0" in sw and "if (core) throw err" in sw, "SW v1.9.1: 핵심 자산 프리캐시 실패 시 install 거부 · letsgo- 캐시만 정리")
+check("function normalizeJlptStore(raw)" in HTML and "/^jl\\d{1,4}$/.test(id)" in HTML and "Core.normalizeJlptStore(safeJson(localStorage.getItem(LS_JLPT)" in HTML, "R1: JLPT 로컬 저장이 4자리 문항 id(jl1000~jl1500) 보존")
+check("function jlptDdayYmd()" in HTML and "ddayText(jlptDdayYmd())" in HTML and "jlpt: '2027-12-05'" in HTML and "jlpt: '2027-12-05'" in GS, "R2: JLPT D-day 설정값 연동 · B 기본 2027-12-05")
+check("var DEF_FOCUS = { a: ['acct', 'jlpt'], b: ['joju', 'fire'] };" in HTML and "var DEF_FOCUS = { a: ['acct', 'jlpt'], b: ['joju', 'fire'] };" in GS, "Y1: DEF_FOCUS 확정 매핑(앱·서버)")
+check("remember: true, theme: 'auto'" in HTML and "오프라인 학습에도 필요" in HTML and "rememberNote" in HTML, "R3: '이 기기에서 기억' 기본 ON + 오프라인 안내")
+check("function mergeJlptStore(baseRaw, incRaw)" in HTML and "jlptStore: jlptStoreNow()" in HTML and "Core.mergeJlptStore(jlptStoreNow(), data.jlptStore)" in HTML, "R4: JSON 내보내기·가져오기에 letsgo.jlpt.v1 포함(안전 병합)")
+check("if (S.pending.length) {\n        rebase(res.state);" in HTML, "G1: absorb(res)가 오프라인 대기 큐를 서버 상태로 덮지 않는다")
+check("function shuffleReading(opts, ans, seedStr)" in BANK_JS and "shuffleReading(r[4] || [], r[5]" in BANK_JS and "data-opt" in HTML and "보기를 고르면 정답·해설이 열려요" in HTML and "read-verdict" in HTML, "M1: 독해 보기 순서 섞기 + 앞면 보기 선택 → 정답·해설")
+check("host !== 'script.google.com' && host !== 'script.googleusercontent.com'" in HTML and "error: 'bad_host'" in HTML and "Google Apps Script 주소(script.google.com)만" in HTML, "S1: 웹앱 주소 허용 호스트 제한")
+check("e.parameter && e.parameter.data" not in GS and "error: 'bad_json'" in GS and "POST 본문(JSON)이 필요합니다" in GS, "S2: 서버 doPost 본문 전용(파라미터 폴백 제거)")
+check("전산회계 1급 130회 접수 · 01.08(금) 18:00 마감" in HTML and "function acctRegBanner(today)" in HTML and "'원서접수'" in HTML and "ACCT130_REG_FROM = '2027-01-01'" in HTML, "H1: 전산회계 1급 130회 접수 1.1~1.8 18:00 안내 + 오늘 탭 배너 + 원서접수 항목")
+check("function rerenderIfDayChanged()" in HTML and "rerenderIfDayChanged();" in HTML and "S.renderedDay" in HTML, "Y2·H4: 자정 통과·복귀 시 날짜 변경 감지해 자동 render")
+check("Core.kstYmd(c.created_at)" in HTML and "function kstYmd(iso)" in HTML, "Y3: 응원 created_at 을 KST 날짜로 변환")
+check("function storageFail(key, e)" in HTML and "storageFail(LS_JLPT, e)" in HTML and "storageFail(LS_PENDING, e)" in HTML and "navigator.storage.persist" in HTML, "H5·H6: 저장 실패 경고 + storage.persist 요청")
+check("pendingNote = (S.pending && S.pending.length) ? ' · 대기 ' + S.pending.length + '건' : ''" in HTML, "인스: 오프라인 대기 건수 상태줄 표시")
+check("작동점검(연 1회 이상)" in HTML and "특급 소방안전관리대상물은 반기 1회 이상" in HTML and "특별점검(매월)" not in HTML and "특별점검(화재" not in HTML, "f26: 소방시설 자체점검 구분·주기 정정")
+check("근로소득 지급명세서는 다음 해 3월 10일까지 제출" in HTML, "ac13: 연말정산(2월)과 지급명세서 제출(3월 10일) 구분")
+check('그 가게는 밤 8시까지 영업한다' in BANK_JS and '밤 9시까지 영업한다' not in BANK_JS, "jl1006: 예문 번역 시각 통일(밤 8시)")
+check("https://www.bsjlpt.or.kr/" in HTML and "bsjlpt.or.kr(영남권)" in HTML and "접수 첫날 오전 신청 권장" in HTML, "H7: 영남권 bsjlpt.or.kr 안내 + 접수 첫날 오전 권장")
+check("수험표 배정일로 변경 권장" in HTML and "1회 실기 접수 2.2~2.5" in HTML and "jojuDdayNote" in HTML, "H8: 조주기능사 시행기간 첫날 안내")
+check("공식 점검 중" in HTML and "(점검 중 안내 확인)" not in HTML and "확인 시점 정상 다운로드" in HTML, "지피: 청해 링크 점검 표시(jlpt.jp 예제만) · PDF 정상")
+check("Core.pad(Math.floor(s / 60)) + ':' + Core.pad(s % 60)" in HTML and "00:60" not in HTML, "마누스: 60초 타이머 01:00 표시")
+check("min-height: 100dvh" in HTML and "min-height: 100vh" in HTML and ".input, .select, .area, .select.compact { font-size: 16px; }" in HTML, "모바일: 100dvh 폴백 · 입력 글꼴 16px")
+check("분 루틴 · Lv.' + lv" in HTML and "초보용 기본 동작" in HTML and "'/' + cnt.total + ' 동작 · '" in HTML, "지피: 홈트 레벨 표기·'0/5 동작' 띄어쓰기")
+check("id: 'jlptLevelNote'" in HTML and "보는 레벨만 바꿔요" in HTML, "지피: JLPT 레벨 칩 안내")
+check("1,484문항(jl17~jl1500)" in HTML and "1,484문항**을 담습니다" in BANK_JS, "부이: 문항 수 주석 1,484 + 16 = 1,500")
+check("bad_host" in HTML and "checkWebAppUrl('https://evil.example.com/macros/s/ABC/exec').ok, false" in read(ROOT / "tests" / "core.test.js"), "S1 테스트: 임의 호스트 거부")
+check("'000-0000'" in read(ROOT / "tests" / "core.test.js") and "sampleuser" in read(ROOT / "tests" / "core.test.js") and ("kimg" + "wanhun") not in read(ROOT / "tests" / "core.test.js") and ("95" + "98") not in read(ROOT / "tests" / "run_tests.py"), "Y4: 테스트 금지어 배열 개인 식별 문자열 제거")
+check('v1.9.1' in read(ROOT / "README.md"), "README v1.9.1 안내")
 check('v1.9.0' in read(ROOT / "README.md"), "README v1.9.0 안내")
 check('v1.7.0' in read(ROOT / "README.md"), "README v1.7.0 안내 유지")
 check('v1.6.0' in HTML, "v1.6.0 이력 유지")
@@ -377,7 +454,7 @@ check("navigator.vibrate([140, 70, 140])" in HTML, "v1.5.0 홈트 타이머 완�
 
 # IH 만능 스크립트는 공개 저장소용 공용 템플릿 — 빈칸 표시는 남고 개인정보는 0건
 IH_BLOCK = block(HTML, "var IH_EPISODES = [", "var EXAMS = [")
-_ih_banned = ["포항", "영남", "대기업", "9598", "010-", "kimgwanhun", "yu.ac.kr", "@"]
+_ih_banned = ["지역명", "대학교", "회사명", "000-0000", "010-", "sampleuser", "example.ac.kr", "@"]
 _ih_hits = [w for w in _ih_banned if w in IH_BLOCK]
 check(not _ih_hits, "IH 만능 스크립트·롤플레이에 개인정보 0건(공용 템플릿)", ", ".join(_ih_hits))
 _opic_text = read(ROOT / "opic-bank.js")

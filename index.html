@@ -199,6 +199,7 @@
       var(--bg);
     background-attachment: fixed;
     min-height: 100vh;
+    min-height: 100dvh;
     padding-bottom: calc(108px + env(safe-area-inset-bottom));
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -593,8 +594,19 @@
   .flash .qline { font-size: 14.5px; font-weight: 750; line-height: 1.5; text-align: left; }
   .flash .qko { font-size: 12px; color: var(--muted); font-weight: 600; text-align: left; }
   .read-opts { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; }
-  .read-opt { font-size: 13px; font-weight: 600; line-height: 1.45; padding: 8px 11px; border-radius: 12px; background-color: var(--soft); color: var(--ink2); border: 1px solid transparent; }
+  .read-opt { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font-size: 13.5px; font-weight: 650; line-height: 1.45; padding: 9px 11px; border-radius: 12px; background-color: var(--soft); color: var(--ink2); border: 1px solid transparent; }
+  button.read-opt { min-height: 46px; background-color: var(--card); border-color: var(--line2); color: var(--ink); cursor: pointer; }
+  button.read-opt:active { transform: scale(.99); }
+  .read-opt .ro-n { flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 800; background-color: var(--card); color: var(--muted); }
+  button.read-opt .ro-n { background-color: var(--soft); }
   .read-opt.correct { background-color: var(--emSoft); border-color: var(--emLine); color: var(--emInk); font-weight: 750; }
+  .read-opt.correct .ro-n { background-color: var(--emBtn); color: var(--onEm); }
+  .read-opt.wrong { background-color: var(--coralSoft); border-color: var(--coralLine); color: var(--coralInk); }
+  .read-opt.wrong .ro-n { background-color: var(--coralBtn); color: var(--onCoral); }
+  .read-opt.dim { opacity: .55; }
+  .read-verdict { font-size: 12.5px; font-weight: 750; text-align: left; }
+  .read-verdict.ok { color: var(--emInk); }
+  .read-verdict.ng { color: var(--coralInk); }
   .quiz-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .quiz-mode { text-align: left; border: 1px solid var(--line2); border-radius: 16px; background-color: var(--card); padding: 11px 12px; min-height: 58px; display: flex; flex-direction: column; gap: 2px; color: var(--ink); }
   .quiz-mode b { font-size: 13.5px; font-weight: 800; letter-spacing: -.02em; }
@@ -833,6 +845,16 @@
   .goal-strip .gs-ic svg { width: 19px; height: 19px; }
   .goal-strip .dday { font-size: 22px; font-weight: 800; letter-spacing: -.04em; color: var(--emInk); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .goal-strip .gd { font-size: 12px; color: var(--muted); font-weight: 650; line-height: 1.35; }
+  .goal-strip .dday small { font-size: 11px; font-weight: 700; letter-spacing: 0; margin-left: 3px; }
+  /* v1.9.1 · 원서접수 기간 한정 알림 띠 (오늘 탭 상단) */
+  .reg-banner {
+    display: flex; align-items: center; gap: 10px; padding: 11px 13px;
+    border-radius: 16px; border: 1px solid var(--goldLine); background-color: var(--goldSoft); color: var(--goldInk);
+  }
+  .reg-banner .rb-ic { display: grid; place-items: center; width: 22px; height: 22px; flex: 0 0 auto; }
+  .reg-banner .rb-ic svg { width: 18px; height: 18px; }
+  .reg-banner .rb-t { font-size: 12.5px; font-weight: 800; line-height: 1.4; }
+  .reg-banner .rb-s { font-size: 11.5px; font-weight: 600; line-height: 1.4; opacity: .9; }
 
   /* ===================== 탭바 (플로팅 프로스티드 글라스) ===================== */
   .tabs {
@@ -930,6 +952,11 @@
     .chip:hover { border-color: var(--line2); }
     .tab-btn:not(.on):hover { color: var(--ink2); }
     .check:not(.on):hover { border-color: var(--line2); }
+  }
+
+  /* v1.9.1: 모바일에서 입력 글꼴 16px — iOS Safari 포커스 자동 확대 방지 */
+  @media (max-width: 859px) {
+    .input, .select, .area, .select.compact { font-size: 16px; }
   }
 
   @media (max-width: 370px) {
@@ -1182,7 +1209,7 @@
       ['기준', 'NFPC·NFTC에서 같은 성능을 다른 방법으로 입증하면?', 'NFTC가 정한 사양과 같거나 나은 성능을 입증하면 다른 방법을 쓸 수 있다. 성능 중심 체계로 바꾼 이유다.'],
       ['기타', '유도등·비상조명등의 성능 기준은?', '유도등은 상용전원이 끊기면 비상전원으로 20분 이상 점등. 비상조명등은 바닥면 기준 조도를 확보한다(설치 장소별 기준 확인).'],
       ['기타', '옥외소화전설비의 방수압력·방수량·수원 기준은?', '노즐선단 방수압력 0.25 ㎫ 이상, 방수량 350 L/min 이상(2개 동시 사용 기준). 수원은 설치개수(2개 이상이면 2개) × 7 ㎥ 이상(NFTC 109).'],
-      ['기타', '소방시설 점검 구분은?', '작동점검(매월), 종합점검(연 1회), 특별점검(화재·증축 등). 점검 결과는 소방서에 제출한다.']
+      ['기타', '소방시설 자체점검의 구분과 주기는?', '작동점검(연 1회 이상) · 종합점검(원칙 연 1회 이상, 특급 소방안전관리대상물은 반기 1회 이상) · 외관점검(공공기관 월 1회). 「특별점검」은 자체점검 구분이 아니다.']
     ].map(function (r, i) { return { id: 'f' + (i + 1), cat: r[0], q: r[1], a: r[2] }; });
 
     /* ---------- 회계 자격증 ---------- */
@@ -1192,7 +1219,8 @@
         form: '이론 30%(4지선다 15문항) + 실무 70%(KcLep 전표입력)',
         pass: '100점 만점 70점 이상 (이론·실무 합산)', fee: '30,000원',
         sched: '2027년 6회: 1.30 · 4.3 · 6.5 · 7.31 · 10.2 · 12.4 (모두 토요일)',
-        note: '실무가 70%라 기출 전표를 KcLep으로 직접 입력해 보는 게 핵심.'
+        reg: '130회(1.30) 접수 2027.01.01(금)~01.08(금) 18:00 마감',
+        note: '실무가 70%라 기출 전표를 KcLep으로 직접 입력해 보는 게 핵심. 1월 30일 시험은 1월 1~8일 18:00까지 원서접수.'
       },
       tax2: {
         name: '전산세무 2급', org: '한국세무사회', time: '90분 (12:30~14:00)',
@@ -1210,7 +1238,7 @@
       }
     };
     var ACCT_UNITS = {
-      acct1: ['회계원리', '당좌자산·재고자산', '유형·무형자산', '부채·자본', '수익·비용', '원가회계', '부가가치세', 'KcLep 전표입력'],
+      acct1: ['회계원리', '당좌자산·재고자산', '유형·무형자산', '부채·자본', '수익·비용', '원가회계', '부가가치세', 'KcLep 전표입력', '원서접수'],
       tax2: ['재무회계', '원가회계', '부가가치세법', '소득세법', '원천징수', '연말정산', 'KcLep 결산', '전자신고'],
       cam: ['재무회계 개념체계', '자산·부채·자본', '수익·비용', '현금흐름표', '법인세', '소득세', '부가가치세', '원가계산', '표준원가·차이분석', 'CVP·의사결정']
     };
@@ -1227,7 +1255,7 @@
       ['세무', '부가가치세 납부세액 계산은?', '매출세액 - 매입세액. 매입세액 불공제 항목(접대비·비영업용 승용차 등)은 빼야 한다.'],
       ['세무', '영세율과 면세의 차이는?', '영세율은 세율 0%지만 매입세액 공제가 가능(수출 등), 면세는 세금 자체를 부과하지 않아 매입세액 공제 불가.'],
       ['세무', '부가가치세 신고 기간은?', '일반과세자: 제1기 확정 7월 25일, 제2기 확정 다음 해 1월 25일. 간이과세자는 연 1회(1월 25일).'],
-      ['세무', '근로소득 원천징수 방법은?', '매월 급여 지급 시 간이세액표로 원천징수하고, 다음 해 2월에 근로소득 지급명세서를 제출·연말정산한다.'],
+      ['세무', '근로소득 원천징수와 연말정산·지급명세서 제출기한은?', '매월 급여 지급 시 간이세액표로 원천징수한다. 연말정산은 다음 해 2월에 하고, 근로소득 지급명세서는 다음 해 3월 10일까지 제출한다.'],
       ['결산', '결산정리사항의 예 5가지는?', '감가상각, 대손충당금 설정, 미수수익·미지급비용, 선급비용·선수수익, 재고자산 평가.'],
       ['원가', '개별원가계산과 종합원가계산의 차이는?', '개별은 주문·건별로 원가를 모으고(조선·건설), 종합은 같은 제품을 대량 생산하며 평균원가를 계산한다(화학·제지).'],
       ['원가', '표준원가 차이분석의 두 축은?', '가격차이 = (실제가격 - 표준가격) × 실제수량, 수량차이 = (실제수량 - 표준수량) × 표준가격.'],
@@ -1268,11 +1296,11 @@
       };
     });
 
-    /* v1.6.0 · JLPT 실전 합격 트레이너
-     * - jlpt-bank.js(JLPT_BANK)의 새 문항(jl17~)을 기존 16장 뒤에 이어 붙여 전체 446문항을 만든다.
+    /* v1.6.0 · JLPT 실전 합격 트레이너 (v1.9.1 주석 갱신: 1,484 + 16 = 1,500문항)
+     * - jlpt-bank.js(JLPT_BANK)의 1,484문항(jl17~jl1500)을 기존 16장(jl1~jl16) 뒤에 이어 붙여 전체 1,500문항을 만든다.
      *   기존 DATA.jlptCards(16장)와 ID·순서·암기 키는 그대로 보존한다.
-     * - 청해 리소스는 2026-12-22 에 HTTP 200·내용을 확인한 공식·무료 링크만 담았다.
-     *   (jlpt.jp 공식 예제는 확인 시점에 점검 안내 페이지로 연결됐다 — 복구 후 예제·음원이 열린다.)
+     * - 청해 리소스는 공식·무료 링크만 담는다. jlpt.jp 공식 예제 웹 페이지(n1·n2)는
+     *   2026-12-27 기준 점검 안내로 연결되고, sample2012 PDF 2개는 정상(HTTP 200)으로 받아진다.
      */
     var JLPT_EXTRA = (typeof JLPT_BANK !== 'undefined' && JLPT_BANK && Array.isArray(JLPT_BANK.items)) ? JLPT_BANK.items : [];
     var JLPT_BANK_ITEMS = JLPT_CARDS.concat(JLPT_EXTRA);
@@ -1281,18 +1309,19 @@
       N1: { pass: 100, lang: 110, listen: 55 }
     };
     var JLPT_LISTENING = [
-      { id: 'l1', title: 'JLPT 공식 예제 N2 (jlpt.jp)', url: 'https://www.jlpt.jp/samples/n2/index.html', note: '공식 예제·문제 형식 소개. 확인 시점에는 공식 사이트 점검 안내로 연결됨 — 복구 후 예제·음원이 열려요.' },
-      { id: 'l2', title: 'JLPT 공식 예제 N1 (jlpt.jp)', url: 'https://www.jlpt.jp/samples/n1/index.html', note: '공식 예제·문제 형식 소개. 확인 시점에는 공식 사이트 점검 안내로 연결됨.' },
-      { id: 'l3', title: 'JLPT 공식 샘플 2012 청해 PDF (N2L)', url: 'https://www.jlpt.jp/samples/sample2012/pdf/N2L.pdf', note: '공식 무료 샘플 문제 PDF. 공식 예제 페이지의 성우 음원(MP3)과 함께 쓰세요. (점검 중 안내 확인)' },
-      { id: 'l4', title: 'JLPT 공식 샘플 2012 청해 PDF (N1L)', url: 'https://www.jlpt.jp/samples/sample2012/pdf/N1L.pdf', note: '공식 무료 샘플 문제 PDF. 공식 예제 페이지의 성우 음원(MP3)과 함께 쓰세요. (점검 중 안내 확인)' },
+      { id: 'l1', title: 'JLPT 공식 예제 N2 (jlpt.jp · 공식 점검 중)', url: 'https://www.jlpt.jp/samples/n2/index.html', note: '(공식 점검 중) 확인 시점에는 공식 사이트 점검 안내로 연결돼요 — 복구 후 예제·음원이 열려요.' },
+      { id: 'l2', title: 'JLPT 공식 예제 N1 (jlpt.jp · 공식 점검 중)', url: 'https://www.jlpt.jp/samples/n1/index.html', note: '(공식 점검 중) 확인 시점에는 공식 사이트 점검 안내로 연결돼요 — 복구 후 예제·음원이 열려요.' },
+      { id: 'l3', title: 'JLPT 공식 샘플 2012 청해 PDF (N2L)', url: 'https://www.jlpt.jp/samples/sample2012/pdf/N2L.pdf', note: '공식 무료 샘플 문제 PDF(확인 시점 정상 다운로드). 공식 예제 페이지의 성우 음원(MP3)과 함께 쓰세요.' },
+      { id: 'l4', title: 'JLPT 공식 샘플 2012 청해 PDF (N1L)', url: 'https://www.jlpt.jp/samples/sample2012/pdf/N1L.pdf', note: '공식 무료 샘플 문제 PDF(확인 시점 정상 다운로드). 공식 예제 페이지의 성우 음원(MP3)과 함께 쓰세요.' },
       { id: 'l5', title: 'NHK やさしいことばニュース (NEWS WEB EASY)', url: 'https://www3.nhk.or.jp/news/easy/', note: '쉬운 일본어 뉴스 — 기사 듣기 기능이 있어 매일 청해 훈련에 좋아요.' },
-      { id: 'l6', title: '한국 JLPT 실시위원회 (jlpt.or.kr)', url: 'https://www.jlpt.or.kr/', note: '국내 접수·시험 공지. 접수 기간은 여기 공지로 확인하세요.' },
+      { id: 'l6', title: '한국 JLPT 실시위원회 (jlpt.or.kr)', url: 'https://www.jlpt.or.kr/', note: '국내 접수·시험 공지(서울). 접수 기간은 공지로 확인하고, 접수 첫날 오전 신청을 권장해요.' },
+      { id: 'l10', title: '영남권 JLPT 실시위원회 (bsjlpt.or.kr)', url: 'https://www.bsjlpt.or.kr/', note: '부산·대구·울산·경남·경북 영남권 접수처. 접수 첫날 오전 신청을 권장해요.' },
       { id: 'l7', title: '日本語の森 (YouTube)', url: 'https://www.youtube.com/@nihongonomori2013', note: 'N1·N2 문법·어휘 무료 강의 채널.' },
       { id: 'l8', title: 'YouTube 검색 — JLPT N2 청해', url: 'https://www.youtube.com/results?search_query=JLPT+N2+%E8%81%B4%E8%A7%A3', note: '최신 N2 聴解 영상 검색 결과로 바로 이동.' },
       { id: 'l9', title: 'YouTube 검색 — JLPT N1 청해', url: 'https://www.youtube.com/results?search_query=JLPT+N1+%E8%81%B4%E8%A7%A3', note: '최신 N1 聴解 영상 검색 결과로 바로 이동.' }
     ];
     var JLPT_CHECKLIST = [
-      { id: 'reg', title: '시험 접수', desc: '1회 4월 초 · 2회 9월 초 — jlpt.or.kr 공지 확인' },
+      { id: 'reg', title: '시험 접수', desc: '1회 4월 초 · 2회 9월 초 — jlpt.or.kr(서울) / bsjlpt.or.kr(영남권) 공지 확인 · 접수 첫날 오전 신청 권장' },
       { id: 'pencil', title: 'HB·2B 연필', desc: '수험표의 지참물 기준 확인 · 색연필·샤프 등 규정 확인' },
       { id: 'eraser', title: '지우개', desc: '답안지 마킹을 고칠 수 있는 지우개' },
       { id: 'watch', title: '아날로그 손목시계', desc: '디지털·스마트워치 불가! 시험장에 시계가 없을 수 있어요' },
@@ -1325,7 +1354,7 @@
         ['2027 3회', '필기 6.26~6.30 → 실기 8.28~9.17 (접수 7.26~7.29)'],
         ['2027 4회', '필기 9.21~9.25 → 실기 11.27~12.15 (접수 10.5~10.8)']
       ],
-      note: '2024년 1회부터 Boulevardier가 추가되어 40종. 논알콜 2종(Fresh Lemon Squash·Virgin Fruit Punch) 포함. 2026년 공개문제 기준 레시피 내용은 변경 없음.'
+      note: '2024년 1회부터 Boulevardier가 추가되어 40종. 논알콜 2종(Fresh Lemon Squash·Virgin Fruit Punch) 포함. 2026년 공개문제 기준 레시피 내용은 변경 없음. 실기 시험일은 회차별 시행 기간 중 수험표 배정일이며, 1회 실기 접수는 2027.2.2~2.5.'
     };
     var COCK_RAW = [
       [1, 'Pousse Cafe', '푸즈카페', 'Float', 'Stemed Liqueur Glass', '없음', [['Grenadine Syrup', '1/3 part'], ['Crème de Menthe (Green)', '1/3 part'], ['Brandy', '1/3 part']], '붉은색이 가장 무거우므로 그레나딘부터. 층이 섞이지 않게 천천히.'],
@@ -1747,7 +1776,7 @@
 
     var EXAMS = [
       ['소방설비기사 실기(기계·전기)', 'Q-net', '2027 1회 4.18(일) · 2회 7.10(토) · 3회 11.14(일) 필답형 (접수 3.22~3.25 / 6.15~6.18 / 9.21~9.24)'],
-      ['전산회계 1급 · 전산세무 2급', '한국세무사회', '2027 6회: 1.30 · 4.3 · 6.5 · 7.31 · 10.2 · 12.4 (연 6회, 접수는 시험 3~4주 전)'],
+      ['전산회계 1급 · 전산세무 2급', '한국세무사회', '2027 6회: 1.30 · 4.3 · 6.5 · 7.31 · 10.2 · 12.4 (연 6회 · 130회 접수 2027.01.01~01.08 18:00 마감)'],
       ['재경관리사', '삼일회계법인', '2027 8회: 1.30 · 3.27 · 5.22 · 6.26 · 7.31 · 9.25 · 11.13 · 12.18 (개정 3회부터)'],
       ['JLPT (N2·N1)', 'JLPT 실시위원회', '2027 일정 미발표 — 규정상 7월·12월 첫째 일요일(7.4 / 12.5 예상). 접수는 예년 4월 초·9월 초'],
       ['조주기능사 실기', 'Q-net', '2027 실기: 1회 3.13~3.31 · 2회 5.29~6.13 · 3회 8.28~9.17 · 4회 11.27~12.15 (7분 3잔)'],
@@ -1780,10 +1809,11 @@
     var WORK_TYPES = ['수영', '러닝', '자전거', '홈트'];
     var DEF_NAMES = { a: '파트너 A', b: '파트너 B' };
     var SPECIES = ['chestnut', 'cat'];
-    var DEF_FOCUS = { a: ['joju', 'fire'], b: ['acct', 'jlpt'] };
+    /* v1.9.1: 확정 매핑 — A = 회계 자격증 + JLPT N1, B = 조주기능사 + 소방설비기사 실기 + JLPT N2(하반기) */
+    var DEF_FOCUS = { a: ['acct', 'jlpt'], b: ['joju', 'fire'] };
     var DEF_DD = {
       a: { fire: '2027-04-18', joju: '2027-03-13', acct: '2027-01-30', jlpt: '2027-07-04' },
-      b: { fire: '2027-04-18', joju: '2027-03-13', acct: '2027-01-30', jlpt: '2027-07-04' }
+      b: { fire: '2027-04-18', joju: '2027-03-13', acct: '2027-01-30', jlpt: '2027-12-05' }
     };
     var LIMITS = { workouts: 500, cheers: 80, mocks: 40, days: 800, cards: 400, units: 60 };
 
@@ -1808,6 +1838,13 @@
     var KST_MS = 9 * 60 * 60 * 1000;
     function todayYmd(now) {
       var d = new Date((now ? now.getTime() : Date.now()) + KST_MS);
+      return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+    }
+    /* v1.9.1: UTC ISO 타임스탬프(응원 created_at 등)를 KST 날짜 YYYY-MM-DD 로 — 00:00~08:59 KST 가 전날로 보이지 않게 */
+    function kstYmd(iso) {
+      var t = Date.parse(str(iso));
+      if (!isFinite(t)) return '';
+      var d = new Date(t + KST_MS);
       return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
     }
     function clampInt(v, lo, hi, dflt) {
@@ -2209,7 +2246,7 @@
         k++;
         parts.push(mv.name + ' ' + clampInt(d.reps, 0, 300, 0) + mv.unit + '×' + clampInt(d.sets, 0, 10, 0));
       }
-      var head = str(routine && routine.name) + ' Lv.' + lv + ' ' + k + '/' + n + '동작';
+      var head = str(routine && routine.name) + ' Lv.' + lv + ' ' + k + '/' + n + ' 동작';
       var text = parts.length ? head + ' · ' + parts.join(' · ') : head;
       return text.slice(0, 120);
     }
@@ -2573,10 +2610,21 @@
       var url = cleanUrl(raw);
       if (!url) return { ok: false, url: url, error: 'empty' };
       if (!/^https:\/\//i.test(url)) return { ok: false, url: url, error: 'not_https' };
-      if (/\/exec$/i.test(url)) return { ok: true, url: url, error: '' };
+      /* v1.9.1: 인증 payload 가 가는 주소는 공식 Google Apps Script 호스트만 허용한다 */
+      var m = /^https:\/\/([^\/?#]+)([^?#]*)/i.exec(url);
+      var host = m ? String(m[1]).toLowerCase() : '';
+      var path = m ? String(m[2] || '') : '';
+      if (host !== 'script.google.com' && host !== 'script.googleusercontent.com') return { ok: false, url: url, error: 'bad_host' };
       if (/\/dev$/i.test(url)) return { ok: false, url: url, error: 'dev' };
-      var last = url.split('/').pop() || '';
-      if (/^ex[a-z]*$/i.test(last)) return { ok: false, url: url, error: 'typo_exec' };
+      if (host === 'script.google.com') {
+        /* /macros/s/{배포 id}/exec 형식만 허용 */
+        if (/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/i.test(path)) return { ok: true, url: url, error: '' };
+        var last = url.split('/').pop() || '';
+        if (!/^exec$/i.test(last) && /^ex[a-z]*$/i.test(last)) return { ok: false, url: url, error: 'typo_exec' };
+        return { ok: false, url: url, error: 'not_exec' };
+      }
+      /* script.googleusercontent.com: Apps Script 리디렉트 도착지 호스트 — /macros/... 경로만 허용 */
+      if (/^\/macros\/.+/i.test(path)) return { ok: true, url: url, error: '' };
       return { ok: false, url: url, error: 'not_exec' };
     }
     function redactDiag(text, secrets) {
@@ -2729,11 +2777,75 @@
       };
     }
 
+    /* v1.9.1 · JLPT 로컬 저장(letsgo.jlpt.v1) 정규화 — 4자리 문항 id(jl1000~jl1500)까지 보존 */
+    function normalizeJlptStore(raw) {
+      var out = {
+        v: 1,
+        srs: { a: {}, b: {} },
+        daily: { a: { date: '', n: 0 }, b: { date: '', n: 0 } },
+        quiz: { a: { n: 0, ok: 0 }, b: { n: 0, ok: 0 } },
+        mocks: { a: [], b: [] },
+        check: {}
+      };
+      var o = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+      ['a', 'b'].forEach(function (w) {
+        var srs = o.srs && o.srs[w] && typeof o.srs[w] === 'object' ? o.srs[w] : {};
+        Object.keys(srs).forEach(function (id) {
+          if (!/^jl\d{1,4}$/.test(id)) return;
+          var e = srs[id] || {};
+          out.srs[w][id] = {
+            box: clampInt(e.box, 0, 4, 0), due: isYmd(e.due) ? e.due : '',
+            seen: clampInt(e.seen, 0, 9999, 0), ok: clampInt(e.ok, 0, 9999, 0),
+            ng: clampInt(e.ng, 0, 9999, 0), last: isYmd(e.last) ? e.last : ''
+          };
+        });
+        var d = o.daily && o.daily[w] && typeof o.daily[w] === 'object' ? o.daily[w] : {};
+        out.daily[w] = { date: isYmd(d.date) ? d.date : '', n: clampInt(d.n, 0, 999, 0) };
+        var qz = o.quiz && o.quiz[w] && typeof o.quiz[w] === 'object' ? o.quiz[w] : {};
+        var qn = clampInt(qz.n, 0, 99999, 0);
+        out.quiz[w] = { n: qn, ok: clampInt(qz.ok, 0, qn, 0) };
+        var mk = Array.isArray(o.mocks && o.mocks[w]) ? o.mocks[w] : [];
+        out.mocks[w] = mk.slice(0, 40).filter(function (x) {
+          return x && isYmd(x.d) && (x.level === 'N1' || x.level === 'N2');
+        }).map(function (x) {
+          return {
+            id: str(x.id) || uid(), d: x.d, level: x.level,
+            lang: clampInt(x.lang, 0, 60, 0), read: clampInt(x.read, 0, 60, 0), listen: clampInt(x.listen, 0, 60, 0)
+          };
+        });
+      });
+      var chk = o.check && typeof o.check === 'object' ? o.check : {};
+      Object.keys(chk).forEach(function (k) { if (/^[a-z]{1,12}$/.test(k) && chk[k]) out.check[k] = 1; });
+      return out;
+    }
+    /* v1.9.1 · JSON 가져오기: 현재 기기 기록과 백업의 JLPT 학습 기록을 안전하게 합친다 */
+    function mergeJlptStore(baseRaw, incRaw) {
+      var a = normalizeJlptStore(baseRaw);
+      var b = normalizeJlptStore(incRaw);
+      ['a', 'b'].forEach(function (w) {
+        Object.keys(b.srs[w]).forEach(function (id) {
+          var cur = a.srs[w][id], nxt = b.srs[w][id];
+          if (!cur || nxt.seen > cur.seen || (nxt.seen === cur.seen && nxt.last >= cur.last)) a.srs[w][id] = nxt;
+        });
+        var ad = a.daily[w], bd = b.daily[w];
+        if (bd.date > ad.date || (bd.date === ad.date && bd.n > ad.n)) a.daily[w] = bd;
+        var qn = Math.max(a.quiz[w].n, b.quiz[w].n);
+        a.quiz[w] = { n: qn, ok: Math.min(qn, Math.max(a.quiz[w].ok, b.quiz[w].ok)) };
+        var byId = {};
+        a.mocks[w].concat(b.mocks[w]).forEach(function (m) { byId[m.id] = m; });
+        a.mocks[w] = Object.keys(byId).map(function (k) { return byId[k]; })
+          .sort(function (x, y) { return x.d < y.d ? 1 : x.d > y.d ? -1 : 0; }).slice(0, 40);
+      });
+      Object.keys(b.check).forEach(function (k) { if (b.check[k]) a.check[k] = 1; });
+      a.v = 1;
+      return a;
+    }
+
     return {
       DAY: DAY, WD: WD, WHO: WHO, TRACKS: TRACKS, WORK_TYPES: WORK_TYPES,
       DEF_NAMES: DEF_NAMES, DEF_FOCUS: DEF_FOCUS, DEF_DD: DEF_DD, LIMITS: LIMITS, SPECIES: SPECIES,
       pad: pad, isYmd: isYmd, toNum: toNum, fromNum: fromNum, addDays: addDays,
-      diffDays: diffDays, weekday: weekday, todayYmd: todayYmd, clampInt: clampInt,
+      diffDays: diffDays, weekday: weekday, todayYmd: todayYmd, kstYmd: kstYmd, clampInt: clampInt,
       sum: sum, uid: uid, str: str, cleanIcon: cleanIcon, inList: inList, isWho: isWho, isTrack: isTrack, pct: pct,
       emptyState: emptyState, normalize: normalize, apply: apply,
       dayOf: dayOf, dayScore: dayScore, todayScores: todayScores, streak: streak,
@@ -2747,6 +2859,7 @@
       usage: usage, hashPin: hashPin, shouldRelock: shouldRelock, RELOCK_MS: RELOCK_MS,
       cleanUrl: cleanUrl, checkWebAppUrl: checkWebAppUrl, redactDiag: redactDiag, diagSummary: diagSummary,
       pickRandom: pickRandom, quizQuestion: quizQuestion,
+      normalizeJlptStore: normalizeJlptStore, mergeJlptStore: mergeJlptStore,
       JLPT_DAILY_NEW: JLPT_DAILY_NEW, JLPT_SET_SIZE: JLPT_SET_SIZE,
       srsNext: srsNext, srsDueIds: srsDueIds, jlptQueue: jlptQueue,
       jlptMockResult: jlptMockResult, jlptQuizQuestion: jlptQuizQuestion
@@ -2763,7 +2876,8 @@
   var LS_HOME = 'letsgo.home.v1';
   var LS_UI = 'letsgo.ui.v1';   /* v1.5.0: 기기에만 두는 가벼운 사용성 상태(동기화·DB 필드 아님) */
   var LS_JLPT = 'letsgo.jlpt.v1'; /* v1.6.0: JLPT SRS·모의점수·체크리스트 — 기기 로컬 전용(서버 스키마 무변경) */
-  var DEFAULT_CFG = { url: '', token: '', pinHash: '', salt: '', remember: false, theme: 'auto', pinSet: false };
+  /* v1.9.1: 기본 ON — '이 기기에서 기억'을 켜야 오프라인에서도 PIN 잠금을 풀고 기기 기록으로 열 수 있다 */
+  var DEFAULT_CFG = { url: '', token: '', pinHash: '', salt: '', remember: true, theme: 'auto', pinSet: false };
 
   var S = {
     state: Core.emptyState(),
@@ -2818,6 +2932,7 @@
     hiddenAt: 0,
     lockUntil: 0,
     lastSync: 0,
+    renderedDay: '',     /* v1.9.1: 마지막으로 render() 한 KST 날짜 — 자정·복귀 시 날짜가 바뀌면 자동으로 다시 그린다 */
     tick: 0
   };
 
@@ -2949,6 +3064,14 @@
     setTimeout(function () { if (t.textContent === msg) t.className = 'toast'; }, ms || 2400);
   }
   function errToast(msg) { toast(msg, 4200); }
+  /* v1.9.1: 저장 실패를 조용히 삼키지 않는다 — 콘솔 경고 + 사용자 토스트 1회 */
+  var storageWarned = false;
+  function storageFail(key, e) {
+    try { if (typeof console !== 'undefined' && console.warn) console.warn('레츠고 저장 실패: ' + key, e); } catch (e0) {}
+    if (storageWarned) return;
+    storageWarned = true;
+    toast('이 기기 저장공간이 부족해 기록을 저장하지 못했어요 · 설정에서 JSON 내보내기 후 정리해 주세요', 4200);
+  }
 
   /* ---------- 설정 저장 ---------- */
   function loadCfg() {
@@ -2959,7 +3082,7 @@
     delete cfg.pin;
     return cfg;
   }
-  function saveCfg() { try { localStorage.setItem(LS_CFG, JSON.stringify(S.cfg)); } catch (e) {} }
+  function saveCfg() { try { localStorage.setItem(LS_CFG, JSON.stringify(S.cfg)); } catch (e) { storageFail(LS_CFG, e); } }
   function loadLocalState() {
     try {
       var raw = localStorage.getItem(LS_STATE);
@@ -2967,12 +3090,12 @@
     } catch (e) {}
     return Core.emptyState();
   }
-  function saveLocalState() { try { localStorage.setItem(LS_STATE, JSON.stringify(S.state)); } catch (e) {} }
+  function saveLocalState() { try { localStorage.setItem(LS_STATE, JSON.stringify(S.state)); } catch (e) { storageFail(LS_STATE, e); } }
   function loadPending() {
     var arr = safeJson(localStorage.getItem(LS_PENDING) || '[]', []);
     S.pending = Array.isArray(arr) ? arr.filter(function (o) { return o && o.action; }) : [];
   }
-  function savePending() { try { localStorage.setItem(LS_PENDING, JSON.stringify(S.pending)); } catch (e) {} }
+  function savePending() { try { localStorage.setItem(LS_PENDING, JSON.stringify(S.pending)); } catch (e) { storageFail(LS_PENDING, e); } }
 
   /* 홈트 루틴 입력은 오늘 것을 이 기기에만 잠시 둔다 (서버 상태에는 완료 기록만 들어감) */
   function loadHome() {
@@ -2997,7 +3120,7 @@
       };
     });
   }
-  function saveHome() { try { localStorage.setItem(LS_HOME, JSON.stringify(S.homes)); } catch (e) {} }
+  function saveHome() { try { localStorage.setItem(LS_HOME, JSON.stringify(S.homes)); } catch (e) { storageFail(LS_HOME, e); } }
 
   /* v1.5.0: 기기에만 두는 가벼운 사용성 상태(동기화·DB 필드 아님)
    * 마지막으로 보던 어학 탭/필터/카드 위치 · 지난 홈트 세트·횟수 · 조주 헷갈림 표시 */
@@ -3046,58 +3169,18 @@
         langTrack: S.langTrack, opFilter: S.opFilter, opTopic: S.opTopic,
         deckIdx: idx, lastHome: S.ui.lastHome, cockFlags: S.ui.cockFlags
       }));
-    } catch (e) {}
+    } catch (e) { storageFail(LS_UI, e); }
   }
 
   /* v1.6.0 · JLPT 로컬 저장(letsgo.jlpt.v1): SRS·오늘 신규 수·퀴즈 통계·모의점수·체크리스트
    * 서버 state 에는 아무 키도 추가하지 않는다(기존 스키마·100KB 안전선 그대로). */
-  function emptyJlptStore() {
-    return {
-      v: 1,
-      srs: { a: {}, b: {} },
-      daily: { a: { date: '', n: 0 }, b: { date: '', n: 0 } },
-      quiz: { a: { n: 0, ok: 0 }, b: { n: 0, ok: 0 } },
-      mocks: { a: [], b: [] },
-      check: {}
-    };
-  }
+  function emptyJlptStore() { return Core.normalizeJlptStore(null); }
   function loadJlpt() {
-    var o = safeJson(localStorage.getItem(LS_JLPT) || '{}', {});
-    var st = emptyJlptStore();
-    if (o && typeof o === 'object' && !Array.isArray(o)) {
-      ['a', 'b'].forEach(function (w) {
-        var srs = o.srs && o.srs[w] && typeof o.srs[w] === 'object' ? o.srs[w] : {};
-        Object.keys(srs).forEach(function (id) {
-          if (!/^jl\d{1,3}$/.test(id)) return;
-          var e = srs[id] || {};
-          st.srs[w][id] = {
-            box: Core.clampInt(e.box, 0, 4, 0), due: Core.isYmd(e.due) ? e.due : '',
-            seen: Core.clampInt(e.seen, 0, 9999, 0), ok: Core.clampInt(e.ok, 0, 9999, 0),
-            ng: Core.clampInt(e.ng, 0, 9999, 0), last: Core.isYmd(e.last) ? e.last : ''
-          };
-        });
-        var d = o.daily && o.daily[w] && typeof o.daily[w] === 'object' ? o.daily[w] : {};
-        st.daily[w] = { date: Core.isYmd(d.date) ? d.date : '', n: Core.clampInt(d.n, 0, 999, 0) };
-        var qz = o.quiz && o.quiz[w] && typeof o.quiz[w] === 'object' ? o.quiz[w] : {};
-        var qn = Core.clampInt(qz.n, 0, 99999, 0);
-        st.quiz[w] = { n: qn, ok: Core.clampInt(qz.ok, 0, qn, 0) };
-        var mk = Array.isArray(o.mocks && o.mocks[w]) ? o.mocks[w] : [];
-        st.mocks[w] = mk.slice(0, 40).filter(function (x) {
-          return x && Core.isYmd(x.d) && (x.level === 'N1' || x.level === 'N2');
-        }).map(function (x) {
-          return {
-            id: Core.str(x.id) || Core.uid(), d: x.d, level: x.level,
-            lang: Core.clampInt(x.lang, 0, 60, 0), read: Core.clampInt(x.read, 0, 60, 0), listen: Core.clampInt(x.listen, 0, 60, 0)
-          };
-        });
-      });
-      var chk = o.check && typeof o.check === 'object' ? o.check : {};
-      Object.keys(chk).forEach(function (k) { if (/^[a-z]{1,12}$/.test(k) && chk[k]) st.check[k] = 1; });
-    }
-    S.jlptStore = st;
+    /* v1.9.1: 4자리 문항 id(jl1000~jl1500)까지 보존 — Core.normalizeJlptStore 로 정규화한다 */
+    S.jlptStore = Core.normalizeJlptStore(safeJson(localStorage.getItem(LS_JLPT) || '{}', {}));
   }
   function saveJlpt() {
-    try { localStorage.setItem(LS_JLPT, JSON.stringify(S.jlptStore || emptyJlptStore())); } catch (e) {}
+    try { localStorage.setItem(LS_JLPT, JSON.stringify(S.jlptStore || emptyJlptStore())); } catch (e) { storageFail(LS_JLPT, e); }
   }
   function jlptStoreNow() {
     if (!S.jlptStore) loadJlpt();
@@ -3107,6 +3190,7 @@
   /* ---------- 서버 통신 (PIN·토큰 모두 POST 본문으로만 보낸다. 주소에 인증 정보 없음) ---------- */
   function trimUrl(u) { return Core.cleanUrl(u); }
   function urlErrText(code) {
+    if (code === 'bad_host') return 'Google Apps Script 주소(script.google.com)만 연결할 수 있어요';
     if (code === 'dev') return '끝이 /exec인지 확인해 주세요 · /dev 는 테스트용 주소예요';
     if (code === 'typo_exec') return '끝이 /exec인지 확인해 주세요 · /exec 끝 철자를 확인해 주세요';
     if (code === 'not_exec') return '끝이 /exec인지 확인해 주세요';
@@ -3204,8 +3288,14 @@
 
   function absorb(res) {
     if (res && res.state) {
-      S.state = Core.normalize(res.state);
-      saveLocalState();
+      /* v1.9.1(G1): 오프라인에 쌓아 둔 변경(S.pending)이 있으면 서버 상태로 덮어쓰지 않고 그 위에 다시 얹는다.
+       * flush() 성공 경로와 같은 규칙 — 덮어쓴 뒤 flush 하면 오프라인 기록이 영구 유실된다. */
+      if (S.pending.length) {
+        rebase(res.state);
+      } else {
+        S.state = Core.normalize(res.state);
+        saveLocalState();
+      }
     }
     if (res && res.pin_set !== undefined) {
       S.pinSet = !!res.pin_set;
@@ -3463,7 +3553,9 @@
   function setSync(text, kind) {
     var line = $('syncLine'), dot = $('syncDot');
     if (!line || !dot) return;
-    line.textContent = text;
+    /* v1.9.1: 오프라인 대기 중인 변경 건수를 상태줄에 함께 보여 준다 */
+    var pendingNote = (S.pending && S.pending.length) ? ' · 대기 ' + S.pending.length + '건' : '';
+    line.textContent = text + pendingNote;
     dot.className = 'dot-status' + (kind ? ' ' + kind : '');
     updateChrome();
   }
@@ -3600,6 +3692,8 @@
   /* ---------- 타이머 (전역 1개) ---------- */
   function tick() {
     var now = Date.now();
+    /* v1.9.1(Y2): 앱을 열어 둔 채 자정을 넘기면 날짜가 바뀐 것을 감지해 바로 다시 그린다 */
+    rerenderIfDayChanged();
     /* 25초 자동 동기화 (앱이 열려 있고, 올릴 변경이 없을 때만) */
     if (S.cloud && S.unlocked && !S.pending.length && !S.flushing && !S.setupRequired && S.lastSync && now - S.lastSync > 25000) {
       S.lastSync = now;
@@ -3687,11 +3781,21 @@
     var s = Math.max(0, Math.ceil(Number(sec) || 0));
     return Math.floor(s / 60) + ':' + Core.pad(s % 60);
   }
-  /* 00:00 → 00:60 (60초에서 멈추는 카운트업 표시) */
+  /* 00:00 → 01:00 (60초에서 멈추는 카운트업 표시) */
   function fmtSec60(sec) {
     var s = Math.max(0, Math.min(60, Math.floor(Number(sec) || 0)));
-    if (s === 60) return '00:60';
     return Core.pad(Math.floor(s / 60)) + ':' + Core.pad(s % 60);
+  }
+
+  /* v1.9.1(Y2·H4): KST 날짜가 바뀌면(자정 통과·백그라운드 복귀) 다시 그린다 — 체험 모드·오프라인 대기 중에도 실행 */
+  function rerenderIfDayChanged() {
+    var td = Core.todayYmd();
+    if (S.renderedDay && S.renderedDay !== td) {
+      loadHome();
+      render();
+      return true;
+    }
+    return false;
   }
 
   /* ==========================================================================
@@ -3701,6 +3805,8 @@
     var v = $('view');
     if (!v) return;
     if (!S.pinSet) S.unlocked = true;
+    var today = Core.todayYmd();
+    S.renderedDay = today; /* v1.9.1: 마지막으로 그린 KST 날짜 — 자정·복귀 감지 기준 */
     clear(v);
     var title = $('appTitle');
     if (title) title.textContent = S.state.settings.appName;
@@ -3712,7 +3818,6 @@
       ]));
       return;
     }
-    var today = Core.todayYmd();
     if (S.tab === 'today') renderToday(v, today);
     else if (S.tab === 'opic') renderLang(v, today);
     else if (S.tab === 'cert') renderCert(v, today);
@@ -3763,6 +3868,7 @@
     S.jlptLevel = jlptDefaultLevel(v);
     S.jlptMockLevel = S.jlptLevel;
     S.jlptSet = 0; S.jlptSess = null; S.jlptQuiz = null;
+    var djl = S.decks['jlpt']; if (djl) { djl.open = false; djl.pick = null; }
     S.jlptTimer.level = S.jlptLevel; S.jlptTimer.running = false; S.jlptTimer.done = false;
     S.jlptTimer.remain = (typeof jlptTotalSec === 'function' ? jlptTotalSec(S.jlptLevel, S.jlptTimer.part) : 0);
     S.jlptTimer.endAt = 0;
@@ -3810,9 +3916,25 @@
     ]);
     return svg;
   }
+  /* v1.9.1(H1): 전산회계 1급 130회(2027-01-30) 원서접수 기간(2027-01-01~01-08 18:00) 알림 띠 */
+  var ACCT130_REG_FROM = '2027-01-01', ACCT130_REG_TO = '2027-01-08';
+  function acctRegBanner(today) {
+    if (today < ACCT130_REG_FROM || today > ACCT130_REG_TO) return null;
+    var f = S.state.settings.focus[S.who] || [];
+    if (S.who !== 'a' && !Core.inList('acct', f)) return null;
+    return el('div', { cls: 'reg-banner', id: 'acctRegBanner', attrs: { role: 'status' } }, [
+      el('span', { cls: 'rb-ic', attrs: { 'aria-hidden': 'true' } }, [icon('clock', 18)]),
+      el('div', { cls: 'grow' }, [
+        el('div', { cls: 'rb-t', text: '전산회계 1급 130회 접수 · 01.08(금) 18:00 마감' }),
+        el('div', { cls: 'rb-s', text: '접수 2027.01.01~01.08 · 시험 1.30(토) · 한국세무사회' })
+      ])
+    ]);
+  }
   function renderToday(v, today) {
     var box = el('div', { cls: 'stack' });
     box.appendChild(whoSeg());
+    var rb0 = acctRegBanner(today);
+    if (rb0) box.appendChild(rb0);
 
     var s = S.state;
     var score = Core.dayScore(s, S.who, today);
@@ -3873,7 +3995,7 @@
         el('div', { cls: 'av', text: whoIcon(c.from) }),
         el('div', { cls: 'grow' }, [
           el('div', { cls: 'tx', text: c.text }),
-          el('div', { cls: 'mt', text: nameOf(c.from) + ' · ' + Core.str(c.created_at).slice(5, 10).replace('-', '/') })
+          el('div', { cls: 'mt', text: nameOf(c.from) + ' · ' + (Core.kstYmd(c.created_at) || Core.str(c.created_at)).slice(5, 10).replace('-', '/') })
         ]),
         el('button', { cls: 'x', text: '✕', attrs: { type: 'button', 'aria-label': '응원 삭제' }, on: { click: function () { mutate('cheer_del', { id: c.id, today: today }); } } })
       ]));
@@ -4460,7 +4582,7 @@
       mutate('settings', { homeLevel: patch, today: today });
     }));
 
-    kids.push(el('p', { cls: 'tiny muted', attrs: { style: 'margin-top:8px' }, text: Core.homeMinutes(r, lv) + '분 루틴 · ' + r.level }));
+    kids.push(el('p', { cls: 'tiny muted', attrs: { style: 'margin-top:8px' }, text: Core.homeMinutes(r, lv) + '분 루틴 · Lv.' + lv + ' ' + ({ 1: '입문', 2: '익숙', 3: '탄탄' }[lv] || '입문') + ' · 초보용 기본 동작' }));
     if (hint.level) {
       kids.push(el('p', { cls: 'tiny', attrs: { style: 'margin-top:4px;color:var(--emInk);font-weight:750' }, text: '홈트 ' + hint.total + '회가 쌓였어요 · Lv.' + hint.level + ' 도전해 볼까요?' }));
     }
@@ -4546,7 +4668,7 @@
     kids.push(list);
 
     kids.push(el('div', { cls: 'row between', attrs: { style: 'margin-top:10px' } }, [
-      el('span', { cls: 'small', attrs: { style: 'font-weight:800' }, text: '완료 ' + cnt.done + '/' + cnt.total + '동작 · ' + cnt.sets + '세트' }),
+      el('span', { cls: 'small', attrs: { style: 'font-weight:800' }, text: '완료 ' + cnt.done + '/' + cnt.total + ' 동작 · ' + cnt.sets + '세트' }),
       el('span', { cls: 'tiny muted', text: '누적 홈트 ' + done + '회' })
     ]));
     kids.push(el('div', { attrs: { style: 'margin-top:8px' } }, [
@@ -4775,7 +4897,7 @@
     return cardEl('IH 만능 스크립트·롤플레이', el('span', { cls: 'right', text: epN + '틀 · ' + rpN + '패턴' }), kids, null, 'book');
   }
 
-  /* ---------- 60초 스피킹 타이머 (v1.3.3) — 00:00 → 00:60, 40초부터 IH 권장 분량 ---------- */
+  /* ---------- 60초 스피킹 타이머 (v1.3.3) — 00:00 → 01:00, 40초부터 IH 권장 분량 ---------- */
   function resetOpTimer() {
     S.opTimer = { running: false, startAt: 0, elapsed: 0, done: false, hit: false };
   }
@@ -5327,12 +5449,16 @@
       ]),
       el('span', { cls: 'dday', text: ddText })
     ]));
+    /* v1.9.1(H8): 조주기능사 기본 D-day(3.13)는 실기 시행 기간 첫날 — 수험표 배정일로 바꾸도록 안내 */
+    if (cur === 'joju') {
+      box.appendChild(el('p', { cls: 'tiny muted', id: 'jojuDdayNote', attrs: { style: 'margin:-2px 4px 0' }, text: '2027.03.13은 1회 실기 시행 기간(3.13~3.31) 첫날이에요. 실제 시험일은 수험표 배정일로 변경 권장 · 1회 실기 접수 2.2~2.5' }));
+    }
 
     if (cur === 'fire') box.appendChild(fireView(today));
     else if (cur === 'acct') box.appendChild(acctView(today));
     else box.appendChild(jojuView(today));
 
-    box.appendChild(acc('2026-12-18 확인 · 전체 시험 일정', DATA.exams.map(function (r) {
+    box.appendChild(acc('2026-12-28 확인 · 전체 시험 일정', DATA.exams.map(function (r) {
       return el('div', { cls: 'trow' }, [
         el('div', { cls: 'k', text: r[0] }),
         el('div', { cls: 'v', text: r[2] })
@@ -5422,7 +5548,7 @@
     /* 원탭 딥링크: 그 영역·현재 레벨 학습 탭으로 이동 + 영역 필터 적용 */
     S.jlptCat = cat; S.jlptSet = 0; S.jlptSub = 'study'; S.jlptSess = null; S.jlptQuiz = null;
     S.tab = 'opic'; S.langTrack = 'jlpt';
-    var st = S.decks['jlpt']; if (st) { st.idx = 0; st.open = false; }
+    var st = S.decks['jlpt']; if (st) { st.idx = 0; st.open = false; st.pick = null; }
     render();
     try { if (typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0); } catch (e) {}
   }
@@ -5572,6 +5698,7 @@
         trow('구성', ex.form),
         trow('합격기준', ex.pass),
         trow('응시료', ex.fee),
+        ex.reg ? trow('원서접수', ex.reg) : null,
         trow('2027 일정', ex.sched)
       ]),
       el('p', { cls: 'tiny', style: 'margin-top:6px', text: 'TIP · ' + ex.note })
@@ -5582,26 +5709,34 @@
     return wrap;
   }
 
+  /* v1.9.1(R2): JLPT D-day 는 설정의 시험일(settings.dd[who].jlpt)을 따른다 — 없으면 파트너 기본값(DEF_DD) */
+  function jlptDdayYmd() {
+    var dd = S.state.settings.dd && S.state.settings.dd[S.who];
+    return (dd && Core.isYmd(dd.jlpt)) ? dd.jlpt : ((Core.DEF_DD[S.who] && Core.DEF_DD[S.who].jlpt) || '2027-07-04');
+  }
   function jlptView(today) {
     var wrap = el('div', { cls: 'stack' });
     /* v1.5.1: 하드코딩된 '파트너 A/B' 대신 설정의 프로필 이름을 그대로 따른다 */
     wrap.appendChild(chipRow([{ v: 'N1', label: 'N1 · ' + nameOf('a') }, { v: 'N2', label: 'N2 · ' + nameOf('b') }], S.jlptLevel, function (v) {
       S.jlptLevel = v; S.jlptMockLevel = v; S.jlptSet = 0; S.jlptSess = null; S.jlptQuiz = null;
-      var st = S.decks['jlpt']; if (st) { st.idx = 0; st.open = false; }
+      var st = S.decks['jlpt']; if (st) { st.idx = 0; st.open = false; st.pick = null; }
       S.jlptTimer.level = v; S.jlptTimer.running = false; S.jlptTimer.done = false;
       S.jlptTimer.remain = jlptTotalSec(v, S.jlptTimer.part); S.jlptTimer.endAt = 0;
       render();
     }));
+    /* v1.9.1: 레벨 칩은 보는 레벨만 바꾼다(파트너 전환 아님)는 안내 */
+    wrap.appendChild(el('p', { cls: 'tiny muted', id: 'jlptLevelNote', attrs: { style: 'margin:-2px 4px 0' }, text: 'N1·N2 칩은 보는 레벨만 바꿔요 (파트너 전환 아님)' }));
     var ruleNow = (DATA.jlptRule && DATA.jlptRule[S.jlptLevel]) || { pass: 90, lang: 105, listen: 50 };
     /* v1.9.0: 대형 시험 정보 카드를 자격증 탭과 같은 컴팩트 목표 띠(goal-strip)로 바꾸고,
-     * 상세 시험 정보·접수·일정 아코디언은 '실전 도구' 탭 끝으로 옮겼다. */
+     * 상세 시험 정보·접수·일정 아코디언은 '실전 도구' 탭 끝으로 옮겼다.
+     * v1.9.1(R2): D-day 는 설정 시험일(settings.dd[who].jlpt)을 읽고, 2027 일정은 예상값임을 밝힌다. */
     wrap.appendChild(el('div', { cls: 'goal-strip' }, [
       el('div', { cls: 'gs-ic', attrs: { 'aria-hidden': 'true' } }, [icon('cap', 19)]),
       el('div', { cls: 'grow' }, [
         el('div', { cls: 'gd', attrs: { style: 'color:var(--ink);font-weight:750;font-size:13.5px' }, text: 'JLPT ' + S.jlptLevel + ' · 합격 ' + ruleNow.pass + '점↑' }),
         el('div', { cls: 'gd', text: '각 19점↑ · ' + ruleNow.lang + '+' + ruleNow.listen + '분' })
       ]),
-      el('span', { cls: 'dday', text: ddayText('2027-07-04') })
+      el('span', { cls: 'dday', id: 'jlptGoalDday', text: ddayText(jlptDdayYmd()) + ' (예상)' })
     ]));
     wrap.appendChild(segRow([
       { v: 'study', label: '학습', ic: 'cards' },
@@ -5614,18 +5749,20 @@
 
   /* 상세 시험 정보·접수·2027 일정 — 옛 JLPT 상단 카드에서 '실전 도구' 탭 끝으로 이동 (v1.9.0) */
   function jlptExamAcc() {
-    return acc('시험 정보 · 접수 · 2027 일정 (' + ddayText('2027-07-04') + ')', [
+    var ddy = jlptDdayYmd();
+    return acc('시험 정보 · 접수 · 2027 일정 (' + ddayText(ddy) + ' · 예상)', [
       el('div', { cls: 'tbody' }, [
         trow('시험일', '2027 미발표 · 예상 7.4(일) / 12.5(일) — 7월·12월 첫째 일요일 규정'),
-        trow('접수', '예년 4월 초(1회) · 9월 초(2회), jlpt.or.kr / bsjlpt.or.kr'),
+        trow('접수', '예년 4월 초(1회) · 9월 초(2회), jlpt.or.kr(서울) / bsjlpt.or.kr(영남권) · 접수 첫날 오전 신청 권장'),
         trow('합격', S.jlptLevel === 'N1' ? '180점 만점 100점 이상 + 각 19점 이상' : '180점 만점 90점 이상 + 각 19점 이상'),
         trow('시간', 'N1 110분+청해 55분 · N2 105분+청해 50분 (오전)')
       ]),
       el('div', { cls: 'row wrap', attrs: { style: 'margin-top:8px' } }, [
         el('span', { cls: 'pill gold', text: '1회 7.4 예상 · ' + ddayText('2027-07-04') }),
-        el('span', { cls: 'pill', text: '2회 12.5 예상 · ' + ddayText('2027-12-05') })
+        el('span', { cls: 'pill', text: '2회 12.5 예상 · ' + ddayText('2027-12-05') }),
+        el('span', { cls: 'pill em', id: 'jlptExamDday', text: '내 시험일 ' + ddy.replace(/-/g, '.') + ' · ' + ddayText(ddy) + ' (예상)' })
       ]),
-      el('p', { cls: 'tiny muted', attrs: { style: 'margin-top:6px' }, text: '2027 일정은 시행위원회 공고 전이라 확정값이 아니에요. 공고가 나오면 앱의 D-day 를 바꿔 주세요.' })
+      el('p', { cls: 'tiny muted', attrs: { style: 'margin-top:6px' }, text: '2027 일정은 시행위원회 공고 전이라 확정값이 아니에요. 공고가 나오면 설정의 D-day 를 바꿔 주세요.' })
     ]);
   }
 
@@ -5709,7 +5846,7 @@
     var q = Core.jlptQueue(jlptStoreNow(), who, jlptBank(), S.jlptLevel, 'all', today, Core.JLPT_DAILY_NEW);
     var ids = q.due.concat(q.fresh);
     if (!ids.length) { toast('오늘 복습은 다 했어요 ✨'); return; }
-    S.jlptSess = { ids: ids, idx: 0, good: 0, again: 0, hard: 0, done: false, open: false };
+    S.jlptSess = { ids: ids, idx: 0, good: 0, again: 0, hard: 0, done: false, open: false, pick: null };
     S.jlptSub = 'study';
     S.jlptQuiz = null;
     render();
@@ -5723,6 +5860,7 @@
     else if (grade === 'hard') sess.hard++;
     else sess.again++;
     sess.open = false;
+    sess.pick = null;
     sess.idx++;
     if (grade === 'again' && sess.ids.length < 999) sess.ids.push(card.id);
     if (sess.idx >= sess.ids.length) sess.done = true;
@@ -5752,8 +5890,8 @@
     var idx = sess.idx + 1, total = sess.ids.length;
     var sub = card.level + ' · ' + jlptCatLabel(jlptCatOf(card)) + ' · ' + idx + '/' + total;
     var face = sess.open
-      ? jlptFaceBack(card, sub, function () { sess.open = false; render(); })
-      : jlptFaceFront(card, sub, function () { sess.open = true; render(); });
+      ? jlptFaceBack(card, sub, function () { sess.open = false; sess.pick = null; render(); }, sess.pick)
+      : jlptFaceFront(card, sub, function () { sess.open = true; render(); }, sess.pick, function (i) { sess.pick = i; sess.open = true; render(); });
     var kids = [
       el('div', { cls: 'jlpt-sess-head' }, [
         el('span', { cls: 'sess-lb', text: '오늘 복습 ' + idx + '/' + total }),
@@ -5783,13 +5921,24 @@
     return cardEl('오늘의 간격 반복(SRS)', el('span', { cls: 'right', text: '남은 ' + Math.max(0, sess.ids.length - sess.idx) + '개' }), kids, null, 'sparkles');
   }
 
-  /* ---------- 카드 앞/뒤 (한자·어휘·문법·독해 공통) ---------- */
-  function jlptFaceFront(card, sub, onOpen) {
+  /* ---------- 카드 앞/뒤 (한자·어휘·문법·독해 공통) ----------
+   * v1.9.1(M1): 독해는 앞면에 지문·질문·보기를 모두 보여 주고, 보기를 고르면 정답·해설이 열린다.
+   * (예전에는 지문만 보이고 선택 없이 자기채점해야 했다) */
+  function jlptFaceFront(card, sub, onOpen, pick, onPick) {
     var kids = [el('div', { cls: 'sub2', text: sub })];
     if (jlptCatOf(card) === 'reading') {
+      var hasPick = pick !== null && pick !== undefined;
       kids.push(el('div', { cls: 'passage', text: card.passage || card.jp || '' }));
+      kids.push(el('div', { cls: 'qline', attrs: { style: 'margin-top:10px' }, text: card.q }));
+      if (card.qKo) kids.push(el('div', { cls: 'qko', text: card.qKo }));
+      kids.push(el('div', { cls: 'read-opts', attrs: { style: 'margin-top:4px' } }, (card.opts || []).map(function (o, i) {
+        return el('button', {
+          cls: 'read-opt', attrs: { type: 'button', 'data-opt': String(i), 'aria-label': (i + 1) + '번 보기: ' + o },
+          on: { click: function (e) { stop(e); if (onPick) onPick(i); else onOpen(); } }
+        }, [el('span', { cls: 'ro-n', text: String(i + 1) }), el('span', { cls: 'ro-t', text: o })]);
+      })));
       kids.push(el('div', { cls: 'flash-foot' }, [
-        el('span', { cls: 'hint', text: '탭해서 질문·정답 보기' }),
+        el('span', { cls: 'hint', text: hasPick ? '보기 선택됨' : '보기를 고르면 정답·해설이 열려요' }),
         jlptSpeakBtn(card.passage || card.jp || '', '지문 듣기')
       ]));
     } else {
@@ -5807,14 +5956,26 @@
     }
     return el('div', { cls: 'flash', attrs: { role: 'button' }, on: { click: onOpen } }, kids);
   }
-  function jlptFaceBack(card, sub, onClose) {
+  function jlptFaceBack(card, sub, onClose, pick) {
     var kids = [el('div', { cls: 'sub2', text: sub })];
     if (jlptCatOf(card) === 'reading') {
+      var hasPick = pick !== null && pick !== undefined;
       kids.push(el('div', { cls: 'qline', text: card.q }));
       if (card.qKo) kids.push(el('div', { cls: 'qko', text: card.qKo }));
       kids.push(el('div', { cls: 'read-opts' }, (card.opts || []).map(function (o, i) {
-        return el('div', { cls: 'read-opt' + (i === card.ans ? ' correct' : ''), text: (i + 1) + '. ' + o });
+        var cls = 'read-opt';
+        if (i === card.ans) cls += ' correct';
+        else if (hasPick && i === pick) cls += ' wrong';
+        else if (hasPick) cls += ' dim';
+        return el('div', { cls: cls, attrs: { 'data-opt': String(i), 'data-correct': i === card.ans ? '1' : '0' } }, [
+          el('span', { cls: 'ro-n', text: String(i + 1) }),
+          el('span', { cls: 'ro-t', text: o })
+        ]);
       })));
+      if (hasPick) {
+        var ok = pick === card.ans;
+        kids.push(el('div', { cls: 'read-verdict ' + (ok ? 'ok' : 'ng'), text: ok ? '내 선택 ' + (pick + 1) + '번 · 정답이에요 ✓' : '내 선택 ' + (pick + 1) + '번 · 정답은 ' + (card.ans + 1) + '번' }));
+      }
       kids.push(el('div', { cls: 'ex jlpt-ex' }, [el('div', { cls: 'jlpt-ex-ko', text: '해석 · ' + card.ko })]));
       if (card.tip) kids.push(el('div', { cls: 'tip', text: '해설 · ' + card.tip }));
     } else {
@@ -5841,9 +6002,10 @@
     if (S.jlptSet >= sets) S.jlptSet = sets - 1;
     if (S.jlptSet < 0) S.jlptSet = 0;
     var setList = list.slice(S.jlptSet * Core.JLPT_SET_SIZE, (S.jlptSet + 1) * Core.JLPT_SET_SIZE);
-    var st = S.decks['jlpt'] || (S.decks['jlpt'] = { idx: 0, open: false });
+    var st = S.decks['jlpt'] || (S.decks['jlpt'] = { idx: 0, open: false, pick: null });
     if (st.idx >= setList.length) st.idx = 0;
     if (st.idx < 0) st.idx = 0;
+    if (st.pick === undefined) st.pick = null;
     return { list: list, sets: sets, setList: setList, st: st, card: setList[st.idx] || null };
   }
   function jlptNav(dir) {
@@ -5852,12 +6014,14 @@
     if (!n) return;
     info.st.idx = (info.st.idx + dir + n) % n;
     info.st.open = false;
+    info.st.pick = null;
     render();
   }
   function jlptBrowseGrade(card, grade) {
     var info = jlptStudyInfo();
     info.st.idx = (info.st.idx + 1) % Math.max(1, info.setList.length);
     info.st.open = false;
+    info.st.pick = null;
     jlptGrade(card, grade);
     render();
   }
@@ -5885,6 +6049,7 @@
     var info = jlptDeckInfo();
     if (!info) return false;
     info.st.open = !info.st.open;
+    if (!info.st.open) info.st.pick = null;
     render();
     return true;
   }
@@ -5905,8 +6070,8 @@
     var setPos = (st.idx + 1) + '/' + setList.length;
     var sub = card.level + ' · ' + jlptCatLabel(jlptCatOf(card)) + ' · ' + (S.jlptSet + 1) + '세트 ' + setPos;
     var face = st.open
-      ? jlptFaceBack(card, sub, function () { st.open = false; render(); })
-      : jlptFaceFront(card, sub, function () { st.open = true; render(); });
+      ? jlptFaceBack(card, sub, function () { st.open = false; st.pick = null; render(); }, st.pick)
+      : jlptFaceFront(card, sub, function () { st.open = true; render(); }, st.pick, function (i) { st.pick = i; st.open = true; render(); });
     var kids = [
       bar(Core.pct(doneCount, setList.length)),
       el('div', { attrs: { style: 'margin-top:10px' } }, [face])
@@ -6079,7 +6244,7 @@
     var filterKids = [];
     filterKids.push(chipRow(catItems, S.jlptCat, function (v) {
       S.jlptCat = v; S.jlptSet = 0;
-      var st = S.decks['jlpt']; if (st) { st.idx = 0; st.open = false; }
+      var st = S.decks['jlpt']; if (st) { st.idx = 0; st.open = false; st.pick = null; }
       render();
     }, 'wrap'));
     /* v1.9.0: 40세트 칩을 쏟아 놓던 자리를 셀렉트 하나로 바꿔 탐색 카드를 짧게 — 고른 세트만 카드 아래에 펼쳐진다 */
@@ -6093,7 +6258,7 @@
         cls: 'select compact', id: 'jlptSetSel', attrs: { 'aria-label': '문항 세트' },
         on: { change: function (e) {
           S.jlptSet = Math.max(0, Math.min(info.sets - 1, Number(e && e.target ? e.target.value : 0) || 0));
-          var st = S.decks['jlpt']; if (st) { st.idx = 0; st.open = false; }
+          var st = S.decks['jlpt']; if (st) { st.idx = 0; st.open = false; st.pick = null; }
           render();
         } }
       }, setOpts),
@@ -6347,7 +6512,8 @@
         el('div', { cls: 'sep' }),
         el('div', { cls: 'caption', text: '2027 기능사 일정' }),
         el('div', { cls: 'tbody' }, meta.sched.map(function (r) { return trow(r[0], r[1]); })),
-        el('p', { cls: 'tiny muted', attrs: { style: 'margin-top:6px' }, text: meta.note + ' 일정은 2027년도 국가기술자격검정 시행계획(공고 제2026-195호) 기준.' })
+        el('p', { cls: 'tiny', attrs: { style: 'margin-top:6px' }, text: 'D-day 기본값 2027.3.13은 1회 실기 시행기간(3.13~3.31) 첫날로 개인별 시험일과 다를 수 있어요 — 수험표 배정일로 변경 권장(1회 실기 접수 2.2~2.5).' }),
+        el('p', { cls: 'tiny muted', attrs: { style: 'margin-top:4px' }, text: meta.note + ' 일정은 2027년도 국가기술자격검정 시행계획(공고 제2026-195호) 기준.' })
       ])
     ], null, 'martini'));
 
@@ -6843,8 +7009,9 @@
     ]));
     pinKids.push(el('label', { cls: 'check-line', attrs: { style: 'margin-top:8px' } }, [
       rem,
-      el('span', { cls: 'small', text: '이 기기에서 기억 (다음에 PIN 없이 열기)' })
+      el('span', { cls: 'small', text: '이 기기에서 기억 (다음에 PIN 없이 열기 · 오프라인 학습에도 필요)' })
     ]));
+    pinKids.push(el('p', { cls: 'tiny muted', id: 'rememberNote', style: 'margin-top:4px', text: '끄면 오프라인일 때 PIN 잠금을 풀 수 없어요. 지하철처럼 연결이 끊기는 곳에서 공부하려면 켜 두세요. (기본값 켜짐)' }));
     pinKids.push(el('p', { cls: 'tiny muted', style: 'margin-top:6px', text: 'PIN·토큰은 POST 본문으로만 오가고 주소창에 남지 않아요. 5회 틀리면 5분 잠겨요. 처음 PIN은 관리자 코드로만 만들 수 있어요.' }));
     box.appendChild(cardEl('PIN 잠금', el('span', { cls: S.pinSet ? 'pill em' : 'pill', text: S.pinSet ? '설정됨' : '없음' }), pinKids, null, 'lock'));
 
@@ -6875,14 +7042,14 @@
     ], null, 'moon'));
 
     /* 정보 */
-    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.9.0' }), [
+    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.9.1' }), [
       el('div', { cls: 'tbody' }, [
-        trow('시험 정보', '2026-12-18 확인 · 응시 전 시행처 공고 재확인'),
+        trow('시험 정보', '2026-12-28 확인 · 응시 전 시행처 공고 재확인'),
         trow('개인정보', '코드에 실명·PIN·주소 없음 · 기본 이름 파트너 A/B'),
         trow('보안', 'PIN·토큰은 POST 본문으로만 · 첫 PIN은 관리자 코드 필요'),
         trow('저장', '이 기기(localStorage) + 연결 시 내 Apps Script'),
-        trow('JLPT 학습', 'SRS·모의점수·체크리스트는 기기 로컬(letsgo.jlpt.v1) · 문항 1,500개 · 오픽 표현 150개'),
-        trow('버전', 'v1.9.0 · 2026-12-22')
+        trow('JLPT 학습', 'SRS·모의점수·체크리스트는 기기 로컬(letsgo.jlpt.v1) · JSON 내보내기/가져오기에 포함 · 문항 1,500개 · 오픽 표현 150개'),
+        trow('버전', 'v1.9.1 · 2026-12-28')
       ])
     ], null, 'info'));
 
@@ -6941,7 +7108,8 @@
 
   function exportJson() {
     try {
-      var payload = JSON.stringify({ app: 'letsgo', version: 1, exported_at: new Date().toISOString(), state: S.state }, null, 2);
+      /* v1.9.1(R4): JLPT SRS·모의점수·체크리스트(letsgo.jlpt.v1)도 함께 백업한다 */
+      var payload = JSON.stringify({ app: 'letsgo', version: 1, exported_at: new Date().toISOString(), state: S.state, jlptStore: jlptStoreNow() }, null, 2);
       var blob = new Blob([payload], { type: 'application/json' });
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
@@ -6965,7 +7133,17 @@
       var st = data && data.state ? data.state : data;
       if (!st || typeof st !== 'object') { toast('JSON 파일을 읽지 못했어요'); return; }
       var ok = mutate('import_state', { state: st, today: Core.todayYmd() });
-      if (ok) toast('기록을 가져왔어요');
+      if (!ok) return;
+      /* v1.9.1(R4): 백업에 JLPT 학습 기록(letsgo.jlpt.v1)이 있으면 현재 기록과 안전하게 합친다.
+       * jlptStore 가 없는 예전 JSON 은 그대로 state 만 가져온다. */
+      var mergedJlpt = false;
+      if (data && data.jlptStore && typeof data.jlptStore === 'object' && !Array.isArray(data.jlptStore)) {
+        S.jlptStore = Core.mergeJlptStore(jlptStoreNow(), data.jlptStore);
+        saveJlpt();
+        mergedJlpt = true;
+        render();
+      }
+      toast(mergedJlpt ? '기록과 JLPT 학습 데이터를 가져왔어요' : '기록을 가져왔어요');
     };
     reader.readAsText(f);
   }
@@ -7055,6 +7233,8 @@
         if (document.hidden) { S.hiddenAt = Date.now(); return; }
         if (S.pinSet && S.unlocked && Core.shouldRelock(S.hiddenAt, Date.now())) showLock('다시 잠갔어요');
         S.hiddenAt = 0;
+        /* v1.9.1(H4): 밤에 닫아 둔 앱을 아침에 다시 열면 날짜가 바뀌었을 수 있다 — 체험 모드·대기 건과 무관하게 다시 그린다 */
+        rerenderIfDayChanged();
         if (S.cloud && S.unlocked && !S.pending.length) refresh();
       });
     }
@@ -7087,6 +7267,13 @@
     loadHome();
     loadUi();
     loadJlpt();
+    /* v1.9.1(H6): 기기 저장소 영구 보존을 조용히 요청한다(지원 브라우저에서만, 실패해도 무해) */
+    try {
+      if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.persist) {
+        var pp = navigator.storage.persist();
+        if (pp && pp.catch) pp.catch(function () {});
+      }
+    } catch (e) {}
     S.cloud = !!S.cfg.url;
     S.offline = navigator.onLine === false;
     var urlCheck = S.cloud ? Core.checkWebAppUrl(S.cfg.url) : null;

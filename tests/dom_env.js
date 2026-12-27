@@ -112,7 +112,11 @@ var URL = {
 };
 function Blob(parts, opts) { this.parts = parts || []; this.type = (opts && opts.type) || ''; }
 function FileReader() { this.result = ''; }
-FileReader.prototype.readAsText = function () { this.result = ''; if (this.onload) this.onload(); };
+FileReader.prototype.readAsText = function (f) {
+  /* v1.9.1: 테스트에서 가짜 파일 객체({__text})로 JSON 가져오기를 시험할 수 있게 한다 */
+  this.result = f && f.__text !== undefined ? f.__text : '';
+  if (this.onload) this.onload();
+};
 
 function setTimeout(fn, ms) { __timers.push({ fn: fn, ms: ms || 0 }); return __timers.length; }
 function clearTimeout() {}

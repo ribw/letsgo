@@ -53,10 +53,11 @@ var LIM = {
 var TRACKS = ['fire', 'acct', 'jlpt', 'joju'];
 var WORK_TYPES = ['수영', '러닝', '자전거', '홈트'];
 var DEF_NAMES = { a: '파트너 A', b: '파트너 B' };
-var DEF_FOCUS = { a: ['joju', 'fire'], b: ['acct', 'jlpt'] };
+/* v1.9.1: 확정 매핑 — A = 회계 자격증 + JLPT N1, B = 조주기능사 + 소방설비기사 실기 + JLPT N2(하반기) */
+var DEF_FOCUS = { a: ['acct', 'jlpt'], b: ['joju', 'fire'] };
 var DEF_DD = {
   a: { fire: '2027-04-18', joju: '2027-03-13', acct: '2027-01-30', jlpt: '2027-07-04' },
-  b: { fire: '2027-04-18', joju: '2027-03-13', acct: '2027-01-30', jlpt: '2027-07-04' }
+  b: { fire: '2027-04-18', joju: '2027-03-13', acct: '2027-01-30', jlpt: '2027-12-05' }
 };
 
 /* ==========================================================================
@@ -74,13 +75,22 @@ function doGet(e) {
 function doPost(e) {
   var result;
   try {
+    /* v1.9.1(S2): 인증 payload 는 POST 본문(e.postData.contents)으로만 받는다.
+     * 예전 e.parameter.data 폴백은 URL 쿼리로도 인증 정보가 흐를 수 있어 제거했다. */
     var raw = '';
-    if (e && e.postData && e.postData.contents) raw = e.postData.contents;
-    else if (e && e.parameter && e.parameter.data) raw = e.parameter.data;
+    if (e && e.postData && e.postData.contents) raw = String(e.postData.contents);
+    if (!raw) return out_({ ok: false, error: 'bad_request', message: 'POST 본문(JSON)이 필요합니다.' }, '');
     if (raw.length > MAX_POST_CHARS) return out_({ ok: false, error: 'payload_too_large', limit: MAX_POST_CHARS }, '');
 
-    var payload = raw ? JSON.parse(raw) : {};
-    if (!payload || typeof payload !== 'object') throw new Error('payload must be an object');
+    var payload;
+    try {
+      payload = JSON.parse(raw);
+    } catch (parseErr) {
+      return out_({ ok: false, error: 'bad_json', message: 'POST 본문이 올바른 JSON 이 아닙니다.' }, '');
+    }
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return out_({ ok: false, error: 'bad_request', message: 'POST 본문은 JSON 객체여야 합니다.' }, '');
+    }
 
     /* ---- 락 확보 (fail-closed) ---- */
     var lock = null;
