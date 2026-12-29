@@ -165,3 +165,135 @@ if (__CASE === 'pending') {
     eq(JSON.parse(localStorage.getItem('letsgo.pending.v1') || '[]').length, 1, 'pending 1건 저장');
   });
 }
+
+/* ==========================================================================
+ * v1.9.3 마무리 패치 회귀 테스트
+ * ========================================================================== */
+
+if (__CASE === 'lock1') {
+  t('v1.9.3 L1: \'지금 잠그기\' 플래그가 있으면 토큰이 있어도 PIN 화면을 먼저 보여 주고, 정상 PIN 해제 때 플래그를 지운다', function () {
+    eq(__els['lock'].hidden, false, 'boot 직후 PIN 잠금 화면(토큰이 있어도 우선)');
+    eq(localStorage.getItem('letsgo.locked.v1'), '1', '영구 잠금 플래그 유지');
+    var sent = [];
+    fetch = function (url, opt) {
+      var body = JSON.parse(opt.body);
+      sent.push(body);
+      if (body.action === 'auth') return resolvedSP(okResponse({ ok: true, pin_set: true, state: { rev: 1 }, rev: 1 }));
+      if (body.action === 'get_state') return resolvedSP(okResponse({ ok: true, pin_set: true, rev: 1, state: { rev: 1 } }));
+      return resolvedSP(okResponse({ ok: true }));
+    };
+    var pad = __els['lockPad'].children;
+    ['1', '2', '3', '4'].forEach(function (d) {
+      pad.filter(function (x) { return x.textContent === d; })[0].click();
+    });
+    eq(__els['lock'].hidden, true, 'PIN 해제 후 잠금 화면 닫힘');
+    eq(localStorage.getItem('letsgo.locked.v1'), null, '정상 PIN 해제 시 영구 잠금 플래그 삭제');
+    var auth = sent.filter(function (b) { return b.action === 'auth'; })[0];
+    yes(!!auth && auth.pin === '1234', 'PIN 1234 서버 확인 요청');
+  });
+}
+
+if (__CASE === 'lock2') {
+  t('v1.9.3 L2: 플래그가 없으면 기존처럼 토큰으로 열리고, \'지금 잠그기\'를 누르면 letsgo.locked.v1 이 저장된다', function () {
+    eq(__els['lock'].hidden, true, '플래그 없음 → 저장된 토큰으로 바로 열림(기존 동작 보존)');
+    eq(localStorage.getItem('letsgo.locked.v1'), null, '처음에는 잠금 플래그 없음');
+    __els['tabSet'].click();
+    clickBtn('지금 잠그기', true);
+    eq(__els['lock'].hidden, false, '지금 잠그기 → 잠금 화면');
+    eq(localStorage.getItem('letsgo.locked.v1'), '1', 'letsgo.locked.v1 저장');
+  });
+}
+
+if (__CASE === 'lock3') {
+  t('v1.9.3 L3: 백그라운드 3분 뒤 자동 재잠금도 영구 잠금 플래그를 남긴다', function () {
+    eq(__els['lock'].hidden, true, 'boot 직후 열림');
+    eq(localStorage.getItem('letsgo.locked.v1'), null, '플래그 없음');
+    document.hidden = true; __docEv['visibilitychange'].forEach(function (f) { f(); });
+    __now += 4 * 60 * 1000;
+    document.hidden = false; __docEv['visibilitychange'].forEach(function (f) { f(); });
+    eq(__els['lock'].hidden, false, '4분 뒤 복귀 → 재잠금');
+    eq(localStorage.getItem('letsgo.locked.v1'), '1', '자동 재잠금도 플래그 저장');
+  });
+}
+
+if (__CASE === 'install1') {
+  t('v1.9.3 I1: 안드로이드 첫 실행 한 줄 배너 — Chrome 메뉴 안내·닫기 기억·설정 카드 안내', function () {
+    eq(__els['installBanner'].hidden, false, '첫 실행 배너 표시');
+    yes(textOf(__els['installBannerText']).indexOf('홈 화면에 추가') >= 0 && textOf(__els['installBannerText']).indexOf('Chrome') >= 0, 'Android 안내 문구: ' + textOf(__els['installBannerText']));
+    eq(__els['installBannerGo'].hidden, true, 'beforeinstallprompt 전에는 추가 버튼 숨김');
+    __els['tabSet'].click();
+    var v = viewText();
+    yes(v.indexOf('홈 화면에 추가') >= 0 && v.indexOf('Chrome 오른쪽 위') >= 0 && v.indexOf('Safari 하단 공유 버튼 → 홈 화면에 추가') >= 0, '설정 카드에 Android·iPhone 안내');
+    __els['installBannerClose'].click();
+    eq(__els['installBanner'].hidden, true, '닫기 → 배너 숨김');
+    eq(localStorage.getItem('letsgo.install.v1'), '1', '닫기 기억(letsgo.install.v1)');
+  });
+}
+
+if (__CASE === 'install2') {
+  t('v1.9.3 I2: iOS 는 공유 → 홈 화면에 추가를 안내하고, beforeinstallprompt 가 오면 추가 버튼·설치 창을 연결한다', function () {
+    eq(__els['installBanner'].hidden, false, '배너 표시');
+    yes(textOf(__els['installBannerText']).indexOf('공유 → 홈 화면에 추가') >= 0, 'iOS 안내 문구: ' + textOf(__els['installBannerText']));
+    __els['tabSet'].click();
+    yes(viewText().indexOf('iPhone') >= 0 && viewText().indexOf('Safari 하단 공유 버튼 → 홈 화면에 추가') >= 0, '설정 카드 iPhone 안내');
+    var prompted = 0;
+    var evt = {
+      prevented: false, preventDefault: function () { evt.prevented = true; },
+      prompt: function () { prompted++; },
+      userChoice: { then: function (cb) { cb({ outcome: 'accepted' }); return { catch: function () {} }; }, catch: function () {} }
+    };
+    (__winEv['beforeinstallprompt'] || []).forEach(function (f) { f(evt); });
+    eq(evt.prevented, true, 'beforeinstallprompt preventDefault');
+    eq(__els['installBannerGo'].hidden, false, '배너 추가 버튼 표시');
+    var addBtn = buttons().filter(function (b) { return textOf(b).trim() === '홈 화면에 추가'; })[0];
+    yes(!!addBtn, '설정 카드에 홈 화면에 추가 버튼');
+    addBtn.click();
+    eq(prompted, 1, '설치 창 prompt() 호출');
+    eq(__els['installBanner'].hidden, true, '설치 수락 → 배너 숨김');
+  });
+}
+
+if (__CASE === 'install3') {
+  t('v1.9.3 I3: 이미 홈 화면(standalone)에서 열면 배너를 숨기고 설정에 설치됨으로 표시한다', function () {
+    eq(__els['installBanner'].hidden, true, 'standalone → 배너 숨김');
+    __els['tabSet'].click();
+    var v = viewText();
+    yes(v.indexOf('이미 홈 화면에서 앱처럼 열고 있어요') >= 0 && v.indexOf('설치됨') >= 0, '설정 카드 설치됨 표시');
+  });
+}
+
+if (__CASE === 'wake1') {
+  t('v1.9.3 W1: 홈트 타이머 시작 시 화면 잠금 요청(screen), 일시정지·숨김·종료 때 해제, 복귀 시 재요청', function () {
+    eq(window.__wl.req, 0, 'boot 직후에는 요청 없음');
+    __els['tabWork'].click();
+    clickBtn('타이머 시작', true);
+    eq(window.__wl.req, 1, '타이머 시작 → wakeLock.request 1회');
+    eq(window.__wl.type, 'screen', 'screen 잠금 요청');
+    __now += 5000;
+    clickBtn('일시정지', true);
+    eq(window.__wl.rel, 1, '일시정지 → 해제');
+    clickBtn('이어서', true);
+    eq(window.__wl.req, 2, '이어서 → 재요청');
+    document.hidden = true; __docEv['visibilitychange'].forEach(function (f) { f(); });
+    eq(window.__wl.rel, 2, '탭 숨김 → 해제');
+    document.hidden = false; __docEv['visibilitychange'].forEach(function (f) { f(); });
+    eq(window.__wl.req, 3, '탭 복귀(타이머 진행 중) → 재요청');
+    __now += 60 * 60 * 1000;
+    __runIntervals();
+    eq(window.__wl.rel, 3, '타이머 종료 → 해제');
+    eq(window.__wl.req, 3, '종료 뒤에는 새 요청 없음');
+    yes(__els['toast'].textContent.indexOf('홈트 타이머 종료') >= 0, '타이머 종료 안내');
+  });
+}
+
+if (__CASE === 'wake2') {
+  t('v1.9.3 W2: Wake Lock 미지원 브라우저에서도 타이머는 그대로 동작하고 오류가 없다', function () {
+    yes(!navigator.wakeLock, '테스트 환경에는 wakeLock 없음');
+    __els['tabWork'].click();
+    clickBtn('타이머 시작', true);
+    yes(!!__els['homeTimer'], '타이머 정상 표시');
+    __now += 5000;
+    clickBtn('일시정지', true);
+    yes(viewText().indexOf('이어서') >= 0, '일시정지 후 이어서 버튼');
+  });
+}

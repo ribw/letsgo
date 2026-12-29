@@ -202,7 +202,7 @@ all_ok &= report(collect(ctx3), "DOM")
 # ---------------------------------------------------------------------------
 # 4b. v1.9.1 재부팅·복구 회귀 (미리 심어 둔 localStorage 로 새로 부팅)
 # ---------------------------------------------------------------------------
-print("== 4b. v1.9.1 재부팅 회귀 테스트 ==")
+print("== 4b. 재부팅·복구 회귀 테스트(v1.9.1 · v1.9.3) ==")
 
 _TODAY_JS = "(function(){function p2(n){return n<10?'0'+n:''+n;}var d=new Date(Date.now()+9*3600*1000);return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate());})()"
 
@@ -230,6 +230,41 @@ RELOAD_SEEDS = {
   localStorage.setItem('letsgo.cfg.v1', JSON.stringify({url:'https://script.google.com/macros/s/FAKE123/exec', token:'tok1', pinHash:'abc', salt:'s1', remember:true, theme:'auto', pinSet:true}));
   localStorage.setItem('letsgo.state.v1', JSON.stringify({rev:1}));
 })();""",
+    # ---- v1.9.3: 영구 잠금 플래그·홈 화면 추가 안내·Screen Wake Lock ----
+    "lock1": """(function(){
+  localStorage.setItem('letsgo.cfg.v1', JSON.stringify({url:'https://script.google.com/macros/s/FAKE123/exec', token:'tok1', pinHash:'abc', salt:'s1', remember:true, theme:'auto', pinSet:true}));
+  localStorage.setItem('letsgo.state.v1', JSON.stringify({rev:1}));
+  localStorage.setItem('letsgo.locked.v1', '1');
+})();""",
+    "lock2": """(function(){
+  localStorage.setItem('letsgo.cfg.v1', JSON.stringify({url:'https://script.google.com/macros/s/FAKE123/exec', token:'tok1', pinHash:'abc', salt:'s1', remember:true, theme:'auto', pinSet:true}));
+  localStorage.setItem('letsgo.state.v1', JSON.stringify({rev:1}));
+})();""",
+    "lock3": """(function(){
+  localStorage.setItem('letsgo.cfg.v1', JSON.stringify({url:'https://script.google.com/macros/s/FAKE123/exec', token:'tok1', pinHash:'abc', salt:'s1', remember:true, theme:'auto', pinSet:true}));
+  localStorage.setItem('letsgo.state.v1', JSON.stringify({rev:1}));
+})();""",
+    "install1": """(function(){
+  navigator.userAgent = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
+})();""",
+    "install2": """(function(){
+  navigator.userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+})();""",
+    "install3": """(function(){
+  window.matchMedia = function (q) { return { matches: String(q || '').indexOf('standalone') >= 0 }; };
+})();""",
+    "wake1": """(function(){
+  var w = { req: 0, rel: 0, type: '', sent: null };
+  window.__wl = w;
+  navigator.wakeLock = { request: function (t) {
+    w.req++; w.type = t;
+    var s = { release: function () { w.rel++; } };
+    s.addEventListener = function () {};
+    w.sent = s;
+    return { then: function (cb) { cb(s); return { catch: function () {} }; }, catch: function () {} };
+  } };
+})();""",
+    "wake2": "",
 }
 
 for case, seed in RELOAD_SEEDS.items():
@@ -308,7 +343,7 @@ manifest = json.loads(read(ROOT / "manifest.json"))
 check(manifest["name"] == "레츠고!" and manifest["display"] == "standalone", "manifest 기본값")
 check(all("icon" in i["src"] for i in manifest["icons"]), "manifest 아이콘")
 sw = read(ROOT / "sw.js")
-check("letsgo-v1.9.2" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
+check("letsgo-v1.9.3" in sw and "./index.html" in sw, "서비스워커 캐시 버전·자산")
 check("./jlpt-bank.js" in sw, "서비스워커가 jlpt-bank.js 를 프리캐시한다")
 check("./opic-bank.js" in sw, "서비스워커가 opic-bank.js 를 프리캐시한다")
 check('<script src="./jlpt-bank.js"></script>' in HTML, "index.html 이 jlpt-bank.js 를 먼저 읽는다")
@@ -369,7 +404,7 @@ check('v1.5.0' in read(ROOT / "README.md"), "README v1.5.0 안내")
 # v1.5.1: JLPT 이름 동적 반영 · 후리가나(읽기)·예문 · ja-JP TTS · 겨울철 실내 운동 팁
 check('v1.5.1' in HTML, "앱 이력 v1.5.1 유지")
 check('v1.8.0' in HTML, "앱 이력 v1.8.0 유지")
-check('v1.9.0' in HTML and 'letsgo-v1.9.2' in sw, "앱 이력 v1.9.0 유지 · 캐시 버전 v1.9.2")
+check('v1.9.0' in HTML and 'letsgo-v1.9.3' in sw, "앱 이력 v1.9.0 유지 · 캐시 버전 v1.9.3")
 # v1.9.0: 오늘의 복습 원탭 · 파트너·레벨 기기 기억 · 퀴즈 오답 다시 볼 담기 · JLPT 헤더 컴팩트 + 세트 셀렉트 · 죽은 코드/CSS 정리
 check("function todayReviewNext" in HTML and "cls: 'tn-row'" in HTML and "text: '오늘의 복습'" in HTML and "btn('바로가기', 'soft sm tn-go'" in HTML, "v1.9.0 오늘의 복습 원탭 줄(다음 복습 하나)")
 check("Core.inList('jlpt', focus) || Object.keys(srs).length > 0" in HTML and "S.opFilter = 'review'" in HTML and "S.cockFlagOnly = true" in HTML, "v1.9.0 오늘의 복습 항목별 이동(JLPT SRS 세션·오픽 다시 볼·조주 헷갈림·소방/회계 다시 볼 카드)")
@@ -380,7 +415,7 @@ check("setChips" not in HTML and "bar-wrap" not in HTML and ".who-card" not in H
 check("'aria-pressed': o.v === current ? 'true' : 'false'" in HTML and "'aria-pressed': on ? 'true' : 'false'" in HTML, "v1.9.0 세그먼트·칩 aria-pressed")
 check("controllerchange" in HTML and "새 버전이 준비됐어요" in HTML, "v1.9.0 새 서비스워커 준비 안내")
 # v1.9.1: 오픈 전 QA 패치 (R1~R4·G1·M1·S1·S2·H1 + 🟡 보강)
-check('v1.9.1' in HTML and 'v1.9.2' in HTML and "v1.9.2 · 2026-12-28" in HTML, "앱 버전 v1.9.2 (v1.9.1 이력 유지)")
+check('v1.9.1' in HTML and 'v1.9.2' in HTML and 'v1.9.3' in HTML and "v1.9.3 · 2026-12-29" in HTML, "앱 버전 v1.9.3 (v1.9.1·v1.9.2 이력 유지)")
 check("CORE_ASSETS = ['./', './index.html', './jlpt-bank.js', './opic-bank.js', './manifest.json']" in sw and "k.indexOf('letsgo-') === 0" in sw and "if (core) throw err" in sw, "SW v1.9.1: 핵심 자산 프리캐시 실패 시 install 거부 · letsgo- 캐시만 정리")
 check("function normalizeJlptStore(raw)" in HTML and "/^jl\\d{1,4}$/.test(id)" in HTML and "Core.normalizeJlptStore(safeJson(localStorage.getItem(LS_JLPT)" in HTML, "R1: JLPT 로컬 저장이 4자리 문항 id(jl1000~jl1500) 보존")
 check("function jlptDdayYmd()" in HTML and "ddayText(jlptDdayYmd())" in HTML and "jlpt: '2027-12-05'" in HTML and "jlpt: '2027-12-05'" in GS, "R2: JLPT D-day 설정값 연동 · B 기본 2027-12-05")
@@ -411,9 +446,28 @@ check("bad_host" in HTML and "checkWebAppUrl('https://evil.example.com/macros/s/
 check("'000-0000'" in read(ROOT / "tests" / "core.test.js") and "sampleuser" in read(ROOT / "tests" / "core.test.js") and ("kimg" + "wanhun") not in read(ROOT / "tests" / "core.test.js") and ("95" + "98") not in read(ROOT / "tests" / "run_tests.py"), "Y4: 테스트 금지어 배열 개인 식별 문자열 제거")
 check('v1.9.1' in read(ROOT / "README.md"), "README v1.9.1 안내")
 # v1.9.2: 오픽 IH 실전 질문 +50개 (총 73개 · 기존 q1~q23 보존 · 파트너 공용 개인정보 0건)
-check('letsgo-v1.9.2' in sw and "v1.9.2: 오픽 IH 기출 빈출 실전 질문 +50개(q24~q73)" in HTML, "v1.9.2 SW 캐시·질문 50개 추가 주석")
+check("v1.9.2: 오픽 IH 기출 빈출 실전 질문 +50개(q24~q73)" in HTML, "v1.9.2 오픽 질문 50개 추가 주석 유지")
 check("label: '콤보 ' + qCount('combo')" in HTML and "text: '질문 ' + qAll.length + ' · TTS · 타이머 · 녹음'" in HTML and "text: '질문 ' + qAll.length + '개 중에서 뽑아요." in HTML, "v1.9.2 스피킹 유형 칩 개수·카드 머리 질문 수(DATA.questions.length)")
 check('v1.9.2' in read(ROOT / "README.md"), "README v1.9.2 안내")
+# v1.9.3: 최종 마무리 패치 — 영구 잠금 플래그 · SW SWR · 마스커블 아이콘 · 홈 화면 추가 안내 · Screen Wake Lock
+check("var LS_LOCK = 'letsgo.locked.v1'" in HTML and "function isLockFlagged()" in HTML and "function setLockFlag()" in HTML and "function clearLockFlag()" in HTML and "if (S.pinSet && isLockFlagged()) S.unlocked = false;" in HTML and "setLockFlag(); /* v1.9.3: 껐다 켜도 잠금 화면을 먼저 보여 준다 */" in HTML, "v1.9.3 L: '지금 잠그기' 영구 잠금 플래그(letsgo.locked.v1) — boot 우선 적용 · 정상 해제 시 삭제")
+check("clearLockFlag(); /* v1.9.3: 정상 PIN 해제 때만 영구 잠금을 푼다 */" in HTML and "clearLockFlag(); /* 오프라인 정상 PIN 해제 */" in HTML, "v1.9.3 L: 서버·오프라인 PIN 정상 해제 경로에서만 플래그 삭제")
+check("var CACHE = 'letsgo-v1.9.3'" in sw and "SWR_FILES = ['./jlpt-bank.js', './opic-bank.js']" in sw and "function isSwrFile(url)" in sw and "e.waitUntil(netNav.catch(function () {}))" in sw and "e.waitUntil(netBank.catch(function () {}))" in sw and "caches.match('./index.html').then" in sw, "v1.9.3 SW: 내비게이션·은행 파일 stale-while-revalidate(캐시 우선 + event.waitUntil 백그라운드 갱신) · CACHE letsgo-v1.9.3")
+check(any(i.get("src") == "icon-512-maskable.png" and i.get("sizes") == "512x512" and i.get("purpose") == "maskable" for i in manifest["icons"]) and any(i.get("purpose") == "any" for i in manifest["icons"]), "v1.9.3 manifest: purpose any 유지 + maskable 512px 항목")
+check("./icon-512-maskable.png" in sw and (ROOT / "icon-512-maskable.png").exists(), "v1.9.3 마스커블 512px PNG 존재·프리캐시")
+_mw, _mh, _mbpp, _mpx = read_png(ROOT / "icon-512-maskable.png")
+def _mp(x, y):
+    i = (y * _mw + x) * _mbpp
+    return _mpx[i], _mpx[i + 1], _mpx[i + 2], (_mpx[i + 3] if _mbpp == 4 else 255)
+_mask_ok = (_mw, _mh) == (512, 512) and _mp(0, 0)[3] == 255 and _mp(511, 511)[3] == 255 and _mp(256, 256)[:3] == (255, 255, 255) and _mp(353, 180)[:3] == (255, 122, 92)
+_mask_bg_ok = all(_mp(x, y)[0] < 120 and _mp(x, y)[3] == 255 for (x, y) in [(256, 10), (10, 256), (501, 256), (256, 501), (30, 30), (481, 481)])
+check(_mask_ok and _mask_bg_ok, "v1.9.3 마스커블 아이콘: 512×512 불투명 풀블리드 배경 · 로고 중앙 80% 안전 벼 역 안", f"{_mw}x{_mh} bpp{_mbpp}")
+check('id="installBanner"' in HTML and 'id="installBannerText"' in HTML and 'id="installBannerGo"' in HTML and 'id="installBannerClose"' in HTML and ".link-btn[hidden] { display: none; }" in HTML, "v1.9.3 홈 화면 추가 한 줄 배너 마크업(+추가 버튼 hidden 표시 차단)")
+check("beforeinstallprompt" in HTML and "appinstalled" in HTML and "function paintInstallUI()" in HTML and "function promptInstall()" in HTML and "공유 → 홈 화면에 추가" in HTML and "Chrome ⋮ → 홈 화면에 추가" in HTML and "cardEl('홈 화면에 추가'" in HTML, "v1.9.3 홈 화면 추가 안내: Android beforeinstallprompt · iOS 공유→홈 화면에 추가 · 설정 카드")
+check("navigator.wakeLock.request('screen')" in HTML and "function syncWakeLock()" in HTML and "function releaseWakeLock()" in HTML and "function wakeNeeded()" in HTML and "S.jlptTimer && S.jlptTimer.running" in HTML, "v1.9.3 Screen Wake Lock: 홈트·실전·모의고사·스피킹 타이머 중 화면 꺼짐 방지")
+check("if (document.hidden) { S.hiddenAt = Date.now(); releaseWakeLock(); return; }" in HTML and "syncWakeLock(); /* v1.9.3: 복귀 시 아직 도는 타이머가 있으면 화면 잠금을 다시 막는다 */" in HTML and "syncWakeLock(); /* v1.9.3: 타이머 작동 중에만 화면 꺼짐 방지 */" in HTML, "v1.9.3 Wake Lock 해제·복귀 재요청(visibilitychange) · render 훅")
+check("var LS_INSTALL = 'letsgo.install.v1'" in HTML and "function dismissInstallBanner()" in HTML and "isStandaloneMode()" in HTML, "v1.9.3 홈 화면 추가 배너 닫기 기억(letsgo.install.v1) · standalone 숨김")
+check('v1.9.3' in read(ROOT / "README.md"), "README v1.9.3 안내")
 check('v1.9.0' in read(ROOT / "README.md"), "README v1.9.0 안내")
 check('v1.7.0' in read(ROOT / "README.md"), "README v1.7.0 안내 유지")
 check('v1.6.0' in HTML, "v1.6.0 이력 유지")

@@ -272,6 +272,7 @@
     display: inline-flex; align-items: center; gap: 2px;
   }
   .link-btn svg { width: 15px; height: 15px; }
+  .link-btn[hidden] { display: none; }
   .link-btn:active { opacity: .6; }
 
   /* ===================== 카드·레이아웃 ===================== */
@@ -1031,6 +1032,13 @@
   <div id="offlineBanner" class="banner" hidden>
     <span class="b-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.8a10 10 0 0 1 3.2-2.2"/><path d="M19 12.8a10 10 0 0 0-9.7-2.6"/><path d="M12 20h.01"/></svg></span>
     <div class="grow"><b>오프라인</b> · 연결되면 자동으로 맞춰요</div>
+  </div>
+  <!-- v1.9.3: 홈 화면 추가 안내 — 첫 실행 시 한 줄 배너(닫기 전까지), 이미 설치했으면 숨김 -->
+  <div id="installBanner" class="banner" hidden>
+    <span class="b-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 11.5L12 16l4.5-4.5"/><path d="M5 19.5h14"/></svg></span>
+    <div class="grow" id="installBannerText">홈 화면에 추가하면 앱처럼 열려요</div>
+    <button id="installBannerGo" class="link-btn" type="button" hidden>추가</button>
+    <button id="installBannerClose" class="link-btn" type="button" aria-label="홈 화면 추가 안내 닫기">닫기</button>
   </div>
 
   <nav class="tabs" id="tabs">
@@ -2929,6 +2937,8 @@
   var LS_HOME = 'letsgo.home.v1';
   var LS_UI = 'letsgo.ui.v1';   /* v1.5.0: 기기에만 두는 가벼운 사용성 상태(동기화·DB 필드 아님) */
   var LS_JLPT = 'letsgo.jlpt.v1'; /* v1.6.0: JLPT SRS·모의점수·체크리스트 — 기기 로컬 전용(서버 스키마 무변경) */
+  var LS_LOCK = 'letsgo.locked.v1'; /* v1.9.3: '지금 잠그기' 영구 잠금 플래그(정상 PIN 해제 시에만 지운다) */
+  var LS_INSTALL = 'letsgo.install.v1'; /* v1.9.3: 홈 화면 추가 한 줄 배너 닫기 기억 */
   /* v1.9.1: 기본 ON — '이 기기에서 기억'을 켜야 오프라인에서도 PIN 잠금을 풀고 기기 기록으로 열 수 있다 */
   var DEFAULT_CFG = { url: '', token: '', pinHash: '', salt: '', remember: true, theme: 'auto', pinSet: false };
 
@@ -2939,6 +2949,8 @@
     conn: 'idle',        /* idle(체험 모드) | checking | ok | fail */
     lastErr: '',         /* 마지막 연결 실패 진단 (비밀값은 Core.redactDiag 로 지움) */
     unlocked: true,
+    installPrompt: null, /* v1.9.3: beforeinstallprompt 지연 이벤트(안드로이드 Chrome) */
+    installed: false,    /* v1.9.3: 설치 수락·appinstalled */
     pinSet: false,
     setupRequired: false,
     offline: false,
@@ -3620,6 +3632,59 @@
     if (banner) banner.hidden = S.cloud;
     var off = $('offlineBanner');
     if (off) off.hidden = !(S.cloud && S.offline);
+    paintInstallUI(); /* v1.9.3: 홈 화면 추가 한 줄 배너 상태 반영 */
+  }
+
+  /* ---------- 홈 화면 추가 안내 (v1.9.3) ----------
+   * 안드로이드 Chrome: beforeinstallprompt 를 잡아 두었다가 '추가' 버튼으로 설치 창을 띄운다.
+   * iOS Safari: 브라우저가 설치 창을 제공하지 않으므로 '공유 → 홈 화면에 추가' 길을 안내한다.
+   * 이미 홈 화면(standalone)에서 열고 있거나 사용자가 배너를 닫았으면 조용히 숨긴다. */
+  function isStandaloneMode() {
+    try { if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true; } catch (e) {}
+    return !!(typeof navigator !== 'undefined' && navigator.standalone === true);
+  }
+  function isIOSDevice() {
+    var ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    if (/iphone|ipad|ipod/i.test(ua)) return true;
+    return /macintosh/i.test(ua) && !!navigator && navigator.maxTouchPoints > 1;
+  }
+  function isAndroidDevice() {
+    var ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    return /android/i.test(ua);
+  }
+  function isInstallDismissed() {
+    try { return localStorage.getItem(LS_INSTALL) === '1'; } catch (e) { return false; }
+  }
+  function dismissInstallBanner() {
+    try { localStorage.setItem(LS_INSTALL, '1'); } catch (e) {}
+  }
+  function paintInstallUI() {
+    var b = $('installBanner');
+    if (!b) return;
+    var show = !isStandaloneMode() && !S.installed && !isInstallDismissed();
+    b.hidden = !show;
+    if (!show) return;
+    var tx = $('installBannerText');
+    if (tx) tx.textContent = isIOSDevice()
+      ? '공유 → 홈 화면에 추가로 앱처럼 열 수 있어요'
+      : (isAndroidDevice() ? '홈 화면에 추가하면 앱처럼 열려요 · Chrome ⋮ → 홈 화면에 추가' : '홈 화면에 추가하면 앱처럼 열려요');
+    var go = $('installBannerGo');
+    if (go) go.hidden = !S.installPrompt;
+  }
+  function promptInstall() {
+    var p = S.installPrompt;
+    if (!p || typeof p.prompt !== 'function') { toast('브라우저 메뉴에서 홈 화면에 추가를 눌러 주세요'); return; }
+    S.installPrompt = null;
+    try {
+      p.prompt();
+      if (p.userChoice && p.userChoice.then) {
+        p.userChoice.then(function (ch) {
+          if (ch && ch.outcome === 'accepted') { S.installed = true; paintInstallUI(); }
+        }).catch(function () {});
+      }
+      paintInstallUI();
+      if (S.tab === 'set' && S.unlocked) render();
+    } catch (e) { paintInstallUI(); }
   }
 
   /* ---------- PIN ---------- */
@@ -3679,6 +3744,7 @@
         if (res && res.ok && res.setup_required) {
           S.setupRequired = true; S.sessionPin = '';
           S.pinSet = false; S.cfg.pinSet = false; saveCfg();
+          clearLockFlag(); /* PIN 자체가 없어진 상태 */
           hideLock(); render();
           setSync('PIN 설정 필요 · 설정에서 첫 PIN 만들기', 'off');
           return;
@@ -3692,6 +3758,7 @@
           if (res.sessionToken) S.cfg.token = res.sessionToken;
           if (S.cfg.remember) S.cfg.pinHash = hashPin(pin);
           saveCfg();
+          clearLockFlag(); /* v1.9.3: 정상 PIN 해제 때만 영구 잠금을 푼다 */
           hideLock();
           absorb(res);
           render();
@@ -3703,6 +3770,7 @@
       }).catch(function () {
         if (hasLocalPin() && hashPin(pin) === S.cfg.pinHash) {
           S.sessionPin = '';
+          clearLockFlag(); /* 오프라인 정상 PIN 해제 */
           hideLock();
           setSync(navigator.onLine === false ? '오프라인 · 이 기기 기록 사용 중' : '연결 실패 · 이 기기 기록 사용 중', 'off');
           render();
@@ -3715,7 +3783,7 @@
       });
       return;
     }
-    if (hasLocalPin() && hashPin(pin) === S.cfg.pinHash) { hideLock(); render(); }
+    if (hasLocalPin() && hashPin(pin) === S.cfg.pinHash) { clearLockFlag(); hideLock(); render(); }
     else failPin({});
   }
   function pressDigit(d) {
@@ -3736,10 +3804,60 @@
       }));
     });
   }
+  /* v1.9.3: '지금 잠그기' 영구 잠금 플래그 — 앱을 껐다 켜도 PIN 화면을 먼저 보여 준다.
+   * 저장된 토큰('이 기기에서 기억')이 있어도 플래그가 있으면 자동으로 열지 않고,
+   * 정상 PIN 해제(PIN 일치·오프라인 로컬 해시 일치) 또는 PIN 해제 때만 지운다. */
+  function isLockFlagged() { try { return localStorage.getItem(LS_LOCK) === '1'; } catch (e) { return false; } }
+  function setLockFlag() { try { localStorage.setItem(LS_LOCK, '1'); } catch (e) {} }
+  function clearLockFlag() { try { localStorage.removeItem(LS_LOCK); } catch (e) {} }
   function lockNow() {
     if (!S.pinSet) { toast('PIN을 먼저 설정해 주세요'); return; }
     S.sessionPin = '';
+    setLockFlag(); /* v1.9.3: 껐다 켜도 잠금 화면을 먼저 보여 준다 */
     showLock('다시 잠갔어요');
+  }
+
+  /* ---------- 화면 꺼짐 방지 · Screen Wake Lock (v1.9.3) ----------
+   * 홈트·JLPT 실전·모의고사·60초 스피킹·2분 스피킹 타이머가 도는 동안만,
+   * 지원 브라우저에서 화면 잠금을 막는다. 타이머 종료·일시정지·탭 숨김 때 해제하고,
+   * 탭이 다시 보이면 아직 도는 타이머가 있을 때만 안전하게 다시 요청한다. */
+  var wakeSentinel = null;
+  var wakePending = false;
+  function wakeNeeded() {
+    return !!((S.homeTimer && S.homeTimer.running) || (S.mock && S.mock.running) ||
+      (S.spTimer && S.spTimer.running) || (S.opTimer && S.opTimer.running) ||
+      (S.jlptTimer && S.jlptTimer.running));
+  }
+  function releaseWakeLock() {
+    var s = wakeSentinel;
+    wakeSentinel = null;
+    wakePending = false;
+    if (s && typeof s.release === 'function') {
+      try { var p = s.release(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    }
+  }
+  function syncWakeLock() {
+    if (!wakeNeeded()) { if (wakeSentinel || wakePending) releaseWakeLock(); return; }
+    if (wakeSentinel || wakePending) return;
+    if (typeof navigator === 'undefined' || !navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') return;
+    if (typeof document !== 'undefined' && document.hidden) return; /* 숨김 중 요청은 실패하므로 복귀 때 다시 시도 */
+    try {
+      wakePending = true;
+      var req = navigator.wakeLock.request('screen');
+      if (!req || typeof req.then !== 'function') { wakePending = false; return; }
+      req.then(function (s) {
+        wakePending = false;
+        if (!wakeNeeded()) {
+          /* 응답이 오기 전에 타이머가 끝났으면 받자마자 놓는다 */
+          if (s && typeof s.release === 'function') { try { var q = s.release(); if (q && q.catch) q.catch(function () {}); } catch (e) {} }
+          return;
+        }
+        wakeSentinel = s;
+        if (s && s.addEventListener) {
+          s.addEventListener('release', function () { if (wakeSentinel === s) wakeSentinel = null; });
+        }
+      }).catch(function () { wakePending = false; });
+    } catch (e) { wakePending = false; }
   }
 
   /* ---------- 타이머 (전역 1개) ---------- */
@@ -3865,6 +3983,7 @@
     if (title) title.textContent = S.state.settings.appName;
     updateChrome();
     renderNav();
+    syncWakeLock(); /* v1.9.3: 타이머 작동 중에만 화면 꺼짐 방지 */
     if (S.pinSet && !S.unlocked) {
       v.appendChild(cardEl('잠겨 있어요', null, [
         el('p', { cls: 'muted small', text: 'PIN 4자리를 입력하면 이어서 볼 수 있어요.' })
@@ -6973,6 +7092,7 @@
           S.cfg.url = chk.url;
           S.cfg.token = '';
           S.cfg.pinSet = false;
+          clearLockFlag();
           saveCfg();
           S.cloud = true;
           S.pinSet = false;
@@ -6991,6 +7111,7 @@
         btn('연결 해제', 'ghost', function () {
           S.cfg.url = ''; S.cfg.token = ''; S.cfg.pinSet = false;
           S.sessionPin = '';
+          clearLockFlag();
           saveCfg();
           S.cloud = false;
           setConn('idle');
@@ -7098,15 +7219,31 @@
       })
     ], null, 'moon'));
 
+    /* 홈 화면에 추가 (v1.9.3) */
+    var instKids = [];
+    if (isStandaloneMode()) {
+      instKids.push(el('p', { cls: 'small muted', id: 'installState', text: '이미 홈 화면에서 앱처럼 열고 있어요.' }));
+    } else {
+      instKids.push(el('p', { cls: 'small muted', id: 'installState', text: '홈 화면에 추가하면 주소창 없이 앱처럼 열리고 오프라인에서도 바로 열려요.' }));
+      if (S.installPrompt) {
+        instKids.push(el('div', { cls: 'row', attrs: { style: 'margin-top:8px' } }, [btn('홈 화면에 추가', 'primary sm', promptInstall)]));
+      }
+      instKids.push(el('div', { cls: 'tbody', attrs: { style: 'margin-top:8px' } }, [
+        trow('Android', 'Chrome 오른쪽 위 ⋮ 메뉴 → 홈 화면에 추가(또는 앱 설치)'),
+        trow('iPhone', 'Safari 하단 공유 버튼 → 홈 화면에 추가')
+      ]));
+    }
+    box.appendChild(cardEl('홈 화면에 추가', el('span', { cls: 'right', text: isStandaloneMode() ? '설치됨' : 'PWA' }), instKids, null, 'grid'));
+
     /* 정보 */
-    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.9.2' }), [
+    box.appendChild(cardEl('정보', el('span', { cls: 'right', text: 'v1.9.3' }), [
       el('div', { cls: 'tbody' }, [
         trow('시험 정보', '2026-12-28 확인 · 응시 전 시행처 공고 재확인'),
         trow('개인정보', '코드에 실명·PIN·주소 없음 · 기본 이름 파트너 A/B'),
         trow('보안', 'PIN·토큰은 POST 본문으로만 · 첫 PIN은 관리자 코드 필요'),
         trow('저장', '이 기기(localStorage) + 연결 시 내 Apps Script'),
         trow('JLPT 학습', 'SRS·모의점수·체크리스트는 기기 로컬(letsgo.jlpt.v1) · JSON 내보내기/가져오기에 포함 · 문항 1,500개 · 오픽 표현 150개 · 오픽 질문 73개'),
-        trow('버전', 'v1.9.2 · 2026-12-28')
+        trow('버전', 'v1.9.3 · 2026-12-29')
       ])
     ], null, 'info'));
 
@@ -7142,6 +7279,7 @@
         else { S.cfg.pinHash = ''; S.sessionPin = ''; S.cfg.token = ''; S.unlocked = true; }
         S.cfg.remember = remember;
         if (!S.cfg.remember) S.cfg.token = '';
+        clearLockFlag(); /* PIN 변경·해제는 인증된 설정 화면에서만 — 영구 잠금도 정리 */
         saveCfg();
         toast(newPin ? 'PIN을 설정했어요' : 'PIN을 해제했어요 · 다시 쓰려면 관리자 코드로 새 PIN을 정해요');
         render();
@@ -7158,6 +7296,7 @@
     S.pinSet = !!newPin;
     S.cfg.remember = $('remember') ? !!$('remember').checked : S.cfg.remember;
     if (newPin) { S.sessionPin = newPin; S.unlocked = true; }
+    clearLockFlag();
     saveCfg();
     toast(newPin ? 'PIN을 설정했어요' : 'PIN을 해제했어요');
     render();
@@ -7260,6 +7399,11 @@
     if (tb) tb.addEventListener('click', toggleTheme);
     var dc = $('demoConnect');
     if (dc) dc.addEventListener('click', function () { S.tab = 'set'; render(); try { window.scrollTo(0, 0); } catch (e) {} });
+    /* v1.9.3: 홈 화면 추가 안내 — 배너의 추가·닫기 버튼 */
+    var ibg = $('installBannerGo');
+    if (ibg) ibg.addEventListener('click', promptInstall);
+    var ibc = $('installBannerClose');
+    if (ibc) ibc.addEventListener('click', function () { dismissInstallBanner(); paintInstallUI(); });
     if (document.addEventListener) {
       /* v1.5.0: 데스크톱 키보드 — 어학 카드 ← 다시 볼래요 · → 외웠어요 · Space 뒤집기 (자격증 카드도 ←/→) */
       document.addEventListener('keydown', function (e) {
@@ -7287,12 +7431,13 @@
         if (handled && e.preventDefault) e.preventDefault();
       });
       document.addEventListener('visibilitychange', function () {
-        if (document.hidden) { S.hiddenAt = Date.now(); return; }
-        if (S.pinSet && S.unlocked && Core.shouldRelock(S.hiddenAt, Date.now())) showLock('다시 잠갔어요');
+        if (document.hidden) { S.hiddenAt = Date.now(); releaseWakeLock(); return; }
+        if (S.pinSet && S.unlocked && Core.shouldRelock(S.hiddenAt, Date.now())) { setLockFlag(); showLock('다시 잠갔어요'); }
         S.hiddenAt = 0;
         /* v1.9.1(H4): 밤에 닫아 둔 앱을 아침에 다시 열면 날짜가 바뀌었을 수 있다 — 체험 모드·대기 건과 무관하게 다시 그린다 */
         rerenderIfDayChanged();
         if (S.cloud && S.unlocked && !S.pending.length) refresh();
+        syncWakeLock(); /* v1.9.3: 복귀 시 아직 도는 타이머가 있으면 화면 잠금을 다시 막는다 */
       });
     }
     if (typeof window.addEventListener === 'function') {
@@ -7312,6 +7457,19 @@
           paintConn();
           setSync('오프라인 · 이 기기 기록 사용 중', 'off');
         }
+      });
+      /* v1.9.3: 안드로이드 Chrome 설치 창(beforeinstallprompt)을 잡아 두었다가 '추가' 버튼으로 띄운다 */
+      window.addEventListener('beforeinstallprompt', function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        S.installPrompt = e;
+        paintInstallUI();
+        if (S.tab === 'set' && S.unlocked) render();
+      });
+      window.addEventListener('appinstalled', function () {
+        S.installed = true;
+        S.installPrompt = null;
+        paintInstallUI();
+        if (S.tab === 'set' && S.unlocked) render();
       });
     }
   }
@@ -7347,6 +7505,7 @@
       S.lastErr = '';
     }
     S.pinSet = !!S.cfg.pinSet || !!S.cfg.pinHash;
+    if (!S.pinSet) clearLockFlag(); /* v1.9.3: PIN이 없는데 남은 잠금 플래그는 정리 */
     /* PWA 오프라인 캐시 등록 (지원 브라우저에서만, 실패해도 앱은 그대로 동작)
      * v1.9.0: 새 서비스워커가 배포를 받아 제어권을 이어받으면 한 번 알려 준다 */
     try {
@@ -7365,6 +7524,8 @@
     } catch (e) {}
     /* '이 기기에서 기억'을 켠 기기는 저장된 토큰으로 바로 연다 */
     S.unlocked = !S.pinSet || !!(S.cfg.remember && S.cfg.token && S.cfg.pinHash);
+    /* v1.9.3: '지금 잠그기'(또는 3분 자동 재잠금) 플래그가 있으면 토큰이 있어도 PIN 화면을 먼저 보여 준다 */
+    if (S.pinSet && isLockFlagged()) S.unlocked = false;
     var f = S.state.settings.focus[S.who] || [];
     S.track = f[0] || 'joju';
     buildKeypad();
