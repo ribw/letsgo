@@ -2409,3 +2409,158 @@ t('v1.9.1 Y2·H4: 자정이 지나거나 화면 복귀 시 날짜가 바뀌면 �
   eq(goalDday(), d0, '원래 날짜 D-day 복귀');
   __els['tabToday'].click();
 });
+
+/* ==========================================================================
+ *  18. v1.9.4 추가: JLPT 세부 카테고리 2단 필터 · 태그 배지 · 퀴즈 연동 · 공식 대문제 표
+ * ========================================================================== */
+function subChipsNow() {
+  var row = all(__els['view'], function (n) { return n.id === 'jlptSubRow'; })[0];
+  if (!row) return null;
+  return all(row, function (n) { return n.tagName === 'BUTTON'; });
+}
+function subChipTexts() {
+  var bs = subChipsNow() || [];
+  return bs.map(function (b) { return textOf(b).trim(); });
+}
+
+t('v1.9.4 JLPT 2단 세부 필터: 영역 아래 세부 카테고리 칩 한 줄(전체 (N) + 각 건수) · 영역 바꾸면 초기화', function () {
+  __now = kstNoonMs();
+  jlptOpenStudies();
+  if (viewText().indexOf('실전 시간 배분 타이머') >= 0) click('학습', true);
+  click('N2 · 파트너 B', true);
+  click('전체 798', true);
+  eq(subChipsNow(), null, '전체 영역에서는 세부 칩 줄 없음');
+
+  click('한자 읽기 283', true);
+  var row = all(__els['view'], function (n) { return n.id === 'jlptSubRow'; })[0];
+  yes(!!row, '한자 영역 세부 칩 줄');
+  yes(cls(row.children[0]).indexOf('chips') >= 0 && cls(row.children[0]).indexOf('wrap') < 0, '세부 칩은 가로 스크롤 한 줄(chips, wrap 아님)');
+  eq(subChipTexts().join('|'), '전체 (283)|명사 한자 (231)|동사 (26)|형용사(い/な) (15)|복합어·기타 (11)', 'N2 한자 세부 칩 5개·건수');
+  yes(viewText().indexOf('2단 필터 · 한자 읽기 → 전체') >= 0, '2단 필터 안내(전체)');
+
+  click('동사 (26)', true);
+  yes(viewText().indexOf('2단 필터 · 한자 읽기 → 동사') >= 0, '선택 세부 안내: ' + viewText().slice(0, 120));
+  yes(viewText().indexOf('20문항씩 2세트') >= 0, '동사 26문항 = 2세트');
+  yes(viewText().indexOf('1세트 1/20') >= 0, '동사 세트 첫 카드');
+  eq(textOf(byClass('sub-badge')[0]).trim(), '동사', '동사 필터 첫 카드 배지');
+  eq(byClass('sub-badge')[0].getAttribute('data-sub'), 'k_verb', '배지 data-sub');
+
+  /* 어휘로 옮기면 세부 필터는 전체로 초기화되고 세부 칩 구성이 바뀐다 */
+  click('어휘 282', true);
+  eq(subChipTexts().join('|'), '전체 (282)|명사 (58)|동사 (66)|형용사 (38)|부사·표현 (89)|외래어·기타 (31)', 'N2 어휘 세부 칩 6개·건수');
+  yes(viewText().indexOf('2단 필터 · 어휘 → 전체') >= 0, '어휘 전환 시 세부 전체로 초기화');
+  click('외래어·기타 (31)', true);
+  yes(viewText().indexOf('2단 필터 · 어휘 → 외래어·기타') >= 0, '외래어 세부 안내');
+  eq(textOf(byClass('sub-badge')[0]).trim(), '외래어·기타', '외래어 세부 배지');
+  click('전체 (282)', true);
+  yes(viewText().indexOf('2단 필터 · 어휘 → 전체') >= 0, '세부 전체 복귀');
+
+  click('문법 153', true);
+  eq(subChipTexts().join('|'), '전체 (153)|접속·역접·조건 (40)|시간·범위·한정 (25)|추측·양태·강조 (45)|원인·목적·결과 (19)|대우·태도·기타 (24)', 'N2 문법 세부 칩 6개·건수');
+
+  /* N1 로 바꾸면 세부 필터 초기화 + N1 건수로 갱신 */
+  click('문법 153', true);
+  click('추측·양태·강조 (45)', true);
+  click('N1 · ', false);
+  /* 레벨을 바꾸면 세부 필터는 전체로 초기화되지만 영역(문법)은 유지된다 */
+  eq(subChipTexts().join('|'), '전체 (142)|접속·역접·조건 (38)|시간·범위·한정 (14)|추측·양태·강조 (51)|원인·목적·결과 (17)|대우·태도·기타 (22)', 'N1 전환 시 세부 전체 초기화 + N1 건수');
+  yes(viewText().indexOf('2단 필터 · 문법 → 전체') >= 0, 'N1 전환 뒤 세부 전체');
+  click('독해 70', true);
+  eq(subChipTexts().join('|'), '전체 (70)|단문 내용이해 (10)|중문 내용이해 (5)|정보검색 (5)|주장이해 (50)', 'N1 독해 세부 칩 5개·건수');
+  /* 원복: N2 · 전체 영역 */
+  click('N2 · 파트너 B', true);
+  click('전체 798', true);
+  eq(subChipsNow(), null, '전체 영역 복귀 시 세부 칩 숨김');
+});
+
+t('v1.9.4 JLPT 세부 태그 배지: 독해·플래시카드 앞·뒷면에 작은 배지 표시', function () {
+  __now = kstNoonMs();
+  jlptOpenStudies();
+  click('N2 · 파트너 B', true);
+  click('독해 80', true);
+  eq(subChipTexts().join('|'), '전체 (80)|단문 내용이해 (23)|중문 내용이해 (2)|정보검색 (40)|주장이해 (15)', 'N2 독해 세부 칩 5개·건수');
+  click('정보검색 (40)', true);
+  eq(byClass('passage').length, 1, '독해 지문');
+  var front = byClass('flash')[0];
+  var fb = all(front, function (n) { return cls(n).indexOf('sub-badge') >= 0; });
+  eq(fb.length, 1, '독해 앞면 배지 1개');
+  eq(textOf(fb[0]).trim(), '정보검색', '독해 앞면 배지 라벨');
+  eq(fb[0].getAttribute('data-sub'), 'r_info', '독해 배지 data-sub');
+  eq(fb[0].getAttribute('data-subcat'), 'reading', '독해 배지 data-subcat');
+  front.click(); /* 보기 없이 뒤집기 → 뒷면 */
+  var back = byClass('flash')[0];
+  var bb = all(back, function (n) { return cls(n).indexOf('sub-badge') >= 0; });
+  eq(bb.length, 1, '독해 뒷면 배지 1개');
+  eq(textOf(bb[0]).trim(), '정보검색', '독해 뒷면 배지 라벨');
+  back.click(); /* 앞면으로 */
+
+  /* 한자 카드 앞·뒷면 배지 */
+  click('한자 읽기 283', true);
+  click('명사 한자 (231)', true);
+  var kfront = byClass('flash')[0];
+  eq(all(kfront, function (n) { return cls(n).indexOf('sub-badge') >= 0; }).length, 1, '한자 앞면 배지');
+  eq(textOf(all(kfront, function (n) { return cls(n).indexOf('sub-badge') >= 0; })[0]).trim(), '명사 한자', '한자 앞면 배지 라벨');
+  kfront.click();
+  var kback = byClass('flash')[0];
+  eq(all(kback, function (n) { return cls(n).indexOf('sub-badge') >= 0; }).length, 1, '한자 뒷면 배지');
+  eq(textOf(all(kback, function (n) { return cls(n).indexOf('sub-badge') >= 0; })[0]).trim(), '명사 한자', '한자 뒷면 배지 라벨');
+  kback.click();
+  click('전체 798', true);
+});
+
+t('v1.9.4 JLPT 4지선다 세부 연동: 선택한 세부 카테고리 문항만 출제 · 퀴즈에도 세부 배지', function () {
+  __now = kstNoonMs();
+  jlptOpenStudies();
+  click('N2 · 파트너 B', true);
+  click('한자 읽기 283', true);
+  click('동사 (26)', true);
+  yes(viewText().indexOf('지금 필터: 한자 읽기 › 동사 문항만 출제') >= 0, '퀴즈 안내에 세부 필터 표시');
+  jlptQuizMode('한자 읽기').click();
+  for (var i = 0; i < 3; i++) {
+    var opts = jlptQuizOpts();
+    eq(opts.length, 4, '보기 4개');
+    var badges = byClass('sub-badge');
+    yes(badges.length >= 1, '퀴즈 문항 세부 배지');
+    badges.forEach(function (b) { eq(textOf(b).trim(), '동사', '세부 필터 = 동사 문항만 출제'); });
+    opts[0].click();
+    var next = btnByText('다음 문제');
+    yes(!!next, '다음 문제 버튼');
+    if (i < 2) next.click();
+  }
+  click('퀴즈 그만두기', true);
+
+  /* 문법 세부(접속·역접·조건) → 문법 빈칸 퀴즈도 같은 세부만 */
+  click('문법 153', true);
+  click('접속·역접·조건 (40)', true);
+  yes(viewText().indexOf('지금 필터: 문법 › 접속·역접·조건 문항만 출제') >= 0, '문법 세부 퀴즈 안내');
+  jlptQuizMode('문법 빈칸').click();
+  var gb = byClass('sub-badge');
+  yes(gb.length >= 1, '문법 퀴즈 배지');
+  gb.forEach(function (b) { eq(textOf(b).trim(), '접속·역접·조건', '문법 세부 필터 배지'); });
+  click('퀴즈 그만두기', true);
+  click('전체 798', true);
+});
+
+t('v1.9.4 JLPT 시험 정보: N1 vs N2 공식 대문제 미니 표(문자·어휘/문법/독해/청해)가 아코디언 안에 있다', function () {
+  __now = kstNoonMs();
+  jlptOpenStudies();
+  click('실전 도구', true);
+  var tbl = all(__els['view'], function (n) { return n.id === 'jlptQtypeTable'; })[0];
+  yes(!!tbl, '공식 대문제 미니 표');
+  eq(tbl.children.length, 15, '표 칸 15개(헤더 3 + 4영역×3)');
+  var tt = textOf(tbl);
+  ['문자·어휘', '한자읽기', '표기', '단어형성', '문맥규정', '유의표현', '용법', '문법형식 판단', '문장 만들기(★)', '글의 문법', '단문·중문', '장문', '통합이해', '주장이해', '정보검색', '청해', '과제이해', '포인트이해', '개요이해', '즉시응답', 'N1', 'N2'].forEach(function (w) {
+    yes(tt.indexOf(w) >= 0, '표 항목 ' + w);
+  });
+  var v = viewText();
+  yes(v.indexOf('N2만 표기·단어형성, N1만 장문') >= 0, 'N1/N2 차이 안내');
+  yes(v.indexOf('다음 단계(2차)') >= 0, '문장 만들기·정보검색 신규 문항은 2차 예고');
+  /* N2 독해 칸에는 장문이 없고 N1 칸에는 있다 */
+  var cells = tbl.children.map(function (n) { return textOf(n); });
+  var n2Read = cells.filter(function (t) { return t.indexOf('단문·중문') >= 0 && t.indexOf('한자읽기') < 0 && t.indexOf('문장 만들기') < 0; });
+  eq(n2Read.length, 2, '독해 N1·N2 칸');
+  yes(n2Read[0].indexOf('장문') >= 0, 'N1 독해 장문 포함');
+  yes(n2Read[1].indexOf('장문') < 0, 'N2 독해 장문 없음');
+  click('학습', true);
+  click('전체 798', true);
+});

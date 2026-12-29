@@ -1361,3 +1361,78 @@ t('v1.9.2 오픽 실전 질문 73개: 기존 q1~q23 보존 + 콤보 36 · 돌발
     yes(blob.indexOf(w) < 0, '개인정보 금지어: ' + w);
   });
 });
+
+/* ==========================================================================
+ *  17. v1.9.4 추가: JLPT 세부 카테고리 1차 세분화 (1,500문항 전부에 sub 태그)
+ * ========================================================================== */
+t('v1.9.4 JLPT 세부 카테고리: 1,500문항 전부 sub 보유 · ID·순서 불변 · 18종 코드가 영역과 일치 · 건수 합계 일치', function () {
+  var bank = DATA.jlptBank;
+  eq(bank.length, 1500, '전체 1,500문항');
+  var labels = {};
+  ['kanji', 'vocab', 'grammar', 'reading'].forEach(function (cat) {
+    yes(Array.isArray(DATA.jlptSubcats[cat]), cat + ' 세부 목록');
+    DATA.jlptSubcats[cat].forEach(function (s) { labels[s.v] = { cat: cat, label: s.label }; });
+  });
+  eq(Object.keys(labels).length, 18, '세부 카테고리 18종(한자 4·어휘 5·문법 5·독해 4)');
+  eq(DATA.jlptSubcats.kanji.map(function (s) { return s.label; }).join(','), '명사 한자,동사,형용사(い/な),복합어·기타');
+  eq(DATA.jlptSubcats.vocab.map(function (s) { return s.label; }).join(','), '명사,동사,형용사,부사·표현,외래어·기타');
+  eq(DATA.jlptSubcats.grammar.map(function (s) { return s.label; }).join(','), '접속·역접·조건,시간·범위·한정,추측·양태·강조,원인·목적·결과,대우·태도·기타');
+  eq(DATA.jlptSubcats.reading.map(function (s) { return s.label; }).join(','), '단문 내용이해,중문 내용이해,정보검색,주장이해');
+  var counts = {};
+  bank.forEach(function (c, i) {
+    eq(c.id, 'jl' + (i + 1), 'ID 순서 보존');
+    yes(!!c.sub, c.id + ' sub 보유');
+    yes(!!labels[c.sub], c.id + ' sub 코드 유효: ' + c.sub);
+    eq(labels[c.sub].cat, c.cat, c.id + ' sub 가 영역과 일치');
+    counts[c.sub] = (counts[c.sub] || 0) + 1;
+  });
+  /* 영역별 세부 합계 = 영역 건수 */
+  eq(counts.k_noun + counts.k_verb + counts.k_adj + counts.k_comp, 533, '한자 합계 533');
+  eq(counts.v_noun + counts.v_verb + counts.v_adj + counts.v_adv + counts.v_loan, 522, '어휘 합계 522');
+  eq(counts.g_conn + counts.g_time + counts.g_mod + counts.g_cause + counts.g_attr, 295, '문법 합계 295');
+  eq(counts.r_short + counts.r_mid + counts.r_info + counts.r_claim, 150, '독해 합계 150');
+  /* v1.9.4 분포(회귀 기준) */
+  eq(counts.k_noun, 401); eq(counts.k_verb, 60); eq(counts.k_adj, 59); eq(counts.k_comp, 13);
+  eq(counts.v_noun, 121); eq(counts.v_verb, 103); eq(counts.v_adj, 81); eq(counts.v_adv, 186); eq(counts.v_loan, 31);
+  eq(counts.g_conn, 78); eq(counts.g_time, 39); eq(counts.g_mod, 96); eq(counts.g_cause, 36); eq(counts.g_attr, 46);
+  eq(counts.r_short, 33); eq(counts.r_mid, 7); eq(counts.r_info, 45); eq(counts.r_claim, 65);
+  /* 세부 카테고리마다 최소 1개 이상 — 빈 분류 없음 */
+  Object.keys(labels).forEach(function (code) { yes((counts[code] || 0) > 0, code + ' 문항 있음'); });
+});
+
+t('v1.9.4 __JLPT_SUBCAT 매핑표: 1,500 id 누락·중복 0 · 대표 문항 원본·독해 보기 셔플 불변', function () {
+  var mapIds = [];
+  Object.keys(__JLPT_SUBCAT).forEach(function (code) {
+    (typeof __JLPT_SUBCAT[code] === 'object' && __JLPT_SUBCAT[code] || []).forEach(function (id) { mapIds.push(id); });
+  });
+  eq(mapIds.length, 1500, '매핑 id 1,500개');
+  eq(new Set(mapIds).size, 1500, '매핑 id 중복 없음');
+  var bank = DATA.jlptBank, byId = {};
+  bank.forEach(function (c) { byId[c.id] = c; });
+  mapIds.forEach(function (id) { yes(!!byId[id], '매핑 id 존재 ' + id); });
+  eq(Object.keys(__JLPT_SUBCAT).length, 18, '매핑 코드 18종');
+  /* 대표 문항 원본·세부 코드 보존 (ID·순서·정답·해설은 v1.8.0 그대로) */
+  eq(byId.jl1.q, '余裕 (よゆう)'); eq(byId.jl1.cat, 'kanji'); eq(byId.jl1.sub, 'k_noun');
+  eq(byId.jl2.q, '断る (ことわる)'); eq(byId.jl2.cat, 'vocab'); eq(byId.jl2.sub, 'v_verb');
+  eq(byId.jl3.q, '〜がち'); eq(byId.jl3.cat, 'grammar'); eq(byId.jl3.sub, 'g_mod');
+  eq(byId.jl16.q, '〜が早いか'); eq(byId.jl16.sub, 'g_time');
+  eq(byId.jl41.q, '繰り返す'); eq(byId.jl41.sub, 'k_comp');
+  eq(byId.jl58.q, '煙草'); eq(byId.jl58.sub, 'k_comp');
+  eq(byId.jl161.q, 'アンケート'); eq(byId.jl161.sub, 'v_loan');
+  eq(byId.jl676.q, '〜さえ〜ば'); eq(byId.jl676.sub, 'g_conn');
+  eq(byId.jl228.q, 'このメモで一番伝えたいことは何か。'); eq(byId.jl228.sub, 'r_info');
+  eq(byId.jl1000.q, '筆者が大事だと考えていることは何か。'); eq(byId.jl1000.sub, 'r_claim');
+  eq(byId.jl1500.q, 'この文章で指摘されている問題は何か。'); eq(byId.jl1500.sub, 'r_claim');
+  /* 독해 보기 셔플 유지: 150문항 모두 보기 4개 고유·ans·a 일치, 정답 번호가 한쪽에 쏠리지 않음 */
+  var rd = bank.filter(function (c) { return c.cat === 'reading'; });
+  eq(rd.length, 150);
+  var dist = [0, 0, 0, 0];
+  rd.forEach(function (c) {
+    yes(!!c.sub && c.sub.indexOf('r_') === 0, c.id + ' 독해 세부 코드');
+    eq(c.opts.length, 4, c.id + ' 보기 4개'); eq(new Set(c.opts).size, 4, c.id + ' 보기 고유');
+    eq(c.a, c.opts[c.ans], c.id + ' a = 정답 보기');
+    dist[c.ans]++;
+  });
+  yes(dist[0] < 100, '정답 0번 쏠림 없음: ' + dist.join(','));
+  [1, 2, 3].forEach(function (i) { yes(dist[i] > 20, '정답 고르게 분포: ' + dist.join(',')); });
+});

@@ -1,4 +1,4 @@
-/* 레츠고! 서비스워커 · 오프라인 캐시 (v1.9.3 — 캐시 우선 + 백그라운드 갱신 SWR, 마스커블 아이콘 프리캐시)
+/* 레츠고! 서비스워커 · 오프라인 캐시 (v1.9.4 — JLPT 세부 카테고리 매핑·2단 필터)
  * - 앱 화면(HTML 내비게이션)과 정적 은행 파일(jlpt-bank.js·opic-bank.js)은 캐시를 먼저 돌려주고,
  *   새 응답은 백그라운드(event.waitUntil)에서 받아 캐시를 갱신합니다(stale-while-revalidate).
  *   느린 지하철 망에서도 흰 화면으로 멈추지 않습니다.
@@ -9,8 +9,10 @@
  * - v1.9.2: 오픽 실전 질문 50개 추가(총 73개) — index.html 만 바뀌어 프리캐시 구성은 그대로입니다.
  * - v1.9.3: 내비게이션·은행 파일을 stale-while-revalidate 로 바꾸고(CACHE letsgo-v1.9.3),
  *   마스커블 512px 아이콘(icon-512-maskable.png)을 프리캐시에 추가했습니다.
+ * - v1.9.4: jlpt-bank.js 끝에 JLPT 세부 카테고리 매핑(__JLPT_SUBCAT)을 추가하고 index.html 에
+ *   2단 세부 필터·배지·공식 대문제 표를 넣었습니다(CACHE letsgo-v1.9.4). 프리캐시 구성은 그대로입니다.
  */
-var CACHE = 'letsgo-v1.9.3';
+var CACHE = 'letsgo-v1.9.4';
 var ASSETS = ['./', './index.html', './jlpt-bank.js', './opic-bank.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-512-maskable.png', './icon-180.png',
   './assets/mascots/chestnut-lv1.png', './assets/mascots/chestnut-lv2.png', './assets/mascots/chestnut-lv3.png', './assets/mascots/chestnut-lv4.png',
   './assets/mascots/cat-lv1.png', './assets/mascots/cat-lv2.png', './assets/mascots/cat-lv3.png', './assets/mascots/cat-lv4.png'];
